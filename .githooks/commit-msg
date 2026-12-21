@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+
+msg_file="${1:-}"
+if [ -z "$msg_file" ] || [ ! -f "$msg_file" ]; then
+    exit 0
+fi
+
+ai_pattern='(^|[^a-z0-9])(cursor|cursoragent|claude|anthropic|copilot|openai|codex|chatgpt|gemini|antigravity|devin|windsurf|codeium|aider|cody|sourcegraph|tabnine|supermaven|blackbox|amazon-q|q-developer|replit|lovable|ai-agent)([^a-z0-9]|$)|\[bot\]|agent@|noreply@cursor|noreply@anthropic|bot@'
+
+# Strip git comment lines before checking trailers.
+msg_clean="$(grep -v '^#' "$msg_file" || true)"
+
+if printf '%s\n' "$msg_clean" | grep -iE '^[[:space:]]*(co-authored-by|made-with|generated-by|ai-assisted-by|signed-off-by):' | grep -iqE "$ai_pattern"; then
+    echo "ERROR: Commit blocked — AI/agent attribution trailers are forbidden in this repository." >&2
+    exit 1
+fi
+
+author_ident="$(git var GIT_AUTHOR_IDENT)"
+committer_ident="$(git var GIT_COMMITTER_IDENT)"
+
+if printf '%s\n%s\n' "$author_ident" "$committer_ident" | grep -iqE "$ai_pattern"; then
+    echo "ERROR: Commit blocked — AI/agent author or committer identities are forbidden in this repository." >&2
+    exit 1
+fi

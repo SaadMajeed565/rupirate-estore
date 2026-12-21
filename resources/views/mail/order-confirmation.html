@@ -1,0 +1,46 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Thanks for your order, {{ customer_name }}!</h1>
+    <p>
+        We've received order <strong>{{ order_number }}</strong>. {{ payment_note }}
+    </p>
+
+    {% call mail.table() %}
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+            <thead>
+                <tr>
+                    <th align="left">Item</th>
+                    <th align="right">Qty</th>
+                    <th align="right">Price</th>
+                    <th align="right">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td>{{ item.name }}</td>
+                        <td align="right">{{ item.quantity }}</td>
+                        <td align="right">{{ item.unit_price }}</td>
+                        <td align="right">{{ item.line_total }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endcall %}
+
+    <p>Subtotal: {{ subtotal }}</p>
+    {% if discount %}
+        <p>Discount: -{{ discount }}</p>
+    {% endif %}
+    <p>Shipping: {{ shipping }}</p>
+    <p><strong>Total: {{ total }}</strong></p>
+
+    {% call mail.panel() %}
+        <strong>Shipping address</strong><br>
+        {{ shipping_address }}
+    {% endcall %}
+
+    {{ mail.button("View your order", order_url) }}
+{% endblock %}

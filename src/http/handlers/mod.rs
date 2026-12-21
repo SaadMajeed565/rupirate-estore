@@ -1,0 +1,10 @@
+pub mod account;
+pub mod admin;
+pub mod auth;
+pub mod cart;
+pub mod checkout;
+pub mod home;
+pub mod pages;
+pub mod products;
+pub mod seo;
+pub mod welcome;
