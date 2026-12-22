@@ -1,10 +1,21 @@
+use laravel::auth::Auth;
 use laravel::inertia::{self, Page, props};
+use laravel::prelude::*;
 
-use crate::models::{Category, Product};
+use crate::http::handlers::products::rating_props;
+use crate::models::{Category, Product, User};
+use crate::pricing;
+use crate::store_context;
 
-pub async fn show() -> laravel::Result<Page> {
+pub async fn show(auth: Auth<User>, request: Request) -> laravel::Result<Page> {
+    let user = auth.user().await.ok().flatten();
+    let context = store_context::resolve(&request).await;
     let featured_products = Product::query()
-        .filter(Product::is_active.eq(true) & Product::is_featured.eq(true))
+        .filter(
+            Product::is_active.eq(true)
+                & Product::approval_status.eq("approved".to_string())
+                & Product::is_featured.eq(true),
+        )
         .with(Product::category)
         .order_by(Product::created_at.desc())
         .limit(8)
@@ -21,7 +32,7 @@ pub async fn show() -> laravel::Result<Page> {
         .unwrap_or_default();
 
     let new_arrivals = Product::query()
-        .filter(Product::is_active.eq(true))
+        .filter(Product::is_active.eq(true) & Product::approval_status.eq("approved".to_string()))
         .with(Product::category)
         .order_by(Product::created_at.desc())
         .limit(4)
@@ -29,12 +40,49 @@ pub async fn show() -> laravel::Result<Page> {
         .await
         .unwrap_or_default();
 
+    let featured_products = crate::marketplace::filter_sellable(featured_products).await;
+    let new_arrivals = crate::marketplace::filter_sellable(new_arrivals).await;
+    let mut featured_products = store_context::translate_products(
+        &context.locale_code,
+        store_context::channel_visible_products(context.channel.as_ref(), featured_products).await,
+    )
+    .await;
+    let categories = store_context::translate_categories(
+        &context.locale_code,
+        store_context::channel_visible_categories(context.channel.as_ref(), categories).await,
+    )
+    .await;
+    let mut new_arrivals = store_context::translate_products(
+        &context.locale_code,
+        store_context::channel_visible_products(context.channel.as_ref(), new_arrivals).await,
+    )
+    .await;
+
+    {
+        let pricing = pricing::Pricing::for_user(user.as_ref()).await;
+        pricing.apply_to_products(&mut featured_products);
+        pricing.apply_to_products(&mut new_arrivals);
+    }
+    let mut all: Vec<Product> = featured_products.clone();
+    all.extend(new_arrivals.iter().cloned());
+    let ratings = rating_props(&all).await;
+    let sellers = crate::marketplace::sellers_for_products(&all).await;
+    let banners =
+        crate::marketing::active_banners(context.channel.as_ref().map(|channel| channel.id), &context.locale_code)
+            .await;
+    let blocks =
+        crate::marketing::active_blocks(context.channel.as_ref().map(|channel| channel.id), &context.locale_code).await;
+
     Ok(inertia::render(
         "Home",
         props! {
             featuredProducts => featured_products,
             categories,
             newArrivals => new_arrivals,
+            ratings,
+            sellers,
+            banners,
+            blocks,
         },
     ))
 }

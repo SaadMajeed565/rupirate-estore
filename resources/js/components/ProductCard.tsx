@@ -1,8 +1,19 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { formatMoney } from '../lib/money';
-import type { Product } from '../types';
+import type { Product, RatingSummary, SharedProps } from '../types';
 
-export function ProductCard({ product }: { product: Product }) {
+export type CardSeller = { id: number; store_name: string; slug: string };
+
+export function ProductCard({
+    product,
+    rating,
+    seller,
+}: {
+    product: Product;
+    rating?: RatingSummary;
+    seller?: CardSeller;
+}) {
+    const { currency, exchangeRate } = usePage<SharedProps>().props;
     const image =
         product.image_url ||
         `https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=80`;
@@ -30,12 +41,32 @@ export function ProductCard({ product }: { product: Product }) {
                         {product.category?.name ?? 'Collection'}
                     </p>
                     <h3 className="mt-2 text-[15px] font-medium text-[var(--color-ink)]">{product.name}</h3>
+                    {seller && (
+                        <p className="mt-1 text-xs text-[var(--color-muted)]">
+                            Sold by{' '}
+                            <span
+                                className="text-[var(--color-moss)] underline underline-offset-2"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    window.location.href = `/sellers/${seller.slug}`;
+                                }}
+                            >
+                                {seller.store_name}
+                            </span>
+                        </p>
+                    )}
+                    {rating && rating.count > 0 && (
+                        <p className="mt-1 text-xs text-[var(--color-muted)]">
+                            <span className="text-[#b07d2b]">{'★'.repeat(Math.round(rating.average))}</span>{' '}
+                            {rating.average.toFixed(1)} ({rating.count})
+                        </p>
+                    )}
                 </div>
                 <div className="pt-5 text-right">
-                    <p className="text-sm text-[var(--color-ink)]">{formatMoney(product.price_cents)}</p>
+                    <p className="text-sm text-[var(--color-ink)]">{formatMoney(product.price_cents, currency, exchangeRate)}</p>
                     {product.compare_at_price_cents && product.compare_at_price_cents > product.price_cents && (
                         <p className="mt-1 text-xs text-[var(--color-muted)] line-through">
-                            {formatMoney(product.compare_at_price_cents)}
+                            {formatMoney(product.compare_at_price_cents, currency, exchangeRate)}
                         </p>
                     )}
                 </div>

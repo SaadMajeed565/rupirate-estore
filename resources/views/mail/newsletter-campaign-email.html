@@ -1,0 +1,10 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+{% block content %}
+    <h1>{{ subject_line }}</h1>
+    <p>Hi {{ name }},</p>
+    <p>{{ body }}</p>
+    {{ mail.button("Visit the store", click_url) }}
+    <p><a href="{{ unsubscribe_url }}">Unsubscribe</a></p>
+    <img src="{{ open_url }}" width="1" height="1" alt="" />
+{% endblock %}

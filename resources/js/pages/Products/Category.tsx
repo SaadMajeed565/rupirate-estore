@@ -1,11 +1,13 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import StoreLayout from '../../layouts/StoreLayout';
 import { formatMoney } from '../../lib/money';
-import type { Category, Product } from '../../types';
+import type { Category, Product, SharedProps } from '../../types';
 
-type Props = { category: Category; products: Product[]; categories: Category[] };
+type Props = {
+    ratings?: Record<string, { average: number; count: number }>; sellers?: Record<string, { id: number; store_name: string; slug: string }>; category: Category; products: Product[]; categories: Category[] };
 
-export default function CategoryPage({ category, products, categories }: Props) {
+export default function CategoryPage({ category, products, categories, ratings = {}, sellers = {} }: Props) {
+    const { currency, exchangeRate } = usePage<SharedProps>().props;
     return (
         <StoreLayout>
             <Head title={category.name} />
@@ -65,8 +67,19 @@ export default function CategoryPage({ category, products, categories }: Props) 
                                 </div>
                                 <div className="pt-4">
                                     <h2 className="text-base font-medium tracking-tight">{product.name}</h2>
+                                    {product.seller_id && sellers[String(product.seller_id)] && (
+                                        <p className="mt-1 text-xs text-[var(--color-muted)]">
+                                            Sold by {sellers[String(product.seller_id)].store_name}
+                                        </p>
+                                    )}
+                                    {ratings[String(product.id)]?.count > 0 && (
+                                        <p className="mt-1 text-xs text-[var(--color-muted)]">
+                                            <span className="text-[#b07d2b]">{'★'.repeat(Math.round(ratings[String(product.id)].average))}</span>{' '}
+                                            {ratings[String(product.id)].average.toFixed(1)} ({ratings[String(product.id)].count})
+                                        </p>
+                                    )}
                                     <p className="mt-2 text-sm text-[var(--color-muted)]">
-                                        {formatMoney(product.price_cents)}
+                                        {formatMoney(product.price_cents, currency, exchangeRate)}
                                     </p>
                                 </div>
                             </Link>

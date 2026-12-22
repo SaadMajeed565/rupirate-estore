@@ -18,3 +18,8 @@
 /storage/framework/sessions/
 /target
 Thumbs.db
+
+# Local SQLite databases
+/database/*.sqlite
+/database/*.sqlite-*
+screenshots/

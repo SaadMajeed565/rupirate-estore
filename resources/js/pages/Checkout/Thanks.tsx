@@ -10,6 +10,9 @@ type Props = {
     status: string;
     orderTotalCents: number;
     currency?: string;
+    paymentMethodTitle?: string | null;
+    paymentInstructions?: string | null;
+    shippingMethodTitle?: string | null;
 };
 
 export default function Thanks({
@@ -18,6 +21,9 @@ export default function Thanks({
     status,
     orderTotalCents,
     currency = 'USD',
+    paymentMethodTitle = null,
+    paymentInstructions = null,
+    shippingMethodTitle = null,
 }: Props) {
     const { auth } = usePage<{ auth: SharedProps['auth'] }>().props;
     const paid = paymentStatus === 'paid';
@@ -73,11 +79,29 @@ export default function Thanks({
                         <span className="text-stone-500">Payment</span>
                         <span className="font-medium capitalize text-stone-900">{paymentStatus}</span>
                     </div>
+                    {paymentMethodTitle && (
+                        <div className="mt-2 flex items-center justify-between text-sm">
+                            <span className="text-stone-500">Payment method</span>
+                            <span className="font-medium text-stone-900">{paymentMethodTitle}</span>
+                        </div>
+                    )}
+                    {shippingMethodTitle && (
+                        <div className="mt-2 flex items-center justify-between text-sm">
+                            <span className="text-stone-500">Shipping</span>
+                            <span className="font-medium text-stone-900">{shippingMethodTitle}</span>
+                        </div>
+                    )}
                     <div className="mt-2 flex items-center justify-between text-sm">
                         <span className="text-stone-500">Total</span>
                         <span className="font-medium text-stone-900">{formatMoney(orderTotalCents, currency)}</span>
                     </div>
                 </div>
+                {!paid && !failed && paymentInstructions && (
+                    <div className="mx-auto mt-6 max-w-sm rounded-2xl border border-stone-200 bg-white p-5 text-left text-sm text-stone-600">
+                        <p className="font-medium text-stone-900">How to pay</p>
+                        <p className="mt-2 whitespace-pre-line">{paymentInstructions}</p>
+                    </div>
+                )}
                 <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
                     <Link
                         href="/products"

@@ -6,10 +6,11 @@ import AdminLayout from '../../../layouts/AdminLayout';
 import { formatDate } from '../../../lib/date';
 import { formatMoney } from '../../../lib/money';
 import { orderStatusTone, paymentStatusTone } from '../../../lib/status';
-import type { Customer, Order } from '../../../types';
+import type { Customer, CustomerGroup, Order } from '../../../types';
 
 type Props = {
     customer: Customer;
+    groups?: CustomerGroup[];
     orders: Order[];
     stats: { orderCount: number; totalSpentCents: number };
 };
@@ -27,8 +28,8 @@ function capitalize(value: string): string {
     return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-export default function AdminCustomerShow({ customer, orders, stats }: Props) {
-    const form = useForm({ role: customer.role });
+export default function AdminCustomerShow({ customer, groups = [], orders, stats }: Props) {
+    const form = useForm({ role: customer.role, customer_group_id: customer.customer_group_id ?? null as number | null });
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
@@ -106,8 +107,22 @@ export default function AdminCustomerShow({ customer, orders, stats }: Props) {
                                     <option value="admin">Admin</option>
                                 </select>
                             </FormField>
+                            <FormField label="Customer group" hint="Group prices apply to this customer. Default group when unassigned.">
+                                <select
+                                    value={form.data.customer_group_id ?? ''}
+                                    onChange={(e) => form.setData('customer_group_id', e.target.value ? Number(e.target.value) : null)}
+                                    className={selectClass}
+                                >
+                                    <option value="">Default group</option>
+                                    {groups.map((group) => (
+                                        <option key={group.id} value={group.id}>
+                                            {group.name}{group.is_default ? ' (default)' : ''}
+                                        </option>
+                                    ))}
+                                </select>
+                            </FormField>
                             <button type="submit" disabled={form.processing} className={primaryButtonClass}>
-                                {form.processing ? 'Saving...' : 'Update role'}
+                                {form.processing ? 'Saving...' : 'Update customer'}
                             </button>
                         </div>
                     </form>

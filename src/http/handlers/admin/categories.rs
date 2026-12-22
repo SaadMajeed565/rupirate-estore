@@ -3,8 +3,9 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::create;
 use laravel::prelude::*;
 
-use crate::http::handlers::admin::ensure_admin;
-use crate::models::{Category, Product, User};
+use crate::http::handlers::admin::ensure_permission;
+use crate::models::{Category, CategoryTranslation, Channel, ChannelCategory, Product, User};
+use crate::store_context;
 
 fn default_true() -> bool {
     true
@@ -37,6 +38,10 @@ pub struct StoreCategory {
     pub position: i64,
     #[serde(default = "default_true")]
     pub is_active: bool,
+    #[serde(default)]
+    pub channel_ids: Vec<i64>,
+    #[serde(default)]
+    pub translations: Vec<CategoryTranslationInput>,
 }
 
 #[laravel::input]
@@ -56,13 +61,78 @@ pub struct UpdateCategory {
     pub position: i64,
     #[serde(default = "default_true")]
     pub is_active: bool,
+    #[serde(default)]
+    pub channel_ids: Vec<i64>,
+    #[serde(default)]
+    pub translations: Vec<CategoryTranslationInput>,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct CategoryTranslationInput {
+    #[validate(required, max_length(35))]
+    pub locale_code: String,
+    #[validate(max_length(255))]
+    pub name: Option<String>,
+    #[validate(max_length(5000))]
+    pub description: Option<String>,
+}
+
+async fn sync_category_platform(
+    category_id: i64,
+    channel_ids: Vec<i64>,
+    translations: Vec<CategoryTranslationInput>,
+) -> laravel::Result<()> {
+    ChannelCategory::query()
+        .filter(ChannelCategory::category_id.eq(category_id))
+        .delete()
+        .await?;
+    let mut seen = std::collections::HashSet::new();
+    for channel_id in channel_ids {
+        if seen.insert(channel_id) && Channel::find(channel_id).await?.is_some() {
+            let _ = create!(ChannelCategory {
+                channel_id,
+                category_id
+            })
+            .await?;
+        }
+    }
+    CategoryTranslation::query()
+        .filter(CategoryTranslation::category_id.eq(category_id))
+        .delete()
+        .await?;
+    for translation in translations {
+        let name = translation.name.filter(|value| !value.trim().is_empty());
+        let description = translation.description.filter(|value| !value.trim().is_empty());
+        if name.is_none() && description.is_none() {
+            continue;
+        }
+        let _ = create!(CategoryTranslation {
+            category_id,
+            locale_code: translation.locale_code.trim().to_string(),
+            name,
+            description,
+        })
+        .await?;
+    }
+    Ok(())
+}
+
+async fn platform_props() -> (Vec<Channel>, Vec<crate::models::StoreLocale>) {
+    store_context::ensure_defaults().await;
+    let channels = Channel::query()
+        .order_by(Channel::name.asc())
+        .get()
+        .await
+        .unwrap_or_default();
+    (channels, store_context::active_locales().await)
 }
 
 pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(filters): Query<CategoryFilters>,
 ) -> laravel::Result<Page> {
-    ensure_admin(&user).await?;
+    ensure_permission(&user, "catalog.manage").await?;
 
     let q = filters.q.clone().unwrap_or_default().trim().to_string();
     let status = filters.status.clone().unwrap_or_default();
@@ -109,22 +179,28 @@ pub async fn index(
 }
 
 pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    ensure_admin(&user).await?;
+    ensure_permission(&user, "catalog.manage").await?;
     let categories = Category::query()
         .order_by(Category::name.asc())
         .get()
         .await
         .unwrap_or_default();
-    Ok(inertia::render("Admin/Categories/Create", props! { categories }))
+    let (channels, locales) = platform_props().await;
+    Ok(inertia::render(
+        "Admin/Categories/Create",
+        props! { categories, channels, locales },
+    ))
 }
 
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(input): Valid<StoreCategory>,
 ) -> laravel::Result<Redirect> {
-    ensure_admin(&user).await?;
+    ensure_permission(&user, "catalog.manage").await?;
 
-    let _ = create!(Category {
+    let channel_ids = input.channel_ids.clone();
+    let translations = input.translations;
+    let category = create!(Category {
         parent_id: input.parent_id,
         name: input.name,
         slug: input.slug,
@@ -134,12 +210,13 @@ pub async fn store(
         is_active: input.is_active,
     })
     .await?;
+    sync_category_platform(category.id, channel_ids, translations).await?;
 
     Ok(Redirect::to("/admin/categories").with("status", "Category created."))
 }
 
 pub async fn edit(Authenticated(user): Authenticated<User>, category: Category) -> laravel::Result<Page> {
-    ensure_admin(&user).await?;
+    ensure_permission(&user, "catalog.manage").await?;
 
     let product_count = Product::query()
         .filter(Product::category_id.eq(category.id))
@@ -153,9 +230,23 @@ pub async fn edit(Authenticated(user): Authenticated<User>, category: Category) 
         .get()
         .await
         .unwrap_or_default();
+    let (channels, locales) = platform_props().await;
+    let channel_ids: Vec<i64> = ChannelCategory::query()
+        .filter(ChannelCategory::category_id.eq(category.id))
+        .get()
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|row| row.channel_id)
+        .collect();
+    let translations = CategoryTranslation::query()
+        .filter(CategoryTranslation::category_id.eq(category.id))
+        .get()
+        .await
+        .unwrap_or_default();
     Ok(inertia::render(
         "Admin/Categories/Edit",
-        props! { category, categories, "productCount" => product_count },
+        props! { category, categories, channels, locales, translations, "channelIds" => channel_ids, "productCount" => product_count },
     ))
 }
 
@@ -164,10 +255,13 @@ pub async fn update(
     mut category: Category,
     Valid(input): Valid<UpdateCategory>,
 ) -> laravel::Result<Redirect> {
-    ensure_admin(&user).await?;
+    ensure_permission(&user, "catalog.manage").await?;
 
+    let channel_ids = input.channel_ids.clone();
+    let translations = input.translations;
     let parent_id = input.parent_id.filter(|id| *id != category.id);
     let name = input.name;
+    let old_slug = category.slug.clone();
     let slug = input.slug;
     let description = input.description;
     let image_url = input.image_url;
@@ -184,12 +278,20 @@ pub async fn update(
         is_active
     })
     .await?;
+    if old_slug != category.slug {
+        crate::marketing::record_slug_redirect(
+            &format!("/categories/{old_slug}"),
+            &format!("/categories/{}", category.slug),
+        )
+        .await;
+    }
+    sync_category_platform(category.id, channel_ids, translations).await?;
 
     Ok(Redirect::to(format!("/admin/categories/{}/edit", category.slug)).with("status", "Category updated."))
 }
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, category: Category) -> laravel::Result<Redirect> {
-    ensure_admin(&user).await?;
+    ensure_permission(&user, "catalog.manage").await?;
 
     let product_count = Product::query()
         .filter(Product::category_id.eq(category.id))

@@ -1,10 +1,17 @@
 pub mod account;
 pub mod admin;
+pub mod api;
 pub mod auth;
 pub mod cart;
 pub mod checkout;
+pub mod customers;
+pub mod extensions;
 pub mod home;
+pub mod marketing;
+pub mod marketplace;
+pub mod mcp;
 pub mod pages;
+pub mod preferences;
 pub mod products;
 pub mod seo;
 pub mod welcome;

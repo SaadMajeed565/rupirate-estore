@@ -1,6 +1,7 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import type { Brand, Category, Product, ProductAttribute, ProductImage } from '../../types';
+import type { AttributeFamily, Brand, Category, Channel, ConfigurableAttribute, Product, ProductAttribute, ProductComponent, ProductDownload, ProductImage, ProductOption, ProductRelation, ProductVariant, StoreLocale, TaxCategory, Translation } from '../../types';
+import PlatformFields from './PlatformFields';
 import FormSection, { FormField, cardClass, inputClass, primaryButtonClass, secondaryButtonClass } from './FormField';
 
 function slugify(value: string): string {
@@ -20,19 +21,60 @@ function parseCents(value: string): number {
     return Number.isFinite(parsed) ? Math.max(0, Math.round(parsed * 100)) : 0;
 }
 
+const productTypes = [
+    { value: 'simple', label: 'Simple' },
+    { value: 'configurable', label: 'Configurable (variants)' },
+    { value: 'virtual', label: 'Virtual' },
+    { value: 'downloadable', label: 'Downloadable' },
+    { value: 'grouped', label: 'Grouped' },
+    { value: 'bundle', label: 'Bundle' },
+    { value: 'booking', label: 'Booking' },
+];
+
+type VariantRow = {
+    id: number | null;
+    sku: string;
+    name: string;
+    price: string;
+    compare_at_price: string;
+    stock: number;
+    image_url: string;
+    options: string;
+    is_active: boolean;
+};
+
+type RelationRow = { related_product_id: number; kind: string };
+type ComponentRow = { component_product_id: number; quantity: number; is_required: boolean };
+type DownloadRow = { name: string; url: string; downloads_limit: number | '' };
+
 type Props = {
     categories: Category[];
     brands?: Brand[];
+    families?: AttributeFamily[];
     product?: Product;
     images?: ProductImage[];
     attributes?: ProductAttribute[];
+    variants?: ProductVariant[];
+    relations?: ProductRelation[];
+    components?: ProductComponent[];
+    downloads?: ProductDownload[];
+    allProducts?: ProductOption[];
+    configurableAttributes?: ConfigurableAttribute[];
+    channels?: Channel[];
+    locales?: StoreLocale[];
+    taxCategories?: TaxCategory[];
+    channelIds?: number[];
+    translations?: Translation[];
 };
 
-export default function ProductForm({ categories, brands = [], product, images = [], attributes = [] }: Props) {
+export default function ProductForm({ categories, brands = [], families = [], product, images = [], attributes = [], variants = [], relations = [], components = [], downloads = [], allProducts = [], configurableAttributes = [], channels = [], locales = [], taxCategories = [], channelIds: initialChannelIds = [], translations: initialTranslations = [] }: Props) {
     const isEdit = Boolean(product);
     const form = useForm({
         category_id: product?.category_id ?? categories[0]?.id ?? 0,
         brand_id: (product?.brand_id ?? '') as number | '',
+        product_type: product?.product_type ?? 'simple',
+        attribute_family_id: (product?.attribute_family_id ?? '') as number | '',
+        tax_category_id: (product?.tax_category_id ?? '') as number | '',
         name: product?.name ?? '',
         slug: product?.slug ?? '',
         description: product?.description ?? '',
@@ -41,6 +83,12 @@ export default function ProductForm({ categories, brands = [], product, images =
         stock: product?.stock ?? 0,
         sku: product?.sku ?? '',
         image_url: product?.image_url ?? '',
+        meta_title: product?.meta_title ?? '',
+        meta_description: product?.meta_description ?? '',
+        meta_keywords: product?.meta_keywords ?? '',
+        weight_grams: (product?.weight_grams ?? '') as number | '',
+        low_stock_threshold: product?.low_stock_threshold ?? 5,
+        backorder_policy: product?.backorder_policy ?? 'deny',
         gallery_urls: (images.length ? images.map((i) => i.url) : ['']) as string[],
         attributes: (attributes.length ? attributes.map((a) => ({ name: a.name, value: a.value })) : [{ name: '', value: '' }]) as {name:string; value:string}[],
         is_featured: product?.is_featured ?? false,
@@ -49,6 +97,49 @@ export default function ProductForm({ categories, brands = [], product, images =
     const [priceInput, setPriceInput] = useState(centsToInput(product?.price_cents ?? 0));
     const [compareInput, setCompareInput] = useState(centsToInput(product?.compare_at_price_cents));
     const [slugTouched, setSlugTouched] = useState(isEdit);
+    const [variantRows, setVariantRows] = useState<VariantRow[]>(
+        variants.map((variant) => ({
+            id: variant.id,
+            sku: variant.sku ?? '',
+            name: variant.name,
+            price: centsToInput(variant.price_cents),
+            compare_at_price: centsToInput(variant.compare_at_price_cents),
+            stock: variant.stock,
+            image_url: variant.image_url ?? '',
+            options: variant.options ?? '',
+            is_active: variant.is_active ?? true,
+        })),
+    );
+
+    const [relationRows, setRelationRows] = useState<RelationRow[]>(
+        relations.map((relation) => ({ related_product_id: relation.related_product_id, kind: relation.kind })),
+    );
+    const [componentRows, setComponentRows] = useState<ComponentRow[]>(
+        components.map((component) => ({
+            component_product_id: component.component_product_id,
+            quantity: component.quantity,
+            is_required: component.is_required ?? false,
+        })),
+    );
+    const [downloadRows, setDownloadRows] = useState<DownloadRow[]>(
+        downloads.map((download) => ({
+            name: download.name,
+            url: download.url,
+            downloads_limit: download.downloads_limit ?? '',
+        })),
+    );
+    const [builderAttributeIds, setBuilderAttributeIds] = useState<number[]>([]);
+    const [channelIds, setChannelIds] = useState<number[]>(initialChannelIds);
+    const [translations, setTranslations] = useState<Translation[]>(initialTranslations);
+
+    function generateVariants() {
+        if (!product || builderAttributeIds.length === 0) return;
+        router.post(`/admin/products/${product.slug}/variants/generate`, { attribute_ids: builderAttributeIds });
+    }
+
+    function updateVariant(idx: number, patch: Partial<VariantRow>) {
+        setVariantRows((rows) => rows.map((row, i) => (i === idx ? { ...row, ...patch } : row)));
+    }
 
     function onNameChange(value: string) {
         form.setData((data) => ({
@@ -70,6 +161,39 @@ export default function ProductForm({ categories, brands = [], product, images =
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
+        form.transform((data) => ({
+            ...data,
+            brand_id: data.brand_id === '' ? null : data.brand_id,
+            attribute_family_id: data.attribute_family_id === '' ? null : data.attribute_family_id,
+            tax_category_id: data.tax_category_id === '' ? null : data.tax_category_id,
+            channel_ids: channelIds,
+            translations,
+            weight_grams: data.weight_grams === '' ? null : data.weight_grams,
+            meta_title: data.meta_title.trim() === '' ? null : data.meta_title,
+            meta_description: data.meta_description.trim() === '' ? null : data.meta_description,
+            meta_keywords: data.meta_keywords.trim() === '' ? null : data.meta_keywords,
+            relations: relationRows.filter((row) => row.related_product_id > 0),
+            components: componentRows.filter((row) => row.component_product_id > 0),
+            downloads: downloadRows
+                .filter((row) => row.name.trim() !== '' && row.url.trim() !== '')
+                .map((row) => ({
+                    name: row.name,
+                    url: row.url,
+                    downloads_limit: row.downloads_limit === '' ? null : row.downloads_limit,
+                })),
+            variants: variantRows.map((row) => ({
+                          id: row.id,
+                          sku: row.sku.trim() === '' ? null : row.sku,
+                          name: row.name,
+                          price_cents: parseCents(row.price),
+                          compare_at_price_cents:
+                              row.compare_at_price.trim() === '' ? null : parseCents(row.compare_at_price),
+                          stock: row.stock,
+                          image_url: row.image_url.trim() === '' ? null : row.image_url,
+                          options: row.options.trim() === '' ? null : row.options,
+                          is_active: row.is_active,
+                      })),
+        }));
         if (isEdit && product) {
             form.post(`/admin/products/${product.slug}`);
         } else {
@@ -167,6 +291,16 @@ export default function ProductForm({ categories, brands = [], product, images =
                                     className={inputClass}
                                 />
                             </FormField>
+                            <FormField label="Low-stock threshold" error={form.errors.low_stock_threshold} hint="Admins are notified at or below this available quantity.">
+                                <input type="number" min={0} value={form.data.low_stock_threshold} onChange={(e) => form.setData('low_stock_threshold', Number(e.target.value))} className={inputClass} />
+                            </FormField>
+                            <FormField label="Backorders" error={form.errors.backorder_policy} hint="Allow orders past zero stock, optionally notifying the customer.">
+                                <select value={form.data.backorder_policy} onChange={(e) => form.setData('backorder_policy', e.target.value)} className={`${inputClass} bg-white`}>
+                                    <option value="deny">Do not allow</option>
+                                    <option value="allow">Allow</option>
+                                    <option value="notify">Allow and notify customer</option>
+                                </select>
+                            </FormField>
                             <FormField label="SKU" error={form.errors.sku} hint="Optional internal stock keeping unit.">
                                 <input
                                     value={form.data.sku}
@@ -174,6 +308,30 @@ export default function ProductForm({ categories, brands = [], product, images =
                                     className={inputClass}
                                     placeholder="SKU-001"
                                 />
+                            </FormField>
+                            <FormField label="Weight (grams)" error={form.errors.weight_grams} hint="Used for shipping rates.">
+                                <input
+                                    type="number"
+                                    min={0}
+                                    value={form.data.weight_grams}
+                                    onChange={(e) => form.setData('weight_grams', e.target.value === '' ? '' : Number(e.target.value))}
+                                    className={inputClass}
+                                    placeholder="500"
+                                />
+                            </FormField>
+                        </div>
+                    </FormSection>
+
+                    <FormSection title="Search & sharing" description="Optional metadata for search engines and social previews.">
+                        <div className="grid gap-5">
+                            <FormField label="Meta title" error={form.errors.meta_title}>
+                                <input value={form.data.meta_title} onChange={(e) => form.setData('meta_title', e.target.value)} className={inputClass} placeholder="Defaults to the product name" />
+                            </FormField>
+                            <FormField label="Meta description" error={form.errors.meta_description}>
+                                <textarea value={form.data.meta_description} onChange={(e) => form.setData('meta_description', e.target.value)} className={`${inputClass} min-h-24 resize-y`} placeholder="A short summary for search results..." />
+                            </FormField>
+                            <FormField label="Meta keywords" error={form.errors.meta_keywords}>
+                                <input value={form.data.meta_keywords} onChange={(e) => form.setData('meta_keywords', e.target.value)} className={inputClass} placeholder="linen, blanket, home" />
                             </FormField>
                         </div>
                     </FormSection>
@@ -192,6 +350,25 @@ export default function ProductForm({ categories, brands = [], product, images =
                                 <select value={form.data.brand_id} onChange={(e) => form.setData('brand_id', e.target.value ? Number(e.target.value) : '')} className={`${inputClass} bg-white`}>
                                     <option value="">No brand</option>
                                     {brands.map((brand) => (<option key={brand.id} value={brand.id}>{brand.name}</option>))}
+                                </select>
+                            </FormField>
+                            <FormField label="Product type" required error={form.errors.product_type}>
+                                <select value={form.data.product_type} onChange={(e) => form.setData('product_type', e.target.value)} className={`${inputClass} bg-white`}>
+                                    {productTypes.map((type) => (<option key={type.value} value={type.value}>{type.label}</option>))}
+                                </select>
+                            </FormField>
+                            <FormField label="Attribute family" error={form.errors.attribute_family_id}>
+                                <select value={form.data.attribute_family_id} onChange={(e) => form.setData('attribute_family_id', e.target.value ? Number(e.target.value) : '')} className={`${inputClass} bg-white`}>
+                                    <option value="">No family</option>
+                                    {families.map((family) => (<option key={family.id} value={family.id}>{family.name}</option>))}
+                                </select>
+                            </FormField>
+                            <FormField label="Tax category" error={form.errors.tax_category_id}>
+                                <select value={form.data.tax_category_id} onChange={(e) => form.setData('tax_category_id', e.target.value ? Number(e.target.value) : '')} className={`${inputClass} bg-white`}>
+                                    <option value="">No tax</option>
+                                    {taxCategories.map((taxCategory) => (
+                                        <option key={taxCategory.id} value={taxCategory.id}>{taxCategory.name}</option>
+                                    ))}
                                 </select>
                             </FormField>
                             <FormField
@@ -284,6 +461,296 @@ export default function ProductForm({ categories, brands = [], product, images =
                     </FormSection>
                 </div>
             </div>
+
+            {form.data.product_type === 'configurable' && (
+                <FormSection title="Variants" description="Each variant has its own price, stock and SKU. Options is a JSON object of attribute codes and values.">
+                    <div className="space-y-4">
+                        {variantRows.map((row, idx) => (
+                            <div key={idx} className="grid gap-3 rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] p-4 md:grid-cols-2 xl:grid-cols-4">
+                                <FormField label="Variant name" required>
+                                    <input value={row.name} onChange={(e) => updateVariant(idx, { name: e.target.value })} className={inputClass} placeholder="Red / Medium" />
+                                </FormField>
+                                <FormField label="SKU">
+                                    <input value={row.sku} onChange={(e) => updateVariant(idx, { sku: e.target.value })} className={inputClass} placeholder="SKU-001-RED-M" />
+                                </FormField>
+                                <FormField label="Price" required>
+                                    <input inputMode="decimal" value={row.price} onChange={(e) => updateVariant(idx, { price: e.target.value })} className={inputClass} placeholder="0.00" />
+                                </FormField>
+                                <FormField label="Compare-at price">
+                                    <input inputMode="decimal" value={row.compare_at_price} onChange={(e) => updateVariant(idx, { compare_at_price: e.target.value })} className={inputClass} placeholder="0.00" />
+                                </FormField>
+                                <FormField label="Stock" required>
+                                    <input type="number" min={0} value={row.stock} onChange={(e) => updateVariant(idx, { stock: Number(e.target.value) })} className={inputClass} />
+                                </FormField>
+                                <FormField label="Image URL">
+                                    <input value={row.image_url} onChange={(e) => updateVariant(idx, { image_url: e.target.value })} className={inputClass} placeholder="https://..." />
+                                </FormField>
+                                <FormField label="Options (JSON)">
+                                    <input value={row.options} onChange={(e) => updateVariant(idx, { options: e.target.value })} className={inputClass} placeholder='{"color":"red"}' />
+                                </FormField>
+                                <div className="flex items-end gap-3 pb-1">
+                                    <label className="flex cursor-pointer items-center gap-2 text-sm">
+                                        <input type="checkbox" className="h-4 w-4 accent-[var(--color-moss)]" checked={row.is_active} onChange={(e) => updateVariant(idx, { is_active: e.target.checked })} />
+                                        Active
+                                    </label>
+                                    <button type="button" className={secondaryButtonClass} onClick={() => setVariantRows((rows) => rows.filter((_, i) => i !== idx))}>
+                                        Remove
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                        {(form.errors as Record<string, string | undefined>).variants && (
+                            <p className="text-xs text-[#b45443]">{(form.errors as Record<string, string | undefined>).variants}</p>
+                        )}
+                        {isEdit && configurableAttributes.length > 0 && (
+                            <div className="rounded-[2px] border border-dashed border-[var(--color-line)] bg-white p-4">
+                                <p className="text-sm font-medium">Generate from attributes</p>
+                                <p className="mt-1 text-xs text-[var(--color-muted)]">
+                                    Creates every combination of the selected attributes' options. Existing
+                                    variants are kept. Save other changes first — generating reloads this page.
+                                </p>
+                                <div className="mt-3 flex flex-wrap gap-3">
+                                    {configurableAttributes.map((attribute) => (
+                                        <label key={attribute.id} className="flex cursor-pointer items-center gap-2 text-sm">
+                                            <input
+                                                type="checkbox"
+                                                className="h-4 w-4 accent-[var(--color-moss)]"
+                                                checked={builderAttributeIds.includes(attribute.id)}
+                                                onChange={(e) =>
+                                                    setBuilderAttributeIds((ids) =>
+                                                        e.target.checked
+                                                            ? [...ids, attribute.id]
+                                                            : ids.filter((id) => id !== attribute.id),
+                                                    )
+                                                }
+                                            />
+                                            {attribute.name} ({attribute.options.length} options)
+                                        </label>
+                                    ))}
+                                </div>
+                                <button
+                                    type="button"
+                                    className={`${secondaryButtonClass} mt-3`}
+                                    disabled={builderAttributeIds.length === 0}
+                                    onClick={generateVariants}
+                                >
+                                    Generate variants
+                                </button>
+                            </div>
+                        )}
+                        <button
+                            type="button"
+                            className={secondaryButtonClass}
+                            onClick={() =>
+                                setVariantRows((rows) => [
+                                    ...rows,
+                                    { id: null, sku: '', name: '', price: '', compare_at_price: '', stock: 0, image_url: '', options: '', is_active: true },
+                                ])
+                            }
+                        >
+                            Add variant
+                        </button>
+                    </div>
+                </FormSection>
+            )}
+
+
+            {(form.data.product_type === 'grouped' || form.data.product_type === 'bundle') && (
+                <FormSection
+                    title={form.data.product_type === 'grouped' ? 'Grouped items' : 'Bundle contents'}
+                    description={
+                        form.data.product_type === 'grouped'
+                            ? 'Customers choose quantities of these items; each is added to the cart separately.'
+                            : 'Sold as one line at the bundle price; component stock is reserved per bundle.'
+                    }
+                >
+                    <div className="space-y-3">
+                        {componentRows.map((row, idx) => (
+                            <div key={idx} className="grid gap-3 md:grid-cols-[1fr_120px_auto_auto] md:items-end">
+                                <FormField label="Product" required>
+                                    <select
+                                        value={row.component_product_id}
+                                        onChange={(e) =>
+                                            setComponentRows((rows) =>
+                                                rows.map((r, i) => (i === idx ? { ...r, component_product_id: Number(e.target.value) } : r)),
+                                            )
+                                        }
+                                        className={`${inputClass} bg-white`}
+                                    >
+                                        <option value={0}>Choose a product</option>
+                                        {allProducts.map((option) => (
+                                            <option key={option.id} value={option.id}>
+                                                {option.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </FormField>
+                                <FormField label="Quantity" required>
+                                    <input
+                                        type="number"
+                                        min={1}
+                                        value={row.quantity}
+                                        onChange={(e) =>
+                                            setComponentRows((rows) =>
+                                                rows.map((r, i) => (i === idx ? { ...r, quantity: Number(e.target.value) } : r)),
+                                            )
+                                        }
+                                        className={inputClass}
+                                    />
+                                </FormField>
+                                <label className="flex cursor-pointer items-center gap-2 pb-3 text-sm">
+                                    <input
+                                        type="checkbox"
+                                        className="h-4 w-4 accent-[var(--color-moss)]"
+                                        checked={row.is_required}
+                                        onChange={(e) =>
+                                            setComponentRows((rows) =>
+                                                rows.map((r, i) => (i === idx ? { ...r, is_required: e.target.checked } : r)),
+                                            )
+                                        }
+                                    />
+                                    Required
+                                </label>
+                                <button
+                                    type="button"
+                                    className={`${secondaryButtonClass} mb-1`}
+                                    onClick={() => setComponentRows((rows) => rows.filter((_, i) => i !== idx))}
+                                >
+                                    Remove
+                                </button>
+                            </div>
+                        ))}
+                        {(form.errors as Record<string, string | undefined>).components && (
+                            <p className="text-xs text-[#b45443]">{(form.errors as Record<string, string | undefined>).components}</p>
+                        )}
+                        <button
+                            type="button"
+                            className={secondaryButtonClass}
+                            onClick={() => setComponentRows((rows) => [...rows, { component_product_id: 0, quantity: 1, is_required: true }])}
+                        >
+                            Add item
+                        </button>
+                    </div>
+                </FormSection>
+            )}
+
+            {form.data.product_type === 'downloadable' && (
+                <FormSection title="Downloadable files" description="Customers get access after payment or manual confirmation, up to the download limit.">
+                    <div className="space-y-3">
+                        {downloadRows.map((row, idx) => (
+                            <div key={idx} className="grid gap-3 md:grid-cols-[1fr_1.4fr_140px_auto] md:items-end">
+                                <FormField label="File name" required>
+                                    <input
+                                        value={row.name}
+                                        onChange={(e) =>
+                                            setDownloadRows((rows) => rows.map((r, i) => (i === idx ? { ...r, name: e.target.value } : r)))
+                                        }
+                                        className={inputClass}
+                                        placeholder="Ebook PDF"
+                                    />
+                                </FormField>
+                                <FormField label="File URL" required>
+                                    <input
+                                        value={row.url}
+                                        onChange={(e) =>
+                                            setDownloadRows((rows) => rows.map((r, i) => (i === idx ? { ...r, url: e.target.value } : r)))
+                                        }
+                                        className={inputClass}
+                                        placeholder="https://..."
+                                    />
+                                </FormField>
+                                <FormField label="Download limit" hint="Blank = unlimited">
+                                    <input
+                                        type="number"
+                                        min={1}
+                                        value={row.downloads_limit}
+                                        onChange={(e) =>
+                                            setDownloadRows((rows) =>
+                                                rows.map((r, i) =>
+                                                    i === idx ? { ...r, downloads_limit: e.target.value === '' ? '' : Number(e.target.value) } : r,
+                                                ),
+                                            )
+                                        }
+                                        className={inputClass}
+                                    />
+                                </FormField>
+                                <button
+                                    type="button"
+                                    className={`${secondaryButtonClass} mb-1`}
+                                    onClick={() => setDownloadRows((rows) => rows.filter((_, i) => i !== idx))}
+                                >
+                                    Remove
+                                </button>
+                            </div>
+                        ))}
+                        <button
+                            type="button"
+                            className={secondaryButtonClass}
+                            onClick={() => setDownloadRows((rows) => [...rows, { name: '', url: '', downloads_limit: '' }])}
+                        >
+                            Add file
+                        </button>
+                    </div>
+                </FormSection>
+            )}
+
+            <PlatformFields channels={channels} locales={locales} channelIds={channelIds} translations={translations} onChannelIds={setChannelIds} onTranslations={setTranslations} />
+            <FormSection title="Related products" description="Related and up-sell show on the product page; cross-sell shows in the cart.">
+                <div className="space-y-3">
+                    {relationRows.map((row, idx) => (
+                        <div key={idx} className="grid gap-3 md:grid-cols-[1fr_180px_auto] md:items-end">
+                            <FormField label="Product" required>
+                                <select
+                                    value={row.related_product_id}
+                                    onChange={(e) =>
+                                        setRelationRows((rows) =>
+                                            rows.map((r, i) => (i === idx ? { ...r, related_product_id: Number(e.target.value) } : r)),
+                                        )
+                                    }
+                                    className={`${inputClass} bg-white`}
+                                >
+                                    <option value={0}>Choose a product</option>
+                                    {allProducts.map((option) => (
+                                        <option key={option.id} value={option.id}>
+                                            {option.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </FormField>
+                            <FormField label="Relation" required>
+                                <select
+                                    value={row.kind}
+                                    onChange={(e) =>
+                                        setRelationRows((rows) => rows.map((r, i) => (i === idx ? { ...r, kind: e.target.value } : r)))
+                                    }
+                                    className={`${inputClass} bg-white`}
+                                >
+                                    <option value="related">Related</option>
+                                    <option value="up_sell">Up-sell</option>
+                                    <option value="cross_sell">Cross-sell</option>
+                                </select>
+                            </FormField>
+                            <button
+                                type="button"
+                                className={`${secondaryButtonClass} mb-1`}
+                                onClick={() => setRelationRows((rows) => rows.filter((_, i) => i !== idx))}
+                            >
+                                Remove
+                            </button>
+                        </div>
+                    ))}
+                    {(form.errors as Record<string, string | undefined>).relations && (
+                        <p className="text-xs text-[#b45443]">{(form.errors as Record<string, string | undefined>).relations}</p>
+                    )}
+                    <button
+                        type="button"
+                        className={secondaryButtonClass}
+                        onClick={() => setRelationRows((rows) => [...rows, { related_product_id: 0, kind: 'related' }])}
+                    >
+                        Add relation
+                    </button>
+                </div>
+            </FormSection>
 
             <div
                 className={`${cardClass} flex flex-col-reverse gap-3 p-5 sm:flex-row sm:items-center sm:justify-between`}

@@ -9,7 +9,12 @@ pub struct Cart {
     pub user_id: Option<i64>,
     pub session_id: Option<String>,
     #[default]
+    #[serde(skip)]
+    pub api_token: Option<String>,
+    #[default]
     pub currency: String,
+    #[default]
+    pub exchange_rate: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 

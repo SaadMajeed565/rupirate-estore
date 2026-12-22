@@ -38,3 +38,15 @@
         color: #123d33;
     }
 }
+
+/* Theme variants (Phase 6d): tokens arrive as CSS variables from the
+   layout; heading style and corner radius switch per theme. */
+[data-headings='sans'] .font-serif {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+[data-theme='harbor'] .rounded-\[2px\] {
+    border-radius: var(--radius-theme, 10px);
+}

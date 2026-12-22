@@ -1,15 +1,30 @@
 mod app;
+pub mod b2b;
+pub mod checkout_methods;
 pub mod config;
 mod console;
 pub mod events;
+pub mod extensions;
 pub mod http;
+pub mod inventory;
+pub mod jobs;
 pub mod listeners;
 pub mod mail;
+pub mod marketing;
+pub mod marketplace;
 pub mod models;
+pub mod notifications;
+pub mod operations;
 pub mod orders;
+pub mod pricing;
 pub mod routes;
+pub mod sales;
 #[path = "../database/seeders/mod.rs"]
 pub mod seeders;
+pub mod store_context;
 pub mod testing;
+pub mod themes;
+pub mod variants;
+pub mod webhooks;
 
 pub use app::{configure, create};

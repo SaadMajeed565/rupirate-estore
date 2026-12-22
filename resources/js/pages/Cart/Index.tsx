@@ -1,13 +1,18 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import StoreLayout from '../../layouts/StoreLayout';
+import { ProductCard } from '../../components/ProductCard';
 import { formatMoney } from '../../lib/money';
+import type { AppliedRule, Product, SharedProps } from '../../types';
 
 type Item = {
     id: number;
     product_id: number;
     slug?: string | null;
     name: string;
+    variant_id?: number | null;
+    variant_name?: string | null;
+    backordered?: boolean;
     quantity: number;
     unit_price_cents: number;
     line_total_cents: number;
@@ -18,23 +23,36 @@ type Props = {
     items: Item[];
     subtotalCents: number;
     discountCents?: number;
+    ruleDiscountCents?: number;
+    appliedRules?: AppliedRule[];
+    freeShippingRule?: boolean;
     shippingCents?: number;
     totalCents?: number;
     couponCode?: string;
     currency?: string;
-    freeShippingOverCents?: number;
+    taxCents?: number;
+    taxInclusive?: boolean;
+    freeShippingOverCents?: number | null;
+    crossSellProducts?: Product[];
 };
 
 export default function CartIndex({
     items,
     subtotalCents,
     discountCents = 0,
+    ruleDiscountCents = 0,
+    appliedRules = [],
+    freeShippingRule = false,
     shippingCents = 0,
     totalCents,
     couponCode = '',
     currency = 'USD',
-    freeShippingOverCents = 7500,
+    taxCents = 0,
+    taxInclusive = false,
+    freeShippingOverCents = null,
+    crossSellProducts = [],
 }: Props) {
+    const { exchangeRate } = usePage<SharedProps>().props;
     const couponForm = useForm({ code: couponCode || '' });
     function updateQty(id: number, quantity: number) {
         router.patch(`/cart/${id}`, { quantity }, { preserveScroll: true });
@@ -43,7 +61,7 @@ export default function CartIndex({
         e.preventDefault();
         couponForm.post('/cart/coupon', { preserveScroll: true });
     }
-    const total = totalCents ?? subtotalCents - discountCents + shippingCents;
+    const total = totalCents ?? subtotalCents - ruleDiscountCents - discountCents + shippingCents;
 
     return (
         <StoreLayout>
@@ -91,8 +109,14 @@ export default function CartIndex({
                                             >
                                                 {item.name}
                                             </Link>
+                                            {item.backordered && (
+                                                <p className="mt-0.5 text-sm text-[var(--color-clay)]">On backorder — ships when stock arrives</p>
+                                            )}
+                                            {item.variant_name && (
+                                                <p className="mt-0.5 text-sm text-[var(--color-muted)]">{item.variant_name}</p>
+                                            )}
                                             <p className="mt-1 text-sm text-[var(--color-muted)]">
-                                                {formatMoney(item.unit_price_cents, currency)} each
+                                                {formatMoney(item.unit_price_cents, currency, exchangeRate)} each
                                             </p>
                                             <div className="mt-3 flex items-center gap-2">
                                                 <button
@@ -123,7 +147,7 @@ export default function CartIndex({
                                             </div>
                                         </div>
                                         <p className="text-sm font-medium">
-                                            {formatMoney(item.line_total_cents, currency)}
+                                            {formatMoney(item.line_total_cents, currency, exchangeRate)}
                                         </p>
                                     </div>
                                 </div>
@@ -134,24 +158,44 @@ export default function CartIndex({
                             <div className="mt-6 space-y-3 text-sm">
                                 <div className="flex items-center justify-between">
                                     <span className="text-[var(--color-muted)]">Subtotal</span>
-                                    <span>{formatMoney(subtotalCents, currency)}</span>
+                                    <span>{formatMoney(subtotalCents, currency, exchangeRate)}</span>
                                 </div>
                                 <div className="flex items-center justify-between">
                                     <span className="text-[var(--color-muted)]">Shipping</span>
                                     <span className="text-[var(--color-muted)]">
-                                        {shippingCents === 0 ? 'Free' : formatMoney(shippingCents, currency)}
+                                        {shippingCents === 0 ? 'Free' : formatMoney(shippingCents, currency, exchangeRate)}
                                     </span>
                                 </div>
+                                {appliedRules.map((rule) => (
+                                    <div key={rule.rule_id} className="flex items-center justify-between text-[var(--color-moss)]">
+                                        <span>{rule.name}{rule.free_shipping ? ' (free shipping)' : ''}</span>
+                                        <span>{rule.discount_cents > 0 ? `-${formatMoney(rule.discount_cents, currency, exchangeRate)}` : 'Free shipping'}</span>
+                                    </div>
+                                ))}
+                                {freeShippingRule && appliedRules.length === 0 && (
+                                    <div className="flex items-center justify-between text-[var(--color-moss)]">
+                                        <span>Free shipping offer</span>
+                                        <span>Applied</span>
+                                    </div>
+                                )}
                                 {discountCents > 0 && (
                                     <div className="flex items-center justify-between text-[var(--color-moss)]">
                                         <span>Discount ({couponCode})</span>
-                                        <span>-{formatMoney(discountCents, currency)}</span>
+                                        <span>-{formatMoney(discountCents, currency, exchangeRate)}</span>
+                                    </div>
+                                )}
+                                {taxCents > 0 && (
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[var(--color-muted)]">
+                                            {taxInclusive ? 'Tax (included)' : 'Estimated tax'}
+                                        </span>
+                                        <span>{formatMoney(taxCents, currency, exchangeRate)}</span>
                                     </div>
                                 )}
                             </div>
                             <div className="mt-5 flex items-center justify-between border-t border-[var(--color-line)] pt-5 font-medium">
                                 <span>Total</span>
-                                <span>{formatMoney(total, currency)}</span>
+                                <span>{formatMoney(total, currency, exchangeRate)}</span>
                             </div>
 
                             <div className="mt-6 border-t border-[var(--color-line)] pt-5">
@@ -178,8 +222,9 @@ export default function CartIndex({
                             </div>
 
                             <p className="mt-5 text-xs leading-6 text-[var(--color-muted)]">
-                                Shipping and taxes calculated at checkout. Free shipping over{' '}
-                                {formatMoney(freeShippingOverCents, currency)}.
+                                Shipping and taxes calculated at checkout.
+                                {freeShippingOverCents != null &&
+                                    ` Free shipping over ${formatMoney(freeShippingOverCents, currency, exchangeRate)}.`}
                             </p>
                             <Link
                                 href="/checkout"
@@ -193,8 +238,38 @@ export default function CartIndex({
                             >
                                 Continue shopping
                             </Link>
+                            <button
+                                type="button"
+                                onClick={() => router.post('/account/quotes', {})}
+                                className="mt-3 inline-flex w-full items-center justify-center rounded-full border border-dashed border-[var(--color-line)] px-6 py-3 text-sm text-[var(--color-muted)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]"
+                            >
+                                Request a quote for this cart
+                            </button>
                         </div>
                     </div>
+                )}
+
+                {items.length > 0 && crossSellProducts.length > 0 && (
+                    <section className="mt-16 border-t border-[var(--color-line)] pt-12">
+                        <p className="text-xs font-medium tracking-[0.24em] text-[var(--color-muted)] uppercase">
+                            Complete your order
+                        </p>
+                        <h2 className="mt-3 font-serif text-4xl tracking-tight">Pairs well with your cart</h2>
+                        <div className="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+                            {crossSellProducts.map((item) => (
+                                <div key={item.id}>
+                                    <ProductCard product={item} />
+                                    <button
+                                        type="button"
+                                        onClick={() => router.post('/cart', { product_id: item.id, quantity: 1 }, { preserveScroll: true })}
+                                        className="mt-3 inline-flex rounded-full border border-[var(--color-line)] px-5 py-2 text-sm font-medium transition hover:border-[var(--color-ink)]"
+                                    >
+                                        Add to cart
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    </section>
                 )}
             </div>
         </StoreLayout>

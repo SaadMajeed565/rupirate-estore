@@ -1,5 +1,5 @@
 use laravel::event::{Event, listener};
-use rupirate_cashier::{WebhookEvent, WebhookReceived};
+use rupirate::cashier::{WebhookEvent, WebhookReceived};
 use serde_json::Value as Json;
 
 use crate::models::Order;

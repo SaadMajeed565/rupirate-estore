@@ -7,6 +7,8 @@ use crate::models::User;
 pub struct Address {
     pub id: i64,
     pub user_id: i64,
+    #[default]
+    pub label: Option<String>,
     pub name: String,
     pub phone: Option<String>,
     pub line1: String,

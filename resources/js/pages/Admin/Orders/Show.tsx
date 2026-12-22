@@ -5,7 +5,8 @@ import { FormField, cardClass, inputClass, primaryButtonClass, selectClass } fro
 import AdminLayout from '../../../layouts/AdminLayout';
 import { formatDate } from '../../../lib/date';
 import { formatMoney } from '../../../lib/money';
-import type { Customer, Order, OrderItem, OrderStatus, PaymentStatus } from '../../../types';
+import type { Customer, Order, OrderItem, OrderStatus, PaymentStatus, SalesWorkspace } from '../../../types';
+import { AdminSalesWorkspace } from '../../../components/SalesWorkspace';
 import { orderStatusTone, paymentStatusTone } from '../../../lib/status';
 
 type Props = {
@@ -14,13 +15,14 @@ type Props = {
     customer?: Customer | null;
     orderStatuses: string[];
     paymentStatuses: string[];
+    workspace: SalesWorkspace;
 };
 
 function capitalize(value: string): string {
     return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-export default function AdminOrderShow({ order, items, customer, orderStatuses, paymentStatuses }: Props) {
+export default function AdminOrderShow({ order, items, customer, orderStatuses, paymentStatuses, workspace }: Props) {
     const form = useForm({
         status: order.status,
         payment_status: order.payment_status,
@@ -53,8 +55,8 @@ export default function AdminOrderShow({ order, items, customer, orderStatuses, 
             <Head title={`Order ${order.number}`} />
 
             <div className="mb-6 flex flex-wrap items-center gap-3">
-                <StatusBadge tone={orderStatusTone(order.status)}>{capitalize(order.status)}</StatusBadge>
-                <StatusBadge tone={paymentStatusTone(order.payment_status)}>Payment {order.payment_status}</StatusBadge>
+                <StatusBadge tone={orderStatusTone(order.status)}>{capitalize(order.status.replace(/_/g, ' '))}</StatusBadge>
+                <StatusBadge tone={paymentStatusTone(order.payment_status)}>Payment {order.payment_status.replace(/_/g, ' ')}</StatusBadge>
                 <span className="text-sm text-[var(--color-muted)]">Placed {formatDate(order.created_at)}</span>
             </div>
 
@@ -97,11 +99,47 @@ export default function AdminOrderShow({ order, items, customer, orderStatuses, 
                                 <span>{formatMoney(order.subtotal_cents, currency)}</span>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-[var(--color-muted)]">Shipping</span>
+                                <span className="text-[var(--color-muted)]">
+                                    Shipping{order.shipping_method_title ? ` (${order.shipping_method_title})` : ''}
+                                </span>
                                 <span>
                                     {order.shipping_cents === 0 ? 'Free' : formatMoney(order.shipping_cents, currency)}
                                 </span>
                             </div>
+                            {(order.rule_discount_cents ?? 0) > 0 && (
+                                <div className="flex justify-between text-[var(--color-moss)]">
+                                    <span>Price-rule discount</span>
+                                    <span>-{formatMoney(order.rule_discount_cents ?? 0, currency)}</span>
+                                </div>
+                            )}
+                            {(order.discount_cents ?? 0) > 0 && (
+                                <div className="flex justify-between text-[var(--color-moss)]">
+                                    <span>Coupon{order.coupon_code ? ` (${order.coupon_code})` : ''}</span>
+                                    <span>-{formatMoney(order.discount_cents ?? 0, currency)}</span>
+                                </div>
+                            )}
+                            {(order.tax_cents ?? 0) > 0 && (
+                                <div className="flex justify-between">
+                                    <span className="text-[var(--color-muted)]">
+                                        Tax{order.tax_inclusive ? ' (included)' : ''}
+                                    </span>
+                                    <span>{formatMoney(order.tax_cents ?? 0, currency)}</span>
+                                </div>
+                            )}
+                            {order.display_currency && order.display_currency !== currency && (
+                                <div className="flex justify-between">
+                                    <span className="text-[var(--color-muted)]">
+                                        Paid display ({order.display_currency} @ {order.exchange_rate})
+                                    </span>
+                                    <span>{formatMoney(order.display_total_cents ?? 0, order.display_currency)}</span>
+                                </div>
+                            )}
+                            {order.payment_method_title && (
+                                <div className="flex justify-between">
+                                    <span className="text-[var(--color-muted)]">Payment method</span>
+                                    <span>{order.payment_method_title}</span>
+                                </div>
+                            )}
                             <div className="flex justify-between border-t border-[var(--color-line)] pt-3 text-base font-medium">
                                 <span>Total</span>
                                 <span>{formatMoney(order.total_cents, currency)}</span>
@@ -159,6 +197,8 @@ export default function AdminOrderShow({ order, items, customer, orderStatuses, 
                         </section>
                     </div>
 
+                    <AdminSalesWorkspace order={order} items={items} workspace={workspace} />
+
                     <section className={`${cardClass} p-6`}>
                         <h2 className="font-serif text-2xl tracking-tight">Payment details</h2>
                         <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
@@ -209,7 +249,7 @@ export default function AdminOrderShow({ order, items, customer, orderStatuses, 
                                 >
                                     {orderStatuses.map((status) => (
                                         <option key={status} value={status}>
-                                            {capitalize(status)}
+                                            {capitalize(status.replace(/_/g, ' '))}
                                         </option>
                                     ))}
                                 </select>
@@ -222,7 +262,7 @@ export default function AdminOrderShow({ order, items, customer, orderStatuses, 
                                 >
                                     {paymentStatuses.map((status) => (
                                         <option key={status} value={status}>
-                                            {capitalize(status)}
+                                            {capitalize(status.replace(/_/g, ' '))}
                                         </option>
                                     ))}
                                 </select>

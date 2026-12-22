@@ -2,8 +2,8 @@ use laravel::auth::Authenticated;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
-use crate::http::handlers::admin::ensure_admin;
-use crate::models::{Order, User};
+use crate::http::handlers::admin::{ensure_admin, ensure_permission};
+use crate::models::{CustomerGroup, Order, User};
 
 #[laravel::query]
 pub struct CustomerFilters {
@@ -20,13 +20,14 @@ pub struct CustomerFilters {
 pub struct CustomerRoleUpdate {
     #[validate(required, one_of(["admin", "customer"]))]
     pub role: String,
+    pub customer_group_id: Option<i64>,
 }
 
 pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(filters): Query<CustomerFilters>,
 ) -> laravel::Result<Page> {
-    ensure_admin(&user).await?;
+    ensure_permission(&user, "customers.manage").await?;
 
     let q = filters.q.clone().unwrap_or_default().trim().to_string();
     let role = filters.role.clone().unwrap_or_default();
@@ -63,7 +64,7 @@ pub async fn index(
 }
 
 pub async fn show(Authenticated(admin): Authenticated<User>, customer: User) -> laravel::Result<Page> {
-    ensure_admin(&admin).await?;
+    ensure_permission(&admin, "customers.manage").await?;
 
     let orders = Order::query()
         .filter(Order::user_id.eq(customer.id) | Order::customer_email.eq(customer.email.clone()))
@@ -80,10 +81,17 @@ pub async fn show(Authenticated(admin): Authenticated<User>, customer: User) -> 
         .map(|order| order.total_cents)
         .sum();
 
+    let groups = CustomerGroup::query()
+        .order_by(CustomerGroup::position.asc())
+        .order_by(CustomerGroup::id.asc())
+        .get()
+        .await
+        .unwrap_or_default();
     Ok(inertia::render(
         "Admin/Customers/Show",
         props! {
             customer,
+            groups,
             orders,
             "stats" => serde_json::json!({
                 "orderCount": order_count,
@@ -108,7 +116,99 @@ pub async fn update(
     }
 
     let role = input.role;
-    laravel::model::update!(customer { role }).await?;
+    let customer_group_id = match input.customer_group_id {
+        Some(group_id) if group_id > 0 => {
+            if CustomerGroup::find(group_id).await?.is_none() {
+                return Ok(Redirect::to(format!("/admin/customers/{id}"))
+                    .with("status", "That customer group no longer exists."));
+            }
+            Some(group_id)
+        }
+        _ => None,
+    };
+    laravel::model::update!(customer {
+        role,
+        customer_group_id
+    })
+    .await?;
 
-    Ok(Redirect::to(format!("/admin/customers/{id}")).with("status", "Customer role updated."))
+    Ok(Redirect::to(format!("/admin/customers/{id}")).with("status", "Customer updated."))
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct BulkCustomers {
+    #[validate(required, one_of(["delete"]))]
+    pub action: String,
+    #[validate(bail, required, max_items(100))]
+    pub ids: Vec<i64>,
+}
+
+/// Mass delete from the customers datagrid (Phase 6d). Admin accounts
+/// and the acting admin are never deleted this way.
+pub async fn bulk(
+    Authenticated(admin): Authenticated<User>,
+    Valid(input): Valid<BulkCustomers>,
+) -> laravel::Result<Redirect> {
+    ensure_permission(&admin, "customers.manage").await?;
+    let mut deleted = 0;
+    for id in &input.ids {
+        if *id == admin.id {
+            continue;
+        }
+        if let Ok(Some(customer)) = User::find(*id).await
+            && customer.role != "admin"
+        {
+            customer.delete().await?;
+            deleted += 1;
+        }
+    }
+    Ok(Redirect::back().with(
+        "status",
+        format!("Deleted {deleted} customer(s). Admin accounts are kept."),
+    ))
+}
+
+#[laravel::query]
+pub struct ExportIds {
+    #[validate(max_length(2000))]
+    pub ids: Option<String>,
+}
+
+fn parse_ids(ids: &Option<String>) -> Vec<i64> {
+    ids.as_deref()
+        .unwrap_or_default()
+        .split(',')
+        .filter_map(|part| part.trim().parse::<i64>().ok())
+        .take(500)
+        .collect()
+}
+
+/// CSV export of the datagrid selection (Phase 6d).
+pub async fn bulk_export(
+    Authenticated(admin): Authenticated<User>,
+    Query(query): Query<ExportIds>,
+) -> laravel::Result<laravel::http::Response> {
+    ensure_permission(&admin, "customers.manage").await?;
+    let ids = parse_ids(&query.ids);
+    let customers = User::query()
+        .filter(User::id.is_in(ids))
+        .order_by(User::id.asc())
+        .get()
+        .await
+        .unwrap_or_default();
+    let mut csv = String::from("ID,Name,Email,Role,Joined\n");
+    for customer in &customers {
+        csv.push_str(&format!(
+            "{},{},{},{},{}\n",
+            customer.id,
+            customer.name.replace(',', " "),
+            customer.email,
+            customer.role,
+            customer.created_at,
+        ));
+    }
+    Ok(laravel::http::Response::new(csv)
+        .with_header("Content-Type", "text/csv; charset=utf-8")
+        .with_header("Content-Disposition", "attachment; filename=\"customers.csv\""))
 }

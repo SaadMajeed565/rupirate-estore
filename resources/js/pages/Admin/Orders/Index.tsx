@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import Pagination from '../../../components/Pagination';
+import DataGrid from '../../../components/admin/DataGrid';
 import StatusBadge from '../../../components/admin/StatusBadge';
 import { inputClass, secondaryButtonClass, selectClass } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
@@ -153,79 +154,63 @@ export default function AdminOrders({ orders, statusCounts, exportUrl, filters }
                     </div>
                 </div>
 
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
-                        <thead className="bg-[#faf8f4] text-[var(--color-muted)]">
-                            <tr>
-                                <th className="px-6 py-3 font-medium">Order</th>
-                                <th className="px-4 py-3 font-medium">Customer</th>
-                                <th className="px-4 py-3 font-medium">Total</th>
-                                <th className="px-4 py-3 font-medium">Payment</th>
-                                <th className="px-4 py-3 font-medium">Status</th>
-                                <th className="px-6 py-3 text-right font-medium">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {orders.data.length === 0 ? (
-                                <tr>
-                                    <td colSpan={6} className="px-6 py-14 text-center">
-                                        <p className="font-serif text-2xl tracking-tight">No orders found</p>
-                                        <p className="mt-2 text-sm text-[var(--color-muted)]">
-                                            {filters.q || filters.status || filters.payment_status
-                                                ? 'Try changing your search or filters.'
-                                                : 'Completed checkouts will appear here.'}
-                                        </p>
-                                    </td>
-                                </tr>
-                            ) : (
-                                orders.data.map((order) => (
-                                    <tr key={order.id} className="border-t border-[var(--color-line)]">
-                                        <td className="px-6 py-4">
-                                            <Link
-                                                href={`/admin/orders/${order.id}`}
-                                                className="font-medium text-[var(--color-ink)] underline underline-offset-4 hover:text-[var(--color-moss)]"
-                                            >
-                                                {order.number}
-                                            </Link>
-                                            <p className="mt-1 text-xs text-[var(--color-muted)]">
-                                                {formatDate(order.created_at)}
-                                            </p>
-                                        </td>
-                                        <td className="px-4 py-4">
-                                            <p className="text-[var(--color-ink)]">{order.customer_name}</p>
-                                            <p className="mt-0.5 text-xs text-[var(--color-muted)]">
-                                                {order.customer_email}
-                                            </p>
-                                        </td>
-                                        <td className="px-4 py-4 font-medium text-[var(--color-ink)]">
-                                            {formatMoney(order.total_cents, order.currency ?? 'USD')}
-                                        </td>
-                                        <td className="px-4 py-4">
-                                            <StatusBadge tone={paymentStatusTone(order.payment_status)}>
-                                                {order.payment_status}
-                                            </StatusBadge>
-                                        </td>
-                                        <td className="px-4 py-4">
-                                            <StatusBadge tone={orderStatusTone(order.status)}>
-                                                {capitalize(order.status)}
-                                            </StatusBadge>
-                                        </td>
-                                        <td className="px-6 py-4 text-right">
-                                            <Link
-                                                href={`/admin/orders/${order.id}`}
-                                                className="text-xs font-medium text-[var(--color-moss)] hover:underline"
-                                            >
-                                                <span className="inline-flex items-center gap-1">
-                                                    View order <ArrowRight size={13} strokeWidth={1.8} />
-                                                </span>
-                                            </Link>
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                <DataGrid
+                    id="admin-orders"
+                    rows={orders.data}
+                    rowId={(order) => order.id}
+                    emptyTitle="No orders found"
+                    emptyHint={filters.q || filters.status || filters.payment_status ? 'Try changing your search or filters.' : 'Completed checkouts will appear here.'}
+                    massActions={[
+                        {
+                            value: 'export',
+                            label: 'Export selected CSV',
+                            run: (ids) => {
+                                window.location.href = `/admin/orders/bulk-export?ids=${ids.join(',')}`;
+                            },
+                        },
+                    ]}
+                    columns={[
+                        {
+                            key: 'order',
+                            label: 'Order',
+                            sortValue: (o) => o.number,
+                            render: (o) => (
+                                <>
+                                    <Link href={`/admin/orders/${o.id}`} className="font-medium text-[var(--color-ink)] underline underline-offset-4 hover:text-[var(--color-moss)]">
+                                        {o.number}
+                                    </Link>
+                                    <p className="mt-1 text-xs text-[var(--color-muted)]">{formatDate(o.created_at)}</p>
+                                </>
+                            ),
+                        },
+                        {
+                            key: 'customer',
+                            label: 'Customer',
+                            sortValue: (o) => o.customer_name,
+                            render: (o) => (
+                                <>
+                                    <p className="text-[var(--color-ink)]">{o.customer_name}</p>
+                                    <p className="mt-0.5 text-xs text-[var(--color-muted)]">{o.customer_email}</p>
+                                </>
+                            ),
+                        },
+                        { key: 'total', label: 'Total', sortValue: (o) => o.total_cents, render: (o) => <span className="font-medium text-[var(--color-ink)]">{formatMoney(o.total_cents, o.currency ?? 'USD')}</span> },
+                        { key: 'payment', label: 'Payment', sortValue: (o) => o.payment_status, render: (o) => <StatusBadge tone={paymentStatusTone(o.payment_status)}>{o.payment_status}</StatusBadge> },
+                        { key: 'status', label: 'Status', sortValue: (o) => o.status, render: (o) => <StatusBadge tone={orderStatusTone(o.status)}>{capitalize(o.status)}</StatusBadge> },
+                        {
+                            key: 'actions',
+                            label: 'Actions',
+                            align: 'right',
+                            render: (o) => (
+                                <Link href={`/admin/orders/${o.id}`} className="text-xs font-medium text-[var(--color-moss)] hover:underline">
+                                    <span className="inline-flex items-center gap-1">
+                                        View order <ArrowRight size={13} strokeWidth={1.8} />
+                                    </span>
+                                </Link>
+                            ),
+                        },
+                    ]}
+                />
 
                 <Pagination paginator={orders} />
             </div>

@@ -1,7 +1,8 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import SocialButtons from '../../components/SocialButtons';
 import StoreLayout from '../../layouts/StoreLayout';
 
-export default function Register() {
+export default function Register({ socialProviders = [] }: { socialProviders?: string[] }) {
     const form = useForm({
         name: '',
         email: '',
@@ -66,6 +67,7 @@ export default function Register() {
                             Create account
                         </button>
                     </form>
+                    <SocialButtons providers={socialProviders} />
 
                     <p className="mt-6 text-sm text-[var(--color-muted)]">
                         Already have an account?{' '}

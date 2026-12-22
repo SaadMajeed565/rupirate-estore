@@ -6,9 +6,12 @@ export function orderStatusTone(status: string): BadgeTone {
             return 'amber';
         case 'processing':
             return 'sky';
+        case 'partially_shipped':
+            return 'sky';
         case 'shipped':
             return 'indigo';
         case 'delivered':
+        case 'completed':
             return 'moss';
         case 'cancelled':
             return 'clay';
@@ -21,6 +24,8 @@ export function paymentStatusTone(status: string): BadgeTone {
     switch (status) {
         case 'paid':
             return 'moss';
+        case 'partially_refunded':
+            return 'amber';
         case 'unpaid':
             return 'amber';
         case 'failed':

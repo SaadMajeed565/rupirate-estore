@@ -1,6 +1,7 @@
 import { Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import type { Category } from '../../types';
+import type { Category, Channel, StoreLocale, Translation } from '../../types';
+import PlatformFields from './PlatformFields';
 import FormSection, { FormField, cardClass, inputClass, primaryButtonClass, secondaryButtonClass } from './FormField';
 
 function slugify(value: string): string {
@@ -15,9 +16,13 @@ type Props = {
     category?: Category;
     categories?: Category[];
     productCount?: number;
+    channels?: Channel[];
+    locales?: StoreLocale[];
+    channelIds?: number[];
+    translations?: Translation[];
 };
 
-export default function CategoryForm({ category, categories = [], productCount }: Props) {
+export default function CategoryForm({ category, categories = [], productCount, channels = [], locales = [], channelIds: initialChannelIds = [], translations: initialTranslations = [] }: Props) {
     const isEdit = Boolean(category);
     const form = useForm({
         parent_id: (category?.parent_id ?? '') as number | '' ,
@@ -29,6 +34,8 @@ export default function CategoryForm({ category, categories = [], productCount }
         is_active: category?.is_active ?? true,
     });
     const [slugTouched, setSlugTouched] = useState(isEdit);
+    const [channelIds, setChannelIds] = useState<number[]>(initialChannelIds);
+    const [translations, setTranslations] = useState<Translation[]>(initialTranslations);
 
     function onNameChange(value: string) {
         form.setData((data) => ({
@@ -40,6 +47,7 @@ export default function CategoryForm({ category, categories = [], productCount }
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
+        form.transform((data) => ({ ...data, channel_ids: channelIds, translations }));
         if (isEdit && category) {
             form.post(`/admin/categories/${category.slug}`);
         } else {
@@ -114,6 +122,8 @@ export default function CategoryForm({ category, categories = [], productCount }
                     )}
                 </div>
             </FormSection>
+
+            <PlatformFields channels={channels} locales={locales} channelIds={channelIds} translations={translations} onChannelIds={setChannelIds} onTranslations={setTranslations} />
 
             <div
                 className={`${cardClass} flex flex-col-reverse gap-3 p-5 sm:flex-row sm:items-center sm:justify-between`}

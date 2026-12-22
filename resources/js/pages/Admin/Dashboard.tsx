@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowRight, ArrowUpRight, Plus } from 'lucide-react';
+import BarChart from '../../components/admin/BarChart';
 import StatusBadge from '../../components/admin/StatusBadge';
 import { primaryButtonClass, secondaryButtonClass } from '../../components/admin/FormField';
 import AdminLayout from '../../layouts/AdminLayout';
@@ -24,6 +25,8 @@ type Props = {
     categories: Category[];
     recentCustomers: Customer[];
     stats: Stats;
+    salesSeries: [string, number][];
+    unreadNotifications: number;
 };
 
 function capitalize(value: string): string {
@@ -59,8 +62,8 @@ function StatCard({
     );
 }
 
-export default function AdminDashboard({ recentOrders, lowStockProducts, categories, recentCustomers, stats }: Props) {
-    const { name, currency } = usePage<SharedProps>().props;
+export default function AdminDashboard({ recentOrders, lowStockProducts, categories, recentCustomers, stats, salesSeries, unreadNotifications }: Props) {
+    const { name, baseCurrency: currency } = usePage<SharedProps>().props;
 
     return (
         <AdminLayout
@@ -126,6 +129,26 @@ export default function AdminDashboard({ recentOrders, lowStockProducts, categor
                     note="Active products with 5 or fewer in stock"
                     accent={stats.lowStockCount > 0 ? 'clay' : 'moss'}
                 />
+            </div>
+
+            <div className="mt-4 rounded-[2px] border border-[var(--color-line)] bg-white p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <p className="text-[11px] tracking-[0.18em] text-[var(--color-muted)] uppercase">Revenue by day</p>
+                        <p className="mt-1 text-sm text-[var(--color-muted)]">Last 14 days, non-cancelled orders</p>
+                    </div>
+                    <div className="flex gap-2">
+                        <Link href="/admin/notifications" className={secondaryButtonClass}>
+                            Notifications{unreadNotifications > 0 ? ` (${unreadNotifications} unread)` : ''}
+                        </Link>
+                        <Link href="/admin/reports" className={secondaryButtonClass}>
+                            All reports
+                        </Link>
+                    </div>
+                </div>
+                <div className="mt-5">
+                    <BarChart series={salesSeries} formatValue={(value) => formatMoney(value, currency)} />
+                </div>
             </div>
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

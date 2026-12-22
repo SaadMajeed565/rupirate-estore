@@ -3,11 +3,11 @@ import { ArrowLeft } from 'lucide-react';
 import CategoryForm from '../../../components/admin/CategoryForm';
 import { dangerButtonClass } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
-import type { Category } from '../../../types';
+import type { Category, Channel, StoreLocale, Translation } from '../../../types';
 
-type Props = { category: Category; categories?: Category[]; productCount?: number };
+type Props = { category: Category; categories?: Category[]; productCount?: number; channels?: Channel[]; locales?: StoreLocale[]; channelIds?: number[]; translations?: Translation[] };
 
-export default function EditCategory({ category, categories = [], productCount = 0 }: Props) {
+export default function EditCategory({ category, categories = [], productCount = 0, channels = [], locales = [], channelIds = [], translations = [] }: Props) {
     return (
         <AdminLayout title="Edit category" active="categories">
             <Head title={`Edit ${category.name}`} />
@@ -17,7 +17,7 @@ export default function EditCategory({ category, categories = [], productCount =
                 </Link>
                 <button type="button" disabled={productCount > 0} title={productCount > 0 ? 'Move or delete this category’s products first' : 'Delete category'} onClick={() => { if (confirm(`Delete "${category.name}"?`)) { router.delete(`/admin/categories/${category.slug}`); } }} className={`${dangerButtonClass} disabled:cursor-not-allowed disabled:opacity-40`}>Delete category</button>
             </div>
-            <CategoryForm category={category} categories={categories} productCount={productCount} />
+            <CategoryForm category={category} categories={categories} productCount={productCount} channels={channels} locales={locales} channelIds={channelIds} translations={translations} />
         </AdminLayout>
     );
 }

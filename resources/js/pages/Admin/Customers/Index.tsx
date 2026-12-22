@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import Pagination from '../../../components/Pagination';
+import DataGrid from '../../../components/admin/DataGrid';
 import StatusBadge from '../../../components/admin/StatusBadge';
 import { inputClass, selectClass } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
@@ -99,77 +100,61 @@ export default function AdminCustomers({ customers, filters }: Props) {
                     </div>
                 </div>
 
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
-                        <thead className="bg-[#faf8f4] text-[var(--color-muted)]">
-                            <tr>
-                                <th className="px-6 py-3 font-medium">Customer</th>
-                                <th className="px-4 py-3 font-medium">Role</th>
-                                <th className="px-4 py-3 font-medium">Orders</th>
-                                <th className="px-4 py-3 font-medium">Joined</th>
-                                <th className="px-6 py-3 text-right font-medium">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {customers.data.length === 0 ? (
-                                <tr>
-                                    <td colSpan={5} className="px-6 py-14 text-center">
-                                        <p className="font-serif text-2xl tracking-tight">No customers found</p>
-                                        <p className="mt-2 text-sm text-[var(--color-muted)]">
-                                            {filters.q || filters.role
-                                                ? 'Try changing your search or filters.'
-                                                : 'Registered users will appear here.'}
-                                        </p>
-                                    </td>
-                                </tr>
-                            ) : (
-                                customers.data.map((customer) => (
-                                    <tr key={customer.id} className="border-t border-[var(--color-line)]">
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center gap-3">
-                                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#ece7df] text-xs font-medium text-[var(--color-muted)]">
-                                                    {initials(customer.name)}
-                                                </span>
-                                                <div className="min-w-0">
-                                                    <Link
-                                                        href={`/admin/customers/${customer.id}`}
-                                                        className="font-medium text-[var(--color-ink)] underline-offset-4 hover:text-[var(--color-moss)] hover:underline"
-                                                    >
-                                                        {customer.name}
-                                                    </Link>
-                                                    <p className="mt-0.5 truncate text-xs text-[var(--color-muted)]">
-                                                        {customer.email}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="px-4 py-4">
-                                            <StatusBadge tone={customer.role === 'admin' ? 'moss' : 'slate'}>
-                                                {customer.role}
-                                            </StatusBadge>
-                                        </td>
-                                        <td className="px-4 py-4 text-[var(--color-muted)]">
-                                            {customer.orders_count ?? 0}
-                                        </td>
-                                        <td className="px-4 py-4 text-xs text-[var(--color-muted)]">
-                                            {formatDateShort(customer.created_at)}
-                                        </td>
-                                        <td className="px-6 py-4 text-right">
-                                            <Link
-                                                href={`/admin/customers/${customer.id}`}
-                                                className="text-xs font-medium text-[var(--color-moss)] hover:underline"
-                                            >
-                                                <span className="inline-flex items-center gap-1">
-                                                    View customer <ArrowRight size={13} strokeWidth={1.8} />
-                                                </span>
-                                            </Link>
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                <DataGrid
+                    id="admin-customers"
+                    rows={customers.data}
+                    rowId={(customer) => customer.id}
+                    emptyTitle="No customers found"
+                    emptyHint={filters.q || filters.role ? 'Try changing your search or filters.' : 'Registered users will appear here.'}
+                    massActions={[
+                        {
+                            value: 'export',
+                            label: 'Export selected CSV',
+                            run: (ids) => {
+                                window.location.href = `/admin/customers/bulk-export?ids=${ids.join(',')}`;
+                            },
+                        },
+                        {
+                            value: 'delete',
+                            label: 'Delete (admins kept)',
+                            confirm: 'Delete {count} selected customers? Admin accounts are kept. This cannot be undone.',
+                            run: (ids) => router.post('/admin/customers/bulk', { action: 'delete', ids }, { preserveScroll: true }),
+                        },
+                    ]}
+                    columns={[
+                        {
+                            key: 'customer',
+                            label: 'Customer',
+                            sortValue: (c) => c.name,
+                            render: (c) => (
+                                <div className="flex items-center gap-3">
+                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#ece7df] text-xs font-medium text-[var(--color-muted)]">{initials(c.name)}</span>
+                                    <div className="min-w-0">
+                                        <Link href={`/admin/customers/${c.id}`} className="font-medium text-[var(--color-ink)] underline-offset-4 hover:text-[var(--color-moss)] hover:underline">
+                                            {c.name}
+                                        </Link>
+                                        <p className="mt-0.5 truncate text-xs text-[var(--color-muted)]">{c.email}</p>
+                                    </div>
+                                </div>
+                            ),
+                        },
+                        { key: 'role', label: 'Role', sortValue: (c) => c.role, render: (c) => <StatusBadge tone={c.role === 'admin' ? 'moss' : 'slate'}>{c.role}</StatusBadge> },
+                        { key: 'orders', label: 'Orders', sortValue: (c) => c.orders_count ?? 0, render: (c) => <span className="text-[var(--color-muted)]">{c.orders_count ?? 0}</span> },
+                        { key: 'joined', label: 'Joined', sortValue: (c) => c.created_at ?? '', render: (c) => <span className="text-xs text-[var(--color-muted)]">{formatDateShort(c.created_at)}</span> },
+                        {
+                            key: 'actions',
+                            label: 'Actions',
+                            align: 'right',
+                            render: (c) => (
+                                <Link href={`/admin/customers/${c.id}`} className="text-xs font-medium text-[var(--color-moss)] hover:underline">
+                                    <span className="inline-flex items-center gap-1">
+                                        View customer <ArrowRight size={13} strokeWidth={1.8} />
+                                    </span>
+                                </Link>
+                            ),
+                        },
+                    ]}
+                />
 
                 <Pagination paginator={customers} />
             </div>

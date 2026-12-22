@@ -1,0 +1,8 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+{% block content %}
+    <h1>{{ heading }}</h1>
+    <p>Hi {{ customer_name }}, {{ message }}</p>
+    {% if detail %}<p>{{ detail }}</p>{% endif %}
+    {{ mail.button("View your order", order_url) }}
+{% endblock %}

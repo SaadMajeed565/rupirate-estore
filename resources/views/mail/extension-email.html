@@ -1,0 +1,9 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+{% block content %}
+    <h1>{{ heading }}</h1>
+    <p>Hi {{ customer_name }},</p>
+    <p>{{ message }}</p>
+    <p><strong>{{ detail }}</strong></p>
+    {{ mail.button("Open your account", action_url) }}
+{% endblock %}

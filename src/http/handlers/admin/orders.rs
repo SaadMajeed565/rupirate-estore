@@ -3,19 +3,27 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::http::handlers::admin::ensure_admin;
+use crate::http::handlers::admin::ensure_permission;
 use crate::models::{Order, OrderItem, User};
 
-pub const ORDER_STATUSES: &[&str] = &["pending", "processing", "shipped", "delivered", "cancelled"];
-pub const PAYMENT_STATUSES: &[&str] = &["unpaid", "paid", "refunded", "failed"];
+pub const ORDER_STATUSES: &[&str] = &[
+    "pending",
+    "processing",
+    "partially_shipped",
+    "shipped",
+    "delivered",
+    "completed",
+    "cancelled",
+];
+pub const PAYMENT_STATUSES: &[&str] = &["unpaid", "paid", "partially_refunded", "refunded", "failed"];
 
 #[laravel::query]
 pub struct OrderFilters {
     #[validate(max_length(100))]
     pub q: Option<String>,
-    #[validate(one_of(["pending", "processing", "shipped", "delivered", "cancelled"]))]
+    #[validate(one_of(["pending", "processing", "partially_shipped", "shipped", "delivered", "completed", "cancelled"]))]
     pub status: Option<String>,
-    #[validate(one_of(["unpaid", "paid", "refunded", "failed"]))]
+    #[validate(one_of(["unpaid", "paid", "partially_refunded", "refunded", "failed"]))]
     pub payment_status: Option<String>,
     #[validate(one_of(["newest", "oldest", "total_desc", "total_asc"]))]
     pub sort: Option<String>,
@@ -24,9 +32,9 @@ pub struct OrderFilters {
 #[laravel::input]
 #[validate(authenticated)]
 pub struct OrderUpdate {
-    #[validate(required, one_of(["pending", "processing", "shipped", "delivered", "cancelled"]))]
+    #[validate(required, one_of(["pending", "processing", "partially_shipped", "shipped", "delivered", "completed", "cancelled"]))]
     pub status: String,
-    #[validate(required, one_of(["unpaid", "paid", "refunded", "failed"]))]
+    #[validate(required, one_of(["unpaid", "paid", "partially_refunded", "refunded", "failed"]))]
     pub payment_status: String,
     #[validate(max_length(2000))]
     pub notes: Option<String>,
@@ -84,7 +92,7 @@ pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(filters): Query<OrderFilters>,
 ) -> laravel::Result<Page> {
-    ensure_admin(&user).await?;
+    ensure_permission(&user, "orders.manage").await?;
 
     let q = filters.q.clone().unwrap_or_default().trim().to_string();
     let status = filters.status.clone().unwrap_or_default();
@@ -141,7 +149,7 @@ pub async fn export(
     Authenticated(user): Authenticated<User>,
     Query(filters): Query<OrderFilters>,
 ) -> laravel::Result<laravel::http::Response> {
-    ensure_admin(&user).await?;
+    ensure_permission(&user, "orders.manage").await?;
 
     let orders = filtered_orders(&filters).get().await.unwrap_or_default();
 
@@ -168,7 +176,7 @@ pub async fn export(
 }
 
 pub async fn show(Authenticated(user): Authenticated<User>, order: Order) -> laravel::Result<Page> {
-    ensure_admin(&user).await?;
+    ensure_permission(&user, "orders.manage").await?;
 
     let items = OrderItem::query()
         .filter(OrderItem::order_id.eq(order.id))
@@ -183,12 +191,14 @@ pub async fn show(Authenticated(user): Authenticated<User>, order: Order) -> lar
         .ok()
         .flatten();
 
+    let workspace = crate::sales::workspace_props(order.id, false).await;
     Ok(inertia::render(
         "Admin/Orders/Show",
         props! {
             order,
             items,
             customer,
+            workspace,
             orderStatuses => ORDER_STATUSES,
             paymentStatuses => PAYMENT_STATUSES,
         },
@@ -200,7 +210,7 @@ pub async fn update(
     mut order: Order,
     Valid(input): Valid<OrderUpdate>,
 ) -> laravel::Result<Redirect> {
-    ensure_admin(&user).await?;
+    ensure_permission(&user, "orders.manage").await?;
 
     let old_status = order.status.clone();
     let old_payment = order.payment_status.clone();
@@ -217,7 +227,30 @@ pub async fn update(
     })
     .await?;
 
-    let logger = rupirate_activitylog::ActivityLogger::new("admin", 90, true);
+    if payment_status == "paid" {
+        // Deducts stock, grants downloads, invoices and records the
+        // payment transaction (all idempotent).
+        crate::orders::mark_order_paid(id, None).await?;
+    } else if status == "cancelled" && old_payment != "paid" {
+        crate::orders::release_order_reservation(id, "cancelled", &payment_status).await?;
+    }
+
+    if old_status != status || old_payment != payment_status {
+        crate::sales::record_history(
+            id,
+            Some(user.id),
+            "status",
+            Some(status.clone()),
+            Some(payment_status.clone()),
+            Some(format!(
+                "Order updated: status {old_status} → {status}, payment {old_payment} → {payment_status}."
+            )),
+            true,
+        )
+        .await?;
+    }
+
+    let logger = rupirate::activitylog::ActivityLogger::new("admin", 90, true);
     let _ = logger
         .log("Updated order")
         .caused_by("user", user.id)
@@ -231,4 +264,51 @@ pub async fn update(
         .await;
 
     Ok(Redirect::to(format!("/admin/orders/{id}")).with("status", "Order updated."))
+}
+
+#[laravel::query]
+pub struct ExportIds {
+    #[validate(max_length(2000))]
+    pub ids: Option<String>,
+}
+
+/// CSV export of the datagrid selection (Phase 6d).
+pub async fn bulk_export(
+    Authenticated(user): Authenticated<User>,
+    Query(query): Query<ExportIds>,
+) -> laravel::Result<laravel::http::Response> {
+    ensure_permission(&user, "orders.manage").await?;
+    let ids: Vec<i64> = query
+        .ids
+        .as_deref()
+        .unwrap_or_default()
+        .split(',')
+        .filter_map(|part| part.trim().parse::<i64>().ok())
+        .take(500)
+        .collect();
+    let orders = Order::query()
+        .filter(Order::id.is_in(ids))
+        .order_by(Order::id.asc())
+        .get()
+        .await
+        .unwrap_or_default();
+    let mut csv = String::from("Number,Customer,Email,Status,Payment,Currency,Subtotal,Shipping,Total,Created At\n");
+    for order in &orders {
+        csv.push_str(&format!(
+            "{},{},{},{},{},{},{},{},{},{}\n",
+            csv_field(&order.number),
+            csv_field(&order.customer_name),
+            csv_field(&order.customer_email),
+            csv_field(&order.status),
+            csv_field(&order.payment_status),
+            csv_field(&order.currency),
+            order.subtotal_cents,
+            order.shipping_cents,
+            order.total_cents,
+            order.created_at,
+        ));
+    }
+    Ok(laravel::http::Response::new(csv)
+        .with_header("Content-Type", "text/csv; charset=utf-8")
+        .with_header("Content-Disposition", "attachment; filename=\"orders-selected.csv\""))
 }

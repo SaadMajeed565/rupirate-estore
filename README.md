@@ -1,34 +1,176 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Rupirate E-Store
 
-## About Laravel
+A rich-featured e-commerce platform built with **Laravel for Rust** and the
+**rupirate** package facade — catalog, channels, inventory, sales
+operations, marketing, customers, and a headless API in one application.
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+## Features
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+- **Catalog** — seven product types (simple, configurable with variants,
+  virtual, downloadable, grouped, bundle, booking), attribute families
+  with configurable attributes/options, variant combination builder,
+  brands, relations (related/up-sell/cross-sell), SEO meta, sitemap.
+- **Channels, locales, currencies, tax** — hostname-resolved channels with
+  catalog visibility, product/category translations with RTL support,
+  multi-currency display with exact decimal exchange rates, tax
+  categories/rates by country/state/postcode (inclusive or exclusive).
+- **Shipping & payments** — zones and methods (flat, free-over, weight
+  tiers, per-item, pickup) with server-side quotes; payment registry with
+  card checkout, bank transfer, cash on delivery, and custom offline
+  methods.
+- **Inventory** — multiple warehouses, per-source stock, priority
+  reservations split across sources, movement ledger, transfers,
+  adjustments, low-stock alerts (once per threshold crossing), backorder
+  policies.
+- **Sales operations** — numbered invoices with PDF download, partial
+  shipments with tracking, partial refunds with restock, transaction
+  ledger, order history/comments, RMA returns.
+- **Customers** — groups with group pricing, wishlist, compare, moderated
+  reviews with verified-purchase flags, address book, GDPR export/deletion,
+  social login, TOTP two-factor authentication.
+- **Marketing** — catalog + cart price rules (conditions/actions,
+  buy-X-get-Y, free shipping), coupons, CMS pages/blocks, scheduled
+  banners, newsletter with double opt-in, campaigns and open/click
+  tracking, search terms/synonyms/redirects, URL rewrites.
+- **Downloads** — entitlements granted on payment, delivered through a
+  temporary signed proxy route that enforces per-file download limits.
+- **API & webhooks** — REST API v1 for storefront and admin (sanctum
+  tokens with abilities, rate limits), signed outgoing webhooks with
+  retries and a delivery log.
+- **Extensions** — booking slots with capacity/blackouts/reminders,
+  subscription plans with trial/discount and scheduler renewals, gift
+  cards with balance ledger and scheduled delivery, loyalty points
+  (earn on payment, group multipliers, capped redemption, expiry),
+  and B2B company accounts (buyer/approver/admin members, approval
+  workflow, quote requests, quantity tier pricing, pay-later credit
+  terms with due-date reminders), and a multi-vendor marketplace
+  (seller applications and storefronts, product approval, global /
+  category / per-seller commissions with an earnings ledger, split
+  seller orders with per-seller shipment tracking, payout requests
+  with holds, sold-by filtering and seller ratings).
+- **Themes & PWA** — two built-in storefront themes (Atelier, Harbor)
+  with per-channel assignment, admin preview, logo/announcement/color
+  customization; installable PWA with service worker (network-first
+  pages, cached build assets, offline fallback).
+- **MCP agent tools** — Model Context Protocol compatible JSON-RPC
+  endpoint at `POST /api/mcp` (catalog search, product detail, order
+  lookup, inventory check, low-stock list, sales summary) authorized
+  with the same sanctum tokens/abilities as the REST API.
+- **Admin depth** — shared datagrid (search, sort, column visibility,
+  mass actions) on the main admin lists; import/export (CSV/XLSX) with validation reports,
+  sales/tax/customer/coupon/low-stock reports, roles & permissions UI,
+  notification center, audit-log viewer, backup/health/pulse ops page.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Stack
 
-## Learning Laravel
+- Laravel for Rust 0.4 (SQLite by default) with Inertia + React +
+  TypeScript + Tailwind.
+- One `rupirate` facade dependency; each package is a feature flag
+  (cashier, sanctum, permission, activitylog, settings, medialibrary,
+  image, captcha, sitemap, feed, robots-txt, response-cache,
+  suspicious-login, site-search, localization, money, pdf, socialite,
+  fortify, webhook, excel, analytics, backup, health, pulse).
+- Framework built-ins first (auth, validation, queues, mail,
+  notifications, cache, filesystem, scheduling, search, head/meta);
+  store code is domain logic only.
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
+## Quick start
 
-## Code of Conduct
+Requirements: Rust 1.99+, Node 22.18+/24.11+.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+cp .env.example .env
+cargo run -- key:generate        # writes APP_KEY into .env
+npm ci
+npm run build                    # frontend assets
+cargo run -- migrate:fresh --seed --force
+cargo run                        # http://localhost:8000
+```
 
-## Security Vulnerabilities
+For development with hot reload (server + queue worker + Vite):
 
-Please review [our security policy](https://github.com/laravel/rust/security/policy) on how to report security vulnerabilities.
+```bash
+npm run dev
+```
 
-## License
+The seed is idempotent — `cargo run -- db:seed` can run repeatedly
+without duplicating the demo catalog.
 
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### Demo accounts
+
+Seeded by `db:seed` (password `password` for all):
+
+| Role     | Email                  |
+| -------- | ---------------------- |
+| Admin    | `admin@example.com`    |
+| Customer | `customer@example.com` |
+| Seller   | `seller@example.com`   |
+
+The demo catalog includes simple, configurable (variants), grouped,
+bundle, downloadable, virtual, booking, and gift-card products,
+channels/locales/currencies, tax and shipping defaults, CMS pages and
+a banner, a `WELCOME10` coupon, price rules, reviews, a subscription
+plan, a demo gift card (`GIFT-DEMO-2026-0001`), loyalty points, a demo
+company (`customer@example.com` buys, `approver@example.com` approves;
+credit limit and approval threshold set), tier prices, a priced quote,
+an approved demo seller (Demo Crafts, live products, a category
+commission rate and a paid seller order in the commission ledger),
+and paid demo orders. Change or remove the demo
+accounts before any real deployment.
+
+## Configuration
+
+Copy `.env.example` to `.env`; every variable is documented there.
+Highlights:
+
+- `APP_KEY` — required; signs download links and encrypts secrets.
+  Generate with `cargo run -- key:generate`.
+- `DB_CONNECTION` / `DATABASE_URL` — SQLite file by default
+  (`sqlite:database/database.sqlite?mode=rwc`).
+- `SOCIALITE_ROUTES=false` and `WEBHOOK_RECEIVE_ROUTE_ENABLED=false` —
+  keep these off; the store owns social-login routes and only sends
+  webhooks. Social providers activate when their client id/secret pairs
+  are set.
+- Card payments are configured in **Admin → Settings** (Stripe keys are
+  stored encrypted, not in `.env`).
+- `BACKUP_*`, `HEALTH_*`, `PULSE_*`, `ANALYTICS_*` — ops surfaces and the
+  optional GA4 traffic card.
+
+Store-level settings (store name, currency, tax-inclusive pricing,
+reservation TTLs, shipping/payment defaults) live in the admin panel.
+
+## API & webhooks
+
+- Storefront API: `/api/v1/products`, `/categories`, `/cart`,
+  `/checkout/quote`, `/orders` (guest cart via `X-Cart-Token`, optional
+  bearer token for customer pricing).
+- Admin API: `/api/v1/admin/*` behind sanctum tokens with abilities
+  (`products`, `categories`, `orders`, `customers`, `inventory`
+  read/write) plus an admin-account check. Issue tokens in
+  **Admin → Developers**, which also documents the API.
+- MCP: `POST /api/mcp` speaks JSON-RPC 2.0 (`initialize`, `ping`,
+  `tools/list`, `tools/call`). Send a sanctum bearer token; catalog
+  tools accept any valid token, `order_lookup` is own-orders unless
+  the token is an admin's with `orders:read`, and inventory/sales
+  tools require an admin token with `inventory:read` / `orders:read`.
+  Money is integer cents.
+- Webhooks: per-endpoint HMAC-SHA256 signing, stable delivery ids,
+  bounded retries with backoff, delivery log. Events:
+  `order.created`, `order.paid`, `order.shipped`, `order.refunded`,
+  `product.updated`, `customer.created`.
+
+## Tests & checks
+
+```bash
+cargo test                  # feature tests
+cargo clippy --all-targets
+cargo fmt --check
+npm run types:check
+npm run build
+```
+
+## Roadmap
+
+`ROADMAP.md` tracks the platform phases, the package map, and the
+working rules (framework built-in first, rupirate package next,
+hand-roll only store domain logic).

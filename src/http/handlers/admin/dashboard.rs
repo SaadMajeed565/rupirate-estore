@@ -1,11 +1,11 @@
 use laravel::auth::Authenticated;
 use laravel::inertia::{self, Page, props};
 
-use crate::http::handlers::admin::ensure_admin;
+use crate::http::handlers::admin::ensure_admin_access;
 use crate::models::{Category, Order, Product, User};
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    ensure_admin(&user).await?;
+    ensure_admin_access(&user).await?;
 
     let product_count = Product::query().count().await.unwrap_or(0);
     let category_count = Category::query().count().await.unwrap_or(0);
@@ -68,6 +68,8 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
             lowStockProducts => low_stock_products,
             categories,
             recentCustomers => recent_customers,
+            "salesSeries" => crate::operations::dashboard_sales_series().await,
+            "unreadNotifications" => crate::operations::unread_notification_count(user.id).await,
             "stats" => serde_json::json!({
                 "productCount": product_count,
                 "categoryCount": category_count,

@@ -1,12 +1,16 @@
 import { Head, Link } from '@inertiajs/react';
 import { ProductCard } from '../components/ProductCard';
 import StoreLayout from '../layouts/StoreLayout';
-import type { Category, Product } from '../types';
+import type { Banner, Category, CmsBlock, Product } from '../types';
 
 type Props = {
+    ratings?: Record<string, { average: number; count: number }>;
+    sellers?: Record<string, { id: number; store_name: string; slug: string }>;
     featuredProducts: Product[];
     categories: Category[];
     newArrivals: Product[];
+    banners?: Banner[];
+    blocks?: CmsBlock[];
 };
 
 const fallbackImages = [
@@ -15,7 +19,7 @@ const fallbackImages = [
     'https://images.unsplash.com/photo-1585386959984-a4155224a1ad?auto=format&fit=crop&w=1600&q=80',
 ];
 
-export default function Home({ featuredProducts, categories, newArrivals }: Props) {
+export default function Home({ featuredProducts, categories, newArrivals, ratings = {}, sellers = {}, banners = [], blocks = [] }: Props) {
     const heroProduct = featuredProducts[0] ?? newArrivals[0];
 
     return (
@@ -93,6 +97,46 @@ export default function Home({ featuredProducts, categories, newArrivals }: Prop
                     </div>
                 </div>
             </section>
+            {banners.length > 0 && (
+                <section className="mx-auto max-w-7xl px-5 pt-12 sm:px-8" aria-label="Promotions">
+                    <div className="grid gap-5 md:grid-cols-2">
+                        {banners.map((banner) => {
+                            const content = (
+                                <>
+                                    {banner.image_url && (
+                                        <img src={banner.image_url} alt="" className="h-44 w-full object-cover" />
+                                    )}
+                                    <div className="p-6">
+                                        <p className="font-serif text-3xl tracking-tight">{banner.title}</p>
+                                        {banner.subtitle && (
+                                            <p className="mt-2 text-sm leading-6 text-[var(--color-muted)]">{banner.subtitle}</p>
+                                        )}
+                                        {banner.button_text && (
+                                            <span className="mt-4 inline-flex rounded-full bg-[var(--color-moss)] px-5 py-2.5 text-sm font-medium text-white">
+                                                {banner.button_text}
+                                            </span>
+                                        )}
+                                    </div>
+                                </>
+                            );
+                            return banner.link_url ? (
+                                <Link
+                                    key={banner.id}
+                                    href={banner.link_url}
+                                    className="overflow-hidden rounded-[2px] border border-[var(--color-line)] bg-white transition hover:border-[var(--color-moss)]"
+                                >
+                                    {content}
+                                </Link>
+                            ) : (
+                                <div key={banner.id} className="overflow-hidden rounded-[2px] border border-[var(--color-line)] bg-white">
+                                    {content}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </section>
+            )}
+
 
             <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8">
                 <div className="flex items-end justify-between gap-6">
@@ -176,7 +220,7 @@ export default function Home({ featuredProducts, categories, newArrivals }: Prop
                             {(featuredProducts.length > 0 ? featuredProducts : newArrivals)
                                 .slice(0, 4)
                                 .map((product) => (
-                                    <ProductCard key={product.id} product={product} />
+                                    <ProductCard key={product.id} product={product} rating={ratings[String(product.id)]} seller={product.seller_id ? sellers[String(product.seller_id)] : undefined} />
                                 ))}
                         </div>
                     ) : (
@@ -237,6 +281,19 @@ export default function Home({ featuredProducts, categories, newArrivals }: Prop
                     </div>
                 </div>
             </section>
+
+            {blocks.length > 0 && (
+                <section className="mx-auto max-w-7xl px-5 pb-16 sm:px-8" aria-label="Highlights">
+                    <div className="grid gap-5 md:grid-cols-3">
+                        {blocks.map((block) => (
+                            <div key={block.id} className="rounded-[2px] border border-[var(--color-line)] bg-white p-6">
+                                <p className="font-serif text-2xl tracking-tight">{block.title}</p>
+                                <p className="mt-3 text-sm leading-7 whitespace-pre-line text-[var(--color-muted)]">{block.content}</p>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            )}
         </StoreLayout>
     );
 }

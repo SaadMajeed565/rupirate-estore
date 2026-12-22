@@ -1,0 +1,8 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+{% block content %}
+    <h1>Invoice {{ invoice_number }}</h1>
+    <p>Hi {{ customer_name }}, invoice <strong>{{ invoice_number }}</strong> for order <strong>{{ order_number }}</strong> is {{ status }}.</p>
+    <p><strong>Total: {{ total }}</strong></p>
+    {{ mail.button("View your order", order_url) }}
+{% endblock %}

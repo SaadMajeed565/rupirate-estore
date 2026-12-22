@@ -1,7 +1,8 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import SocialButtons from '../../components/SocialButtons';
 import StoreLayout from '../../layouts/StoreLayout';
 
-export default function Login() {
+export default function Login({ socialProviders = [] }: { socialProviders?: string[] }) {
     const form = useForm({
         email: '',
         password: '',
@@ -73,6 +74,7 @@ export default function Login() {
                             Sign in
                         </button>
                     </form>
+                    <SocialButtons providers={socialProviders} />
 
                     <p className="mt-6 text-sm text-[var(--color-muted)]">
                         No account?{' '}

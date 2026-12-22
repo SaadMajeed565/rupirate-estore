@@ -1,16 +1,32 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
+    Award,
+    Layers,
     LayoutDashboard,
     LogOut,
     Package,
+    CreditCard,
+    Globe,
     ReceiptText,
     Settings,
+    Truck,
+    SlidersHorizontal,
     Tags,
     TicketPercent,
     Users,
+    KeyRound,
+    Webhook,
+    BookOpen,
+    BarChart3,
+    Bell,
+    FileUp,
+    HeartPulse,
+    ScrollText,
+    ShieldCheck,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useState } from 'react';
 import type { PropsWithChildren, ReactNode } from 'react';
 import type { SharedProps } from '../types';
 
@@ -25,27 +41,125 @@ const groups: { label: string; items: NavItem[] }[] = [
         items: [
             { href: '/admin/products', key: 'products', label: 'Products' },
             { href: '/admin/categories', key: 'categories', label: 'Categories' },
+            { href: '/admin/brands', key: 'brands', label: 'Brands' },
+            { href: '/admin/attributes', key: 'attributes', label: 'Attributes' },
+            { href: '/admin/families', key: 'families', label: 'Attribute families' },
         ],
     },
     {
         label: 'Sales',
         items: [
             { href: '/admin/orders', key: 'orders', label: 'Orders' },
+            { href: '/admin/inventory', key: 'inventory', label: 'Inventory' },
             { href: '/admin/coupons', key: 'coupons', label: 'Coupons' },
         ],
     },
-    { label: 'Customers', items: [{ href: '/admin/customers', key: 'customers', label: 'Customers' }] },
-    { label: 'Configuration', items: [{ href: '/admin/settings', key: 'settings', label: 'Settings' }] },
+    {
+        label: 'Extensions',
+        items: [
+            { href: '/admin/extensions/bookings', key: 'extensions-bookings', label: 'Bookings' },
+            { href: '/admin/extensions/subscriptions', key: 'extensions-subscriptions', label: 'Subscriptions' },
+            { href: '/admin/extensions/gift-cards', key: 'extensions-gift-cards', label: 'Gift cards' },
+            { href: '/admin/extensions/loyalty', key: 'extensions-loyalty', label: 'Loyalty' },
+            { href: '/admin/extensions/companies', key: 'extensions-companies', label: 'Companies' },
+            { href: '/admin/extensions/quotes', key: 'extensions-quotes', label: 'Quotes' },
+            { href: '/admin/extensions/tier-prices', key: 'extensions-tier-prices', label: 'Tier prices' },
+            { href: '/admin/extensions/marketplace', key: 'extensions-marketplace', label: 'Marketplace' },
+        ],
+    },
+    {
+        label: 'Customers',
+        items: [
+            { href: '/admin/customers', key: 'customers', label: 'Customers' },
+            { href: '/admin/customer-groups', key: 'customer-groups', label: 'Customer groups' },
+            { href: '/admin/reviews', key: 'reviews', label: 'Reviews' },
+            { href: '/admin/deletion-requests', key: 'deletion-requests', label: 'Deletion requests' },
+        ],
+    },
+    {
+        label: 'Marketing',
+        items: [
+            { href: '/admin/marketing/rules', key: 'marketing-rules', label: 'Price rules' },
+            { href: '/admin/marketing/pages', key: 'marketing-pages', label: 'CMS pages' },
+            { href: '/admin/marketing/blocks', key: 'marketing-blocks', label: 'CMS blocks' },
+            { href: '/admin/marketing/banners', key: 'marketing-banners', label: 'Banners' },
+            { href: '/admin/marketing/subscribers', key: 'marketing-subscribers', label: 'Subscribers' },
+            { href: '/admin/marketing/campaigns', key: 'marketing-campaigns', label: 'Campaigns' },
+            { href: '/admin/marketing/search', key: 'marketing-search', label: 'Search' },
+            { href: '/admin/marketing/rewrites', key: 'marketing-rewrites', label: 'URL rewrites' },
+        ],
+    },
+    {
+        label: 'Operations',
+        items: [
+            { href: '/admin/notifications', key: 'notifications', label: 'Notifications' },
+            { href: '/admin/reports', key: 'reports', label: 'Reports' },
+            { href: '/admin/import-export', key: 'import-export', label: 'Import / export' },
+            { href: '/admin/roles', key: 'roles', label: 'Roles & permissions' },
+            { href: '/admin/audit-log', key: 'audit-log', label: 'Audit log' },
+            { href: '/admin/ops', key: 'ops', label: 'Backup & health' },
+        ],
+    },
+    {
+        label: 'Developers',
+        items: [
+            { href: '/admin/api-tokens', key: 'api-tokens', label: 'API tokens' },
+            { href: '/admin/webhooks', key: 'webhooks', label: 'Webhooks' },
+            { href: '/admin/api-docs', key: 'api-docs', label: 'API reference' },
+        ],
+    },
+    {
+        label: 'Configuration',
+        items: [
+            { href: '/admin/channels', key: 'channels', label: 'Channels' },
+            { href: '/admin/locales', key: 'locales', label: 'Locales' },
+            { href: '/admin/currencies', key: 'currencies', label: 'Currencies' },
+            { href: '/admin/tax', key: 'tax', label: 'Tax' },
+            { href: '/admin/shipping', key: 'shipping', label: 'Shipping methods' },
+            { href: '/admin/shipping-zones', key: 'shipping-zones', label: 'Shipping zones' },
+            { href: '/admin/payments', key: 'payments', label: 'Payment methods' },
+            { href: '/admin/themes', key: 'themes', label: 'Themes' },
+            { href: '/admin/settings', key: 'settings', label: 'Settings' },
+        ],
+    },
 ];
 
 const navIcons: Record<string, LucideIcon> = {
     dashboard: LayoutDashboard,
     products: Package,
     categories: Tags,
+    brands: Award,
+    attributes: SlidersHorizontal,
+    families: Layers,
     orders: ReceiptText,
+    inventory: Package,
     coupons: TicketPercent,
     customers: Users,
     settings: Settings,
+    channels: Layers,
+    locales: Tags,
+    currencies: ReceiptText,
+    tax: TicketPercent,
+    shipping: Truck,
+    'shipping-zones': Globe,
+    payments: CreditCard,
+    'marketing-rules': TicketPercent,
+    'marketing-pages': Layers,
+    'marketing-blocks': Layers,
+    'marketing-banners': Award,
+    'marketing-subscribers': Users,
+    'marketing-campaigns': ReceiptText,
+    'marketing-search': SlidersHorizontal,
+    'marketing-rewrites': Globe,
+    'api-tokens': KeyRound,
+    webhooks: Webhook,
+    'api-docs': BookOpen,
+    notifications: Bell,
+    reports: BarChart3,
+    'import-export': FileUp,
+    roles: ShieldCheck,
+    'audit-log': ScrollText,
+    ops: HeartPulse,
 };
 
 export default function AdminLayout({ title, active = 'dashboard', actions, children }: Props) {
@@ -53,6 +167,7 @@ export default function AdminLayout({ title, active = 'dashboard', actions, chil
         SharedProps & { status?: string | null } & { auth?: { user?: { name: string; email: string } | null } }
     >();
     const { name, status } = page.props as any;
+    const [navOpen, setNavOpen] = useState(false);
     const user = page.props.auth?.user;
     const initials = (user?.name ?? 'A')
         .split(' ')
@@ -65,16 +180,26 @@ export default function AdminLayout({ title, active = 'dashboard', actions, chil
         <div className="min-h-screen bg-[#f4f1eb] text-[var(--color-ink)]">
             <div className="lg:grid lg:min-h-screen lg:grid-cols-[264px_minmax(0,1fr)]">
                 <aside className="border-b border-[var(--color-line)] bg-[#fbf8f3] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:border-r">
-                    <div className="px-6 pt-7 pb-5">
-                        <Link href="/" className="font-serif text-3xl tracking-tight">
-                            {name}
-                        </Link>
-                        <p className="mt-2 text-[11px] tracking-[0.22em] text-[var(--color-muted)] uppercase">
-                            Admin panel
-                        </p>
+                    <div className="flex items-start justify-between px-6 pt-7 pb-5">
+                        <div>
+                            <Link href="/" className="font-serif text-3xl tracking-tight">
+                                {name}
+                            </Link>
+                            <p className="mt-2 text-[11px] tracking-[0.22em] text-[var(--color-muted)] uppercase">
+                                Admin panel
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setNavOpen((open) => !open)}
+                            aria-expanded={navOpen}
+                            className="rounded-full border border-[var(--color-line)] bg-white px-4 py-2 text-sm text-[var(--color-muted)] transition hover:border-[var(--color-ink)] hover:text-[var(--color-ink)] lg:hidden"
+                        >
+                            {navOpen ? 'Close menu' : 'Menu'}
+                        </button>
                     </div>
 
-                    <nav className="flex flex-1 flex-wrap gap-x-6 gap-y-4 px-3 pb-5 lg:block lg:overflow-y-auto">
+                    <nav className={`${navOpen ? 'flex' : 'hidden'} flex-1 flex-wrap gap-x-6 gap-y-4 px-3 pb-5 lg:block lg:overflow-y-auto`}>
                         {groups.map((group) => (
                             <div key={group.label} className="mb-5 lg:mb-6">
                                 <p className="hidden px-3 pb-2 text-[10px] font-medium tracking-[0.18em] text-[var(--color-muted)] uppercase lg:block">

@@ -3,7 +3,7 @@ use laravel::model::update;
 use laravel::url;
 use serde::Serialize;
 
-use crate::models::{Order, OrderItem};
+use crate::models::{Invoice, Order, OrderItem};
 
 #[derive(Serialize)]
 pub struct OrderConfirmationItem {
@@ -87,5 +87,130 @@ pub async fn send_order_confirmation(order_id: i64) -> laravel::Result<()> {
     })
     .await?;
 
+    Ok(())
+}
+
+#[derive(Mailable)]
+#[mail(subject = "Invoice {invoice_number} for order {order_number}")]
+pub struct InvoiceEmail {
+    pub invoice_number: String,
+    pub order_number: String,
+    pub customer_name: String,
+    pub status: String,
+    pub total: String,
+    pub order_url: String,
+}
+
+#[derive(Mailable)]
+#[mail(subject = "{subject_line}")]
+pub struct SalesUpdate {
+    pub subject_line: String,
+    pub customer_name: String,
+    pub heading: String,
+    pub message: String,
+    pub detail: String,
+    pub order_url: String,
+}
+
+pub async fn send_invoice_email(order: &Order, invoice: &Invoice) -> laravel::Result<()> {
+    mail::to(&order.customer_email)
+        .send(InvoiceEmail {
+            invoice_number: invoice.number.clone(),
+            order_number: order.number.clone(),
+            customer_name: order.customer_name.clone(),
+            status: invoice.status.clone(),
+            total: format_money(invoice.total_cents, &invoice.currency),
+            order_url: url::to(&format!("/account/orders/{}", order.id)),
+        })
+        .await?;
+    Ok(())
+}
+
+pub async fn send_sales_update(
+    email: &str,
+    customer_name: &str,
+    subject: &str,
+    heading: &str,
+    message: &str,
+    detail: &str,
+    order_id: i64,
+) -> laravel::Result<()> {
+    mail::to(email)
+        .send(SalesUpdate {
+            subject_line: subject.to_string(),
+            customer_name: customer_name.to_string(),
+            heading: heading.to_string(),
+            message: message.to_string(),
+            detail: detail.to_string(),
+            order_url: url::to(&format!("/account/orders/{order_id}")),
+        })
+        .await?;
+    Ok(())
+}
+
+#[derive(Mailable)]
+#[mail(subject = "Confirm your newsletter subscription")]
+pub struct NewsletterConfirmation {
+    pub name: String,
+    pub confirm_url: String,
+}
+
+#[derive(Mailable)]
+#[mail(subject = "{subject_line}")]
+pub struct NewsletterCampaignEmail {
+    pub subject_line: String,
+    pub name: String,
+    pub body: String,
+    pub click_url: String,
+    pub open_url: String,
+    pub unsubscribe_url: String,
+}
+
+pub async fn send_newsletter_confirmation(email: &str, name: &str, confirm_token: &str) -> laravel::Result<()> {
+    mail::to(email)
+        .send(NewsletterConfirmation {
+            name: if name.trim().is_empty() {
+                "there".to_string()
+            } else {
+                name.to_string()
+            },
+            confirm_url: url::to(&format!("/newsletter/confirm/{confirm_token}")),
+        })
+        .await?;
+    Ok(())
+}
+
+#[derive(Mailable)]
+#[mail(subject = "{subject_line}")]
+pub struct ExtensionEmail {
+    pub subject_line: String,
+    pub customer_name: String,
+    pub heading: String,
+    pub message: String,
+    pub detail: String,
+    pub action_url: String,
+}
+
+/// Booking reminders, subscription dunning, gift-card delivery: one
+/// plain mailable shape, like SalesUpdate, with a caller-chosen link.
+pub async fn send_extension_email(
+    email: &str,
+    customer_name: &str,
+    subject: &str,
+    heading: &str,
+    message: &str,
+    detail: &str,
+    action_path: &str,
+) -> laravel::Result<()> {
+    mail::to(email)
+        .send(ExtensionEmail {
+            subject_line: subject.to_string(),
+            customer_name: customer_name.to_string(),
+            heading: heading.to_string(),
+            message: message.to_string(),
+            detail: detail.to_string(),
+            action_url: url::to(action_path),
+        })
+        .await?;
     Ok(())
 }

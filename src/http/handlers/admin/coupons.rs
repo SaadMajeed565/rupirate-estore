@@ -4,7 +4,7 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::http::handlers::admin::ensure_admin;
+use crate::http::handlers::admin::ensure_permission;
 use crate::models::{Coupon, User};
 
 fn default_true() -> bool {
@@ -68,7 +68,7 @@ pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(filters): Query<CouponFilters>,
 ) -> laravel::Result<Page> {
-    ensure_admin(&user).await?;
+    ensure_permission(&user, "marketing.manage").await?;
 
     let q = filters.q.clone().unwrap_or_default().trim().to_string();
     let status = filters.status.clone().unwrap_or_default();
@@ -107,7 +107,7 @@ pub async fn index(
 }
 
 pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    ensure_admin(&user).await?;
+    ensure_permission(&user, "marketing.manage").await?;
 
     Ok(inertia::render("Admin/Coupons/Create", props! {}))
 }
@@ -116,7 +116,7 @@ pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(input): Valid<StoreCoupon>,
 ) -> laravel::Result<Redirect> {
-    ensure_admin(&user).await?;
+    ensure_permission(&user, "marketing.manage").await?;
     validate_discount(&input.kind, input.value)?;
 
     let _ = create!(Coupon {
@@ -136,7 +136,7 @@ pub async fn store(
 }
 
 pub async fn edit(Authenticated(user): Authenticated<User>, coupon: Coupon) -> laravel::Result<Page> {
-    ensure_admin(&user).await?;
+    ensure_permission(&user, "marketing.manage").await?;
 
     Ok(inertia::render("Admin/Coupons/Edit", props! { coupon }))
 }
@@ -146,7 +146,7 @@ pub async fn update(
     mut coupon: Coupon,
     Valid(input): Valid<UpdateCoupon>,
 ) -> laravel::Result<Redirect> {
-    ensure_admin(&user).await?;
+    ensure_permission(&user, "marketing.manage").await?;
     validate_discount(&input.kind, input.value)?;
 
     let id = coupon.id;
@@ -171,7 +171,7 @@ pub async fn update(
 }
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, coupon: Coupon) -> laravel::Result<Redirect> {
-    ensure_admin(&user).await?;
+    ensure_permission(&user, "marketing.manage").await?;
 
     coupon.delete().await?;
 

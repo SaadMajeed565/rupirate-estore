@@ -2,27 +2,35 @@ import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { ProductCard } from '../../components/ProductCard';
 import StoreLayout from '../../layouts/StoreLayout';
-import type { Category, Product } from '../../types';
+import type { Category, Product, SearchTerm } from '../../types';
+import type { CardSeller } from '../../components/ProductCard';
 
 type Props = {
+    ratings?: Record<string, { average: number; count: number }>;
     products: Product[];
     categories: Category[];
-    filters?: { category?: string; q?: string; sort?: string } | null;
+    filters?: { category?: string; seller?: string; q?: string; sort?: string } | null;
+    popularSearches?: SearchTerm[];
+    sellers?: Record<string, CardSeller>;
+    sellerOptions?: CardSeller[];
 };
 
-export default function ProductsIndex({ products, categories, filters }: Props) {
+export default function ProductsIndex({ products, categories, filters, ratings = {}, popularSearches = [], sellers = {}, sellerOptions = [] }: Props) {
     const activeCategory = filters?.category ?? '';
     const [q, setQ] = useState(filters?.q ?? '');
     const sort = filters?.sort ?? '';
+    const activeSeller = filters?.seller ?? '';
 
-    function navigate(overrides: { category?: string; q?: string; sort?: string }) {
+    function navigate(overrides: { category?: string; seller?: string; q?: string; sort?: string }) {
         const params = {
             category: overrides.category ?? activeCategory,
+            seller: overrides.seller ?? activeSeller,
             q: overrides.q ?? q,
             sort: overrides.sort ?? sort,
         };
         const clean: Record<string, string> = {};
         if (params.category) clean.category = params.category;
+        if (params.seller) clean.seller = params.seller;
         if (params.q) clean.q = params.q;
         if (params.sort) clean.sort = params.sort;
         router.get('/products', clean, { preserveState: true, preserveScroll: true });
@@ -72,6 +80,23 @@ export default function ProductsIndex({ products, categories, filters }: Props) 
                         </button>
                     </form>
                     <div className="flex items-center gap-3">
+                        {sellerOptions.length > 0 && (
+                            <>
+                                <label className="text-sm text-[var(--color-muted)]">Sold by</label>
+                                <select
+                                    value={activeSeller}
+                                    onChange={(e) => navigate({ seller: e.target.value })}
+                                    className="rounded-full border border-[var(--color-line)] bg-white px-4 py-2.5 text-sm"
+                                >
+                                    <option value="">All sellers</option>
+                                    {sellerOptions.map((seller) => (
+                                        <option key={seller.id} value={seller.slug}>
+                                            {seller.store_name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </>
+                        )}
                         <label className="text-sm text-[var(--color-muted)]">Sort</label>
                         <select
                             value={sort}
@@ -85,6 +110,24 @@ export default function ProductsIndex({ products, categories, filters }: Props) 
                         </select>
                     </div>
                 </div>
+                {!filters?.q && popularSearches.length > 0 && (
+                    <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+                        <span className="text-[var(--color-muted)]">Popular:</span>
+                        {popularSearches.slice(0, 6).map((term) => (
+                            <button
+                                key={term.id}
+                                type="button"
+                                onClick={() => {
+                                    setQ(term.term);
+                                    navigate({ q: term.term });
+                                }}
+                                className="rounded-full border border-[var(--color-line)] px-3 py-1.5 text-xs text-[var(--color-muted)] transition hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]"
+                            >
+                                {term.term}
+                            </button>
+                        ))}
+                    </div>
+                )}
                 <div className="flex flex-wrap gap-2">
                     <button
                         type="button"
@@ -116,15 +159,41 @@ export default function ProductsIndex({ products, categories, filters }: Props) 
                 {products.length > 0 ? (
                     <div className="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {products.map((product) => (
-                            <ProductCard key={product.id} product={product} />
+                            <ProductCard key={product.id} product={product} rating={ratings[String(product.id)]} seller={product.seller_id ? sellers[String(product.seller_id)] : undefined} />
                         ))}
                     </div>
                 ) : (
                     <div className="mt-12 rounded-[2px] border border-dashed border-[var(--color-line)] bg-white px-8 py-16 text-center">
-                        <p className="font-serif text-3xl tracking-tight">No products found.</p>
-                        <p className="mt-3 text-sm leading-7 text-[var(--color-muted)]">
-                            Try another category, or add products to your catalog.
+                        <p className="font-serif text-3xl tracking-tight">
+                            {filters?.q ? `No results for "${filters.q}".` : 'No products found.'}
                         </p>
+                        <p className="mt-3 text-sm leading-7 text-[var(--color-muted)]">
+                            {filters?.q
+                                ? 'Check the spelling, try a shorter term, or browse a popular search below.'
+                                : 'Try another category, or add products to your catalog.'}
+                        </p>
+                        {popularSearches.length > 0 && (
+                            <div className="mt-6">
+                                <p className="text-xs font-medium tracking-[0.2em] text-[var(--color-muted)] uppercase">
+                                    Popular searches
+                                </p>
+                                <div className="mt-3 flex flex-wrap justify-center gap-2">
+                                    {popularSearches.map((term) => (
+                                        <button
+                                            key={term.id}
+                                            type="button"
+                                            onClick={() => {
+                                                setQ(term.term);
+                                                navigate({ q: term.term, category: '' });
+                                            }}
+                                            className="rounded-full border border-[var(--color-line)] px-4 py-2 text-sm text-[var(--color-muted)] transition hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]"
+                                        >
+                                            {term.term}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                         <button
                             type="button"
                             onClick={() => selectCategory('')}

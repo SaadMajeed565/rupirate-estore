@@ -36,7 +36,7 @@ impl StoreSetting {
     }
 
     pub async fn set(key: &str, value: &str) -> laravel::Result<()> {
-        let _ = rupirate_settings::validate_key(key);
+        let _ = rupirate::settings::validate_key(key);
         let existing = Self::query().filter(Self::key.eq(key.to_string())).first().await?;
 
         if let Some(mut setting) = existing {
