@@ -12,7 +12,7 @@ export default function SocialButtons({ providers = [] }: { providers?: string[]
                     <a
                         key={provider}
                         href={`/auth/${provider}/redirect`}
-                        className="inline-flex w-full items-center justify-center rounded-full border border-[var(--color-line)] px-6 py-3 text-sm font-medium capitalize transition hover:border-[var(--color-ink)] hover:bg-white"
+                        className="inline-flex w-full items-center justify-center rounded-full border border-[var(--color-line)] px-6 py-3 text-sm font-medium capitalize transition hover:border-[var(--color-ink)] hover:bg-surface"
                     >
                         Continue with {provider}
                     </a>

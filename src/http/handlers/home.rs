@@ -67,6 +67,21 @@ pub async fn show(auth: Auth<User>, request: Request) -> laravel::Result<Page> {
     all.extend(new_arrivals.iter().cloned());
     let ratings = rating_props(&all).await;
     let sellers = crate::marketplace::sellers_for_products(&all).await;
+    // Live product counts per category for the home category tiles.
+    let catalog = Product::query()
+        .filter(Product::is_active.eq(true) & Product::approval_status.eq("approved".to_string()))
+        .get()
+        .await
+        .unwrap_or_default();
+    let catalog = crate::marketplace::filter_sellable(catalog).await;
+    let catalog = store_context::channel_visible_products(context.channel.as_ref(), catalog).await;
+    let mut category_counts = serde_json::Map::new();
+    for category in &categories {
+        let count = catalog.iter().filter(|p| p.category_id == category.id).count();
+        category_counts.insert(category.id.to_string(), serde_json::json!(count));
+    }
+    let category_counts = serde_json::Value::Object(category_counts);
+
     let banners =
         crate::marketing::active_banners(context.channel.as_ref().map(|channel| channel.id), &context.locale_code)
             .await;
@@ -78,6 +93,7 @@ pub async fn show(auth: Auth<User>, request: Request) -> laravel::Result<Page> {
         props! {
             featuredProducts => featured_products,
             categories,
+            categoryCounts => category_counts,
             newArrivals => new_arrivals,
             ratings,
             sellers,

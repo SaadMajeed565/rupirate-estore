@@ -73,7 +73,7 @@ pub async fn tokens_store(
     let created = sanctum
         .create_token(&user, input.name.trim(), &abilities, expires_at)
         .await?;
-    Ok(Redirect::to("/admin/api-tokens")
+    Ok(Redirect::to("/admin/developers?tab=tokens")
         .with("status", "API token created. Copy it now — it will not be shown again.")
         .with("api_token_once", created.plain_text_token))
 }
@@ -85,7 +85,7 @@ pub async fn tokens_destroy(
 ) -> laravel::Result<Redirect> {
     ensure_permission(&user, "ops.manage").await?;
     sanctum.revoke_for_user(&user, token_id).await?;
-    Ok(Redirect::to("/admin/api-tokens").with("status", "API token revoked."))
+    Ok(Redirect::to("/admin/developers?tab=tokens").with("status", "API token revoked."))
 }
 
 // ----------------------------------------------------------------- webhooks
@@ -207,7 +207,7 @@ pub async fn webhooks_store(
         is_active: input.is_active,
     })
     .await?;
-    let redirect = Redirect::to("/admin/webhooks").with("status", "Webhook endpoint created.");
+    let redirect = Redirect::to("/admin/developers?tab=webhooks").with("status", "Webhook endpoint created.");
     Ok(if generated {
         redirect.with("webhook_secret_once", secret)
     } else {
@@ -241,7 +241,7 @@ pub async fn webhooks_update(
         is_active
     })
     .await?;
-    Ok(Redirect::to("/admin/webhooks").with("status", "Webhook endpoint updated."))
+    Ok(Redirect::to("/admin/developers?tab=webhooks").with("status", "Webhook endpoint updated."))
 }
 
 pub async fn webhooks_destroy(
@@ -250,7 +250,7 @@ pub async fn webhooks_destroy(
 ) -> laravel::Result<Redirect> {
     ensure_permission(&user, "ops.manage").await?;
     endpoint.delete().await?;
-    Ok(Redirect::to("/admin/webhooks").with("status", "Webhook endpoint deleted."))
+    Ok(Redirect::to("/admin/developers?tab=webhooks").with("status", "Webhook endpoint deleted."))
 }
 
 pub async fn webhooks_test(
@@ -264,7 +264,8 @@ pub async fn webhooks_test(
         json!({ "message": "Test delivery from the store admin." }),
     )
     .await?;
-    Ok(Redirect::to("/admin/webhooks").with("status", "Test delivery queued. Check the delivery log below."))
+    Ok(Redirect::to("/admin/developers?tab=webhooks")
+        .with("status", "Test delivery queued. Check the delivery log below."))
 }
 
 // --------------------------------------------------------------------- docs

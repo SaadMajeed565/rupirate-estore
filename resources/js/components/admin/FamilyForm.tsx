@@ -2,9 +2,9 @@ import { Link, useForm } from '@inertiajs/react';
 import type { AttributeFamily, CatalogAttribute } from '../../types';
 import FormSection, { FormField, cardClass, inputClass, primaryButtonClass, secondaryButtonClass } from './FormField';
 
-type Props = { family?: AttributeFamily; attributes?: CatalogAttribute[]; assignedAttributeIds?: number[] };
+type Props = { family?: AttributeFamily; attributes?: CatalogAttribute[]; assignedAttributeIds?: number[]; onCancel?: () => void; };
 
-export default function FamilyForm({ family, attributes = [], assignedAttributeIds = [] }: Props) {
+export default function FamilyForm({ family, attributes = [], assignedAttributeIds = [], onCancel}: Props) {
     const isEdit = Boolean(family);
     const form = useForm({
         name: family?.name ?? '',
@@ -23,9 +23,9 @@ export default function FamilyForm({ family, attributes = [], assignedAttributeI
     function submit(e: React.FormEvent) {
         e.preventDefault();
         if (isEdit && family) {
-            form.post(`/admin/families/${family.id}`);
+            form.post(`/admin/families/${family.id}`, { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
         } else {
-            form.post('/admin/families');
+            form.post('/admin/families', { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
         }
     }
 
@@ -73,13 +73,19 @@ export default function FamilyForm({ family, attributes = [], assignedAttributeI
                         ))}
                     </div>
                 )}
-                {form.errors.attribute_ids && <p className="mt-3 text-xs text-[#b45443]">{form.errors.attribute_ids}</p>}
+                {form.errors.attribute_ids && <p className="mt-3 text-xs text-danger">{form.errors.attribute_ids}</p>}
             </FormSection>
 
             <div className={`${cardClass} flex flex-col-reverse gap-3 p-5 sm:flex-row sm:items-center sm:justify-between`}>
-                <Link href="/admin/families" className={secondaryButtonClass}>
-                    Cancel
-                </Link>
+                {onCancel ? (
+                    <button type="button" onClick={onCancel} className={secondaryButtonClass}>
+                        Cancel
+                    </button>
+                ) : (
+                    <Link href="/admin/catalog-structure?tab=families" className={secondaryButtonClass}>
+                        Cancel
+                    </Link>
+                )}
                 <button type="submit" disabled={form.processing} className={primaryButtonClass}>
                     {form.processing ? 'Saving...' : isEdit ? 'Save changes' : 'Create family'}
                 </button>

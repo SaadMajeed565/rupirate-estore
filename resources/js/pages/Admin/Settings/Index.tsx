@@ -60,13 +60,6 @@ export default function AdminSettings({ settings }: { settings: Settings }) {
                     </div>
                 </FormSection>
 
-                <FormSection title="Shipping & payment methods" description="Rates, zones and checkout payment options live in their own admin sections.">
-                    <p className="text-sm leading-7 text-[var(--color-muted)]">
-                        Configure <a className="underline underline-offset-4" href="/admin/shipping">shipping methods</a>,{' '}
-                        <a className="underline underline-offset-4" href="/admin/shipping-zones">shipping zones</a> and{' '}
-                        <a className="underline underline-offset-4" href="/admin/payments">payment methods</a> under Configuration.
-                    </p>
-                </FormSection>
 
                 <FormSection title="Tax" description="Prices are tax-exclusive unless tax-inclusive pricing is on. Tax categories and rates live under Configuration → Tax.">
                     <div className="grid gap-5 sm:grid-cols-2">
@@ -133,7 +126,7 @@ export default function AdminSettings({ settings }: { settings: Settings }) {
                 <div className={`${cardClass} flex flex-col-reverse gap-3 p-5 sm:flex-row sm:items-center sm:justify-between`}>
                     <p className="text-xs leading-5 text-[var(--color-muted)]">Changes take effect immediately across the storefront, cart, and checkout.</p>
                     <div className="flex items-center gap-3">
-                        {form.hasErrors && <p className="text-xs text-[#b45443]">Please fix the highlighted fields.</p>}
+                        {form.hasErrors && <p className="text-xs text-danger">Please fix the highlighted fields.</p>}
                         <button type="submit" disabled={form.processing} className={primaryButtonClass}>
                             {form.processing ? 'Saving...' : 'Save settings'}
                         </button>

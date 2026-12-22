@@ -50,7 +50,7 @@ export default function AttributeForm({ attribute, options = [] }: Props) {
                     </div>
                     <div className="grid gap-5 sm:grid-cols-2">
                         <FormField label="Type" required error={form.errors.kind}>
-                            <select value={form.data.kind} onChange={(e) => form.setData('kind', e.target.value)} className={`${inputClass} bg-white`}>
+                            <select value={form.data.kind} onChange={(e) => form.setData('kind', e.target.value)} className={`${inputClass} bg-surface`}>
                                 {kinds.map((kind) => (
                                     <option key={kind} value={kind}>
                                         {kind}
@@ -135,7 +135,7 @@ export default function AttributeForm({ attribute, options = [] }: Props) {
             </FormSection>
 
             <div className={`${cardClass} flex flex-col-reverse gap-3 p-5 sm:flex-row sm:items-center sm:justify-between`}>
-                <Link href="/admin/attributes" className={secondaryButtonClass}>
+                <Link href="/admin/catalog-structure?tab=attributes" className={secondaryButtonClass}>
                     Cancel
                 </Link>
                 <button type="submit" disabled={form.processing} className={primaryButtonClass}>

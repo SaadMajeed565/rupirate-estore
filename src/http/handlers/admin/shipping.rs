@@ -77,15 +77,6 @@ async fn sync_regions(zone_id: i64, regions: Vec<RegionInput>) -> laravel::Resul
     Ok(())
 }
 
-async fn zone_regions(zone_id: i64) -> Vec<ShippingZoneRegion> {
-    ShippingZoneRegion::query()
-        .filter(ShippingZoneRegion::shipping_zone_id.eq(zone_id))
-        .order_by(ShippingZoneRegion::id.asc())
-        .get()
-        .await
-        .unwrap_or_default()
-}
-
 pub async fn zones_index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     ensure_permission(&user, "settings.manage").await?;
     checkout_methods::ensure_defaults().await;
@@ -95,12 +86,23 @@ pub async fn zones_index(Authenticated(user): Authenticated<User>) -> laravel::R
         .paginate(15)
         .await?
         .with_query_string();
-    Ok(inertia::render("Admin/ShippingZones/Index", props! { zones }))
-}
-
-pub async fn zones_create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    ensure_permission(&user, "settings.manage").await?;
-    Ok(inertia::render("Admin/ShippingZones/Create", props! {}))
+    let regions = ShippingZoneRegion::query()
+        .order_by(ShippingZoneRegion::id.asc())
+        .get()
+        .await
+        .unwrap_or_default();
+    let mut regions_by_zone: std::collections::HashMap<String, Vec<ShippingZoneRegion>> =
+        std::collections::HashMap::new();
+    for region in regions {
+        regions_by_zone
+            .entry(region.shipping_zone_id.to_string())
+            .or_default()
+            .push(region);
+    }
+    Ok(inertia::render(
+        "Admin/ShippingZones/Index",
+        props! { zones, "regionsByZone" => regions_by_zone },
+    ))
 }
 
 pub async fn zones_store(
@@ -123,13 +125,7 @@ pub async fn zones_store(
     })
     .await?;
     sync_regions(zone.id, input.regions).await?;
-    Ok(Redirect::to("/admin/shipping-zones").with("status", "Shipping zone created."))
-}
-
-pub async fn zones_edit(Authenticated(user): Authenticated<User>, zone: ShippingZone) -> laravel::Result<Page> {
-    ensure_permission(&user, "settings.manage").await?;
-    let regions = zone_regions(zone.id).await;
-    Ok(inertia::render("Admin/ShippingZones/Edit", props! { zone, regions }))
+    Ok(Redirect::to("/admin/shipping?tab=zones").with("status", "Shipping zone created."))
 }
 
 pub async fn zones_update(
@@ -158,7 +154,7 @@ pub async fn zones_update(
     })
     .await?;
     sync_regions(zone_id, input.regions).await?;
-    Ok(Redirect::to(format!("/admin/shipping-zones/{zone_id}/edit")).with("status", "Shipping zone updated."))
+    Ok(Redirect::to("/admin/shipping?tab=zones").with("status", "Shipping zone updated."))
 }
 
 pub async fn zones_destroy(Authenticated(user): Authenticated<User>, zone: ShippingZone) -> laravel::Result<Redirect> {
@@ -171,7 +167,7 @@ pub async fn zones_destroy(Authenticated(user): Authenticated<User>, zone: Shipp
         .shipping_zone_id(None::<i64>)
         .await?;
     zone.delete().await?;
-    Ok(Redirect::to("/admin/shipping-zones").with("status", "Shipping zone deleted."))
+    Ok(Redirect::to("/admin/shipping?tab=zones").with("status", "Shipping zone deleted."))
 }
 
 // ---------- Methods ----------
@@ -323,7 +319,7 @@ pub async fn methods_store(
     })
     .await?;
     sync_tiers(method.id, input.tiers).await?;
-    Ok(Redirect::to("/admin/shipping").with("status", "Shipping method created."))
+    Ok(Redirect::to("/admin/shipping?tab=methods").with("status", "Shipping method created."))
 }
 
 pub async fn methods_edit(Authenticated(user): Authenticated<User>, method: ShippingMethod) -> laravel::Result<Page> {
@@ -381,5 +377,5 @@ pub async fn methods_destroy(
 ) -> laravel::Result<Redirect> {
     ensure_permission(&user, "settings.manage").await?;
     method.delete().await?;
-    Ok(Redirect::to("/admin/shipping").with("status", "Shipping method deleted."))
+    Ok(Redirect::to("/admin/shipping?tab=methods").with("status", "Shipping method deleted."))
 }

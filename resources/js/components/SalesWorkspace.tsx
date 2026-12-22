@@ -8,9 +8,9 @@ function label(value: string): string {
     return value.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
     return (
-        <section className={`${cardClass} p-6`}>
+        <section id={id} className={`${cardClass} scroll-mt-36 p-6`}>
             <h2 className="font-serif text-xl tracking-tight">{title}</h2>
             <div className="mt-4 space-y-4 text-sm">{children}</div>
         </section>
@@ -91,7 +91,7 @@ export function AdminSalesWorkspace({
 
     return (
         <div className="space-y-6">
-            <Section title="Invoices">
+            <Section id="invoices" title="Invoices">
                 {workspace.invoices.length === 0 ? (
                     <Empty>No invoice yet. Paid orders are invoiced automatically; create one now for offline payment.</Empty>
                 ) : (
@@ -143,7 +143,7 @@ export function AdminSalesWorkspace({
                 </form>
             </Section>
 
-            <Section title="Shipments">
+            <Section id="shipments" title="Shipments">
                 {workspace.shipments.length === 0 && <Empty>No shipments yet.</Empty>}
                 {workspace.shipments.map((shipment) => (
                     <ShipmentRow key={shipment.id} order={order} items={items} workspace={workspace} shipmentId={shipment.id} />
@@ -183,14 +183,14 @@ export function AdminSalesWorkspace({
                         />
                         Mark shipped now (deducts stock once, emails tracking)
                     </label>
-                    {shipmentForm.errors.items && <p className="text-[#b45443]">{shipmentForm.errors.items}</p>}
+                    {shipmentForm.errors.items && <p className="text-danger">{shipmentForm.errors.items}</p>}
                     <button className={primaryButtonClass} disabled={shipmentForm.processing}>
                         Create shipment
                     </button>
                 </form>
             </Section>
 
-            <Section title="Refunds">
+            <Section id="refunds" title="Refunds">
                 {workspace.refunds.length === 0 && <Empty>No refunds yet.</Empty>}
                 {workspace.refunds.map((refund) => (
                     <div key={refund.id} className="flex flex-wrap justify-between gap-2">
@@ -266,21 +266,21 @@ export function AdminSalesWorkspace({
                             ))}
                         </select>
                     </div>
-                    {refundForm.errors.items && <p className="text-[#b45443]">{refundForm.errors.items}</p>}
+                    {refundForm.errors.items && <p className="text-danger">{refundForm.errors.items}</p>}
                     <button className={primaryButtonClass} disabled={refundForm.processing}>
                         Issue refund
                     </button>
                 </form>
             </Section>
 
-            <Section title="Returns (RMA)">
+            <Section id="returns" title="Returns (RMA)">
                 {workspace.returns.length === 0 && <Empty>No return requests.</Empty>}
                 {workspace.returns.map((request) => (
                     <ReturnRow key={request.id} order={order} items={items} workspace={workspace} returnId={request.id} />
                 ))}
             </Section>
 
-            <Section title="Transactions">
+            <Section id="transactions" title="Transactions">
                 {workspace.transactions.length === 0 && <Empty>No payment transactions recorded.</Empty>}
                 {workspace.transactions.map((row) => (
                     <div key={row.id} className="flex flex-wrap justify-between gap-2">
@@ -295,7 +295,7 @@ export function AdminSalesWorkspace({
                 ))}
             </Section>
 
-            <Section title="History & comments">
+            <Section id="history" title="History & comments">
                 <HistoryList workspace={workspace} />
                 <form
                     onSubmit={(e) => {
@@ -402,7 +402,7 @@ function ShipmentRow({
                     <button className={secondaryButtonClass} disabled={form.processing}>
                         Update
                     </button>
-                    {form.errors.status && <p className="w-full text-[#b45443]">{form.errors.status}</p>}
+                    {form.errors.status && <p className="w-full text-danger">{form.errors.status}</p>}
                 </form>
             )}
         </div>
@@ -494,7 +494,7 @@ function ReturnRow({
                     <button className={secondaryButtonClass} disabled={form.processing}>
                         Update return
                     </button>
-                    {form.errors.status && <p className="w-full text-[#b45443]">{form.errors.status}</p>}
+                    {form.errors.status && <p className="w-full text-danger">{form.errors.status}</p>}
                 </form>
             )}
         </div>
@@ -616,8 +616,8 @@ export function CustomerSalesWorkspace({
                         value={returnForm.data.reason}
                         onChange={(e) => returnForm.setData('reason', e.target.value)}
                     />
-                    {returnForm.errors.items && <p className="text-[#b45443]">{returnForm.errors.items}</p>}
-                    {returnForm.errors.reason && <p className="text-[#b45443]">{returnForm.errors.reason}</p>}
+                    {returnForm.errors.items && <p className="text-danger">{returnForm.errors.items}</p>}
+                    {returnForm.errors.reason && <p className="text-danger">{returnForm.errors.reason}</p>}
                     <button className={primaryButtonClass} disabled={returnForm.processing}>
                         Request return
                     </button>

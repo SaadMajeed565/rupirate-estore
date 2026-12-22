@@ -27,6 +27,9 @@ pub struct Theme {
     pub accent: &'static str,
     pub accent_dark: &'static str,
     pub clay: &'static str,
+    pub surface: &'static str,
+    pub panel: &'static str,
+    pub canvas: &'static str,
     /// "serif" (editorial headings) or "sans" (grotesque headings).
     pub headings: &'static str,
     /// Corner radius token for cards/buttons, e.g. "2px" or "10px".
@@ -46,6 +49,9 @@ pub const THEMES: &[Theme] = &[
         accent: "#1f6f5c",
         accent_dark: "#185747",
         clay: "#c96b4f",
+        surface: "#fffdfa",
+        panel: "#fbf8f3",
+        canvas: "#f4f1eb",
         headings: "serif",
         radius: "2px",
     },
@@ -61,6 +67,9 @@ pub const THEMES: &[Theme] = &[
         accent: "#1d5c8a",
         accent_dark: "#164a70",
         clay: "#b4552d",
+        surface: "#ffffff",
+        panel: "#edf2f6",
+        canvas: "#e3ebf1",
         headings: "sans",
         radius: "10px",
     },
@@ -129,6 +138,9 @@ pub async fn shared_theme(channel: Option<&Channel>, preview_code: Option<&str>)
             "moss": accent,
             "mossDark": theme.accent_dark,
             "clay": theme.clay,
+            "surface": theme.surface,
+            "panel": theme.panel,
+            "canvas": theme.canvas,
         },
     })
 }

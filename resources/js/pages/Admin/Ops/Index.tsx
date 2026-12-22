@@ -1,4 +1,6 @@
 import { Link, router, useForm } from '@inertiajs/react';
+import { formatUnixDateTime } from '../../../lib/date';
+import DataGrid, { exportSelectionCsv } from '../../../components/admin/DataGrid';
 import StatusBadge from '../../../components/admin/StatusBadge';
 import {
     cardClass,
@@ -8,6 +10,8 @@ import {
     selectClass,
 } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
+import AdminTabs from '../../../components/admin/AdminTabs';
+import { opsTabs } from '../../../components/admin/hubs';
 
 type BackupFile = { name: string; size_bytes: number; created_at_unix: number };
 type Health = {
@@ -50,7 +54,7 @@ function TotalsTable({ title, rows }: { title: string; rows: KeyTotals[] }) {
                 <table className="mt-2 w-full text-left text-sm">
                     <tbody>
                         {rows.map((row) => (
-                            <tr key={row.key} className="border-b border-[#f0ebe2]">
+                            <tr key={row.key} className="border-b border-sand">
                                 <td className="max-w-md truncate px-2 py-1.5" title={row.key}>
                                     {row.key}
                                 </td>
@@ -68,6 +72,7 @@ function TotalsTable({ title, rows }: { title: string; rows: KeyTotals[] }) {
 }
 
 export default function OpsIndex({
+    tab,
     backups,
     backupSchedule,
     backupLastRunAt,
@@ -76,6 +81,7 @@ export default function OpsIndex({
     queues,
     window: windowSeconds,
 }: {
+    tab: string;
     backups: BackupFile[];
     backupSchedule: string;
     backupLastRunAt: string | null;
@@ -89,13 +95,15 @@ export default function OpsIndex({
 
     return (
         <AdminLayout title="Backup & health" active="ops">
+            <AdminTabs tabs={opsTabs} active={tab} label="Backup and health sections" />
             <div className="grid gap-6">
-                <section className={`${cardClass} p-6 sm:p-7`}>
+                {tab === 'health' && (
+<section className={`${cardClass} p-6 sm:p-7`}>
                     <div className="flex flex-wrap items-center gap-3">
                         <h2 className="font-serif text-2xl tracking-tight">Health</h2>
                         <StatusBadge tone={healthTone(health.status)}>{health.status}</StatusBadge>
                         <span className="text-sm text-[var(--color-muted)]">
-                            checked {new Date(health.checked_at * 1000).toLocaleString()}
+                            checked {formatUnixDateTime(health.checked_at)}
                         </span>
                     </div>
                     <ul className="mt-5 grid gap-3 md:grid-cols-3">
@@ -112,7 +120,10 @@ export default function OpsIndex({
                     </ul>
                 </section>
 
-                <section className={`${cardClass} p-6 sm:p-7`}>
+                )}
+{tab === 'backups' && (
+<section className={cardClass}>
+                    <div className="p-6 sm:p-7">
                     <h2 className="font-serif text-2xl tracking-tight">Backups</h2>
                     <p className="mt-1 text-sm text-[var(--color-muted)]">
                         Database and uploaded files, archived locally. Schedule runs at 02:00; retention cleanup runs
@@ -163,59 +174,91 @@ export default function OpsIndex({
                             </button>
                         </form>
                     </div>
-                    {backups.length === 0 ? (
-                        <p className="mt-5 text-sm text-[var(--color-muted)]">No backups on disk yet.</p>
-                    ) : (
-                        <table className="mt-5 w-full text-left text-sm">
-                            <thead>
-                                <tr className="border-b border-[var(--color-line)] text-[var(--color-muted)]">
-                                    <th className="px-3 py-2 font-medium">Archive</th>
-                                    <th className="px-3 py-2 font-medium">Created</th>
-                                    <th className="px-3 py-2 font-medium">Size</th>
-                                    <th className="px-3 py-2" />
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {backups.map((backup) => (
-                                    <tr key={backup.name} className="border-b border-[#f0ebe2]">
-                                        <td className="px-3 py-2 font-mono text-[13px]">{backup.name}</td>
-                                        <td className="px-3 py-2">
-                                            {new Date(backup.created_at_unix * 1000).toLocaleString()}
-                                        </td>
-                                        <td className="px-3 py-2 tabular-nums">
-                                            {(backup.size_bytes / 1024).toLocaleString(undefined, { maximumFractionDigits: 1 })} KB
-                                        </td>
-                                        <td className="px-3 py-2">
-                                            <div className="flex justify-end gap-2">
-                                                <a
-                                                    href={`/admin/ops/backups/${encodeURIComponent(backup.name)}/download`}
-                                                    className={secondaryButtonClass}
-                                                >
-                                                    Download
-                                                </a>
-                                                <button
-                                                    type="button"
-                                                    className={dangerButtonClass}
-                                                    onClick={() => {
-                                                        if (confirm(`Delete backup ${backup.name}? This cannot be undone.`)) {
-                                                            router.delete(`/admin/ops/backups/${encodeURIComponent(backup.name)}`, {
-                                                                preserveScroll: true,
-                                                            });
-                                                        }
-                                                    }}
-                                                >
-                                                    Delete
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    )}
+                    </div>
+                    <DataGrid
+                        id="admin-ops-backups"
+                        rows={backups.map((backup, index) => ({ ...backup, index }))}
+                        rowId={(backup) => backup.index}
+                        pageSize={15}
+                        searchText={(backup) => backup.name}
+                        searchPlaceholder="Search backups..."
+                        emptyTitle="No backups on disk yet"
+                        massActions={[
+                            {
+                                value: 'export',
+                                label: 'Export selected CSV',
+                                run: (ids) =>
+                                    exportSelectionCsv(
+                                        'backups.csv',
+                                        backups.filter((_, index) => ids.includes(index)),
+                                        [
+                                            { label: 'Archive', value: (backup) => backup.name },
+                                            { label: 'Created', value: (backup) => new Date(backup.created_at_unix * 1000).toISOString() },
+                                            { label: 'Size (bytes)', value: (backup) => backup.size_bytes },
+                                        ],
+                                    ),
+                            },
+                        ]}
+                        columns={[
+                            {
+                                key: 'archive',
+                                label: 'Archive',
+                                sortValue: (backup) => backup.name,
+                                render: (backup) => <span className="font-mono text-[13px]">{backup.name}</span>,
+                            },
+                            {
+                                key: 'created',
+                                label: 'Created',
+                                hideOnMobile: true,
+                                sortValue: (backup) => backup.created_at_unix,
+                                render: (backup) => formatUnixDateTime(backup.created_at_unix),
+                            },
+                            {
+                                key: 'size',
+                                label: 'Size',
+                                hideOnMobile: true,
+                                sortValue: (backup) => backup.size_bytes,
+                                render: (backup) => (
+                                    <span className="tabular-nums">
+                                        {(backup.size_bytes / 1024).toLocaleString(undefined, { maximumFractionDigits: 1 })} KB
+                                    </span>
+                                ),
+                            },
+                            {
+                                key: 'actions',
+                                label: 'Actions',
+                                align: 'right',
+                                render: (backup) => (
+                                    <div className="flex justify-end gap-2">
+                                        <a
+                                            href={`/admin/ops/backups/${encodeURIComponent(backup.name)}/download`}
+                                            className={secondaryButtonClass}
+                                        >
+                                            Download
+                                        </a>
+                                        <button
+                                            type="button"
+                                            className={dangerButtonClass}
+                                            onClick={() => {
+                                                if (confirm(`Delete backup ${backup.name}? This cannot be undone.`)) {
+                                                    router.delete(`/admin/ops/backups/${encodeURIComponent(backup.name)}`, {
+                                                        preserveScroll: true,
+                                                    });
+                                                }
+                                            }}
+                                        >
+                                            Delete
+                                        </button>
+                                    </div>
+                                ),
+                            },
+                        ]}
+                    />
                 </section>
 
-                <section className={`${cardClass} p-6 sm:p-7`}>
+                )}
+{tab === 'health' && (
+<section className={`${cardClass} p-6 sm:p-7`}>
                     <div className="flex flex-wrap items-center gap-4">
                         <h2 className="font-serif text-2xl tracking-tight">Pulse</h2>
                         <div className="flex gap-2">
@@ -226,10 +269,10 @@ export default function OpsIndex({
                             ].map((option) => (
                                 <Link
                                     key={option.seconds}
-                                    href={`/admin/ops?window=${option.seconds}`}
+                                    href={`/admin/ops?tab=health&window=${option.seconds}`}
                                     className={`rounded-full border px-3.5 py-1.5 text-sm ${
                                         windowSeconds === option.seconds
-                                            ? 'border-[var(--color-moss)] bg-[#eef7f4] font-medium text-[#1f5f4f]'
+                                            ? 'border-[var(--color-moss)] bg-success-soft font-medium text-success'
                                             : 'border-[var(--color-line)] text-[var(--color-muted)]'
                                     }`}
                                 >
@@ -258,7 +301,7 @@ export default function OpsIndex({
                                         <table className="mt-2 w-full text-left text-sm">
                                             <tbody>
                                                 {queues.map((queue) => (
-                                                    <tr key={`${queue.connection}-${queue.queue}`} className="border-b border-[#f0ebe2]">
+                                                    <tr key={`${queue.connection}-${queue.queue}`} className="border-b border-sand">
                                                         <td className="px-2 py-1.5">
                                                             {queue.connection} / {queue.queue}
                                                         </td>
@@ -278,6 +321,7 @@ export default function OpsIndex({
                         <p className="mt-3 text-sm text-[var(--color-muted)]">Pulse summary unavailable.</p>
                     )}
                 </section>
+            )}
             </div>
         </AdminLayout>
     );

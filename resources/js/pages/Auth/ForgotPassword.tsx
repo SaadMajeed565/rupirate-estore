@@ -18,7 +18,7 @@ export default function ForgotPassword() {
                 </p>
                 <form
                     onSubmit={submit}
-                    className="mt-8 space-y-5 rounded-[2px] border border-[var(--color-line)] bg-white p-7"
+                    className="mt-8 space-y-5 rounded-[2px] border border-[var(--color-line)] bg-surface p-7"
                 >
                     <label className="block text-sm">
                         <span className="mb-2 block text-[var(--color-muted)]">Email</span>
@@ -26,9 +26,9 @@ export default function ForgotPassword() {
                             type="email"
                             value={form.data.email}
                             onChange={(e) => form.setData('email', e.target.value)}
-                            className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 outline-none focus:border-[var(--color-moss)]"
+                            className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 focus:border-[var(--color-moss)]"
                         />
-                        {form.errors.email && <p className="mt-2 text-xs text-[#b45443]">{form.errors.email}</p>}
+                        {form.errors.email && <p className="mt-2 text-xs text-danger">{form.errors.email}</p>}
                     </label>
                     <button
                         disabled={form.processing}

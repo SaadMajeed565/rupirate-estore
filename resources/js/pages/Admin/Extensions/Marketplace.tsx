@@ -1,7 +1,10 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import DataGrid, { exportSelectionCsv } from '../../../components/admin/DataGrid';
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
+import AdminTabs from '../../../components/admin/AdminTabs';
+import { marketplaceTabs } from '../../../components/admin/hubs';
 import { formatMoney } from '../../../lib/money';
 
 type Settings = {
@@ -56,9 +59,17 @@ type LedgerRow = {
     note?: string | null;
 };
 
-const card = 'rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-5';
+const card = 'rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-5';
+
+const sectionTitles: Record<string, string> = {
+    sellers: 'Sellers',
+    approvals: 'Product approvals',
+    payouts: 'Payouts',
+    settings: 'Marketplace settings',
+};
 
 export default function AdminMarketplace({
+    section,
     settings,
     sellers,
     pendingProducts,
@@ -66,6 +77,7 @@ export default function AdminMarketplace({
     payouts,
     ledger,
 }: {
+    section: string;
     settings: Settings;
     sellers: Seller[];
     pendingProducts: PendingProduct[];
@@ -84,9 +96,11 @@ export default function AdminMarketplace({
     const [references, setReferences] = useState<Record<number, string>>({});
 
     return (
-        <AdminLayout title="Marketplace" active="extensions-marketplace">
-            <Head title="Marketplace" />
-            <form
+        <AdminLayout title={sectionTitles[section] ?? 'Marketplace'} active={`marketplace-${section}`}>
+            <Head title={sectionTitles[section] ?? 'Marketplace'} />
+            <AdminTabs tabs={marketplaceTabs} active={section} label="Marketplace sections" />
+            {section === 'settings' && (<>
+<form
                 className={`${card} grid gap-4 sm:grid-cols-2`}
                 onSubmit={(e) => {
                     e.preventDefault();
@@ -141,158 +155,261 @@ export default function AdminMarketplace({
                     Save settings
                 </button>
             </form>
+</>)}
 
-            <div className={`${card} mt-6`}>
-                <h2 className="font-serif text-2xl tracking-tight">Sellers</h2>
-                <div className="mt-4 grid gap-4">
-                    {sellers.map((seller) => (
-                        <div key={seller.id} className="border border-[var(--color-line)] px-4 py-4 text-sm">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
+
+            {section === 'sellers' && (<>
+<div className="rounded-[2px] border border-[var(--color-line)] bg-surface">
+                <div className="border-b border-[var(--color-line)] px-6 py-5">
+                    <h2 className="font-serif text-2xl tracking-tight">Sellers</h2>
+                </div>
+                <DataGrid
+                    id="admin-extensions-marketplace-sellers"
+                    rows={sellers}
+                    rowId={(seller) => seller.id}
+                    pageSize={15}
+                    searchText={(seller) => `${seller.store_name} ${seller.slug} ${seller.owner_email ?? ''} ${seller.email ?? ''} ${seller.status}`}
+                    searchPlaceholder="Search sellers..."
+                    emptyTitle="No sellers yet"
+                    massActions={[
+                        {
+                            value: 'export',
+                            label: 'Export selected CSV',
+                            run: (ids) =>
+                                exportSelectionCsv('sellers.csv', sellers.filter((seller) => ids.includes(seller.id)), [
+                                    { label: 'Store', value: (seller) => seller.store_name },
+                                    { label: 'Slug', value: (seller) => seller.slug },
+                                    { label: 'Email', value: (seller) => seller.owner_email ?? seller.email ?? '' },
+                                    { label: 'Status', value: (seller) => seller.status },
+                                    { label: 'Products', value: (seller) => seller.product_count },
+                                    { label: 'Balance', value: (seller) => (seller.balance_cents / 100).toFixed(2) },
+                                    { label: 'Lifetime earned', value: (seller) => (seller.lifetime_earned_cents / 100).toFixed(2) },
+                                    { label: 'Lifetime paid', value: (seller) => (seller.lifetime_paid_cents / 100).toFixed(2) },
+                                    { label: 'Commission %', value: (seller) => (seller.commission_basis_points != null ? seller.commission_basis_points / 100 : '') },
+                                ]),
+                        },
+                    ]}
+                    columns={[
+                        {
+                            key: 'seller',
+                            label: 'Seller',
+                            sortValue: (seller) => seller.store_name,
+                            render: (seller) => (
                                 <span>
                                     <span className="font-medium">{seller.store_name}</span>{' '}
                                     <span className="text-[var(--color-muted)]">
-                                        /sellers/{seller.slug} · {seller.owner_email ?? seller.email ?? ''} ·{' '}
-                                        {seller.status} · {seller.product_count} products
-                                        {seller.rating_count > 0 &&
-                                            ` · ★ ${seller.rating_average.toFixed(1)} (${seller.rating_count})`}
+                                        /sellers/{seller.slug} · {seller.owner_email ?? seller.email ?? ''}
                                     </span>
                                 </span>
+                            ),
+                        },
+                        { key: 'status', label: 'Status', sortValue: (seller) => seller.status, render: (seller) => seller.status },
+                        {
+                            key: 'products',
+                            label: 'Products',
+                            hideOnMobile: true,
+                            sortValue: (seller) => seller.product_count,
+                            render: (seller) => (
                                 <span className="text-[var(--color-muted)]">
-                                    Balance {formatMoney(seller.balance_cents)} · earned{' '}
-                                    {formatMoney(seller.lifetime_earned_cents)} · paid{' '}
+                                    {seller.product_count}
+                                    {seller.rating_count > 0 && ` · ★ ${seller.rating_average.toFixed(1)} (${seller.rating_count})`}
+                                </span>
+                            ),
+                        },
+                        {
+                            key: 'balance',
+                            label: 'Balance',
+                            hideOnMobile: true,
+                            sortValue: (seller) => seller.balance_cents,
+                            render: (seller) => (
+                                <span className="text-[var(--color-muted)]">
+                                    {formatMoney(seller.balance_cents)} · earned {formatMoney(seller.lifetime_earned_cents)} · paid{' '}
                                     {formatMoney(seller.lifetime_paid_cents)}
                                 </span>
-                            </div>
-                            <div className="mt-3 flex flex-wrap items-center gap-2">
-                                {seller.status !== 'approved' && (
+                            ),
+                        },
+                        {
+                            key: 'actions',
+                            label: 'Actions',
+                            align: 'right',
+                            render: (seller) => (
+                                <span className="flex flex-wrap items-center justify-end gap-2">
+                                    {seller.status !== 'approved' && (
+                                        <button
+                                            className={primaryButtonClass}
+                                            onClick={() =>
+                                                router.post(`/admin/extensions/marketplace/sellers/${seller.id}`, {
+                                                    action: 'approve',
+                                                })
+                                            }
+                                        >
+                                            Approve
+                                        </button>
+                                    )}
+                                    {seller.status === 'approved' && (
+                                        <button
+                                            className={secondaryButtonClass}
+                                            onClick={() =>
+                                                router.post(`/admin/extensions/marketplace/sellers/${seller.id}`, {
+                                                    action: 'suspend',
+                                                })
+                                            }
+                                        >
+                                            Suspend
+                                        </button>
+                                    )}
+                                    {seller.status !== 'rejected' && (
+                                        <button
+                                            className={secondaryButtonClass}
+                                            onClick={() =>
+                                                router.post(`/admin/extensions/marketplace/sellers/${seller.id}`, {
+                                                    action: 'reject',
+                                                })
+                                            }
+                                        >
+                                            Reject
+                                        </button>
+                                    )}
+                                    <input
+                                        className={`${inputClass} max-w-36`}
+                                        type="number"
+                                        min={0}
+                                        max={100}
+                                        step="0.01"
+                                        placeholder={
+                                            seller.commission_basis_points != null
+                                                ? `${seller.commission_basis_points / 100}%`
+                                                : 'Rate % override'
+                                        }
+                                        value={sellerRates[seller.id] ?? ''}
+                                        onChange={(e) =>
+                                            setSellerRates((prev) => ({ ...prev, [seller.id]: e.target.value }))
+                                        }
+                                    />
+                                    <button
+                                        className={secondaryButtonClass}
+                                        onClick={() =>
+                                            router.post(`/admin/extensions/marketplace/sellers/${seller.id}`, {
+                                                action: 'commission',
+                                                commission_basis_points: Math.round(
+                                                    Number(sellerRates[seller.id] || 0) * 100,
+                                                ),
+                                            })
+                                        }
+                                    >
+                                        Set rate
+                                    </button>
+                                    {seller.commission_basis_points != null && (
+                                        <button
+                                            className={secondaryButtonClass}
+                                            onClick={() =>
+                                                router.post(`/admin/extensions/marketplace/sellers/${seller.id}`, {
+                                                    action: 'commission',
+                                                    clear_commission: true,
+                                                })
+                                            }
+                                        >
+                                            Clear rate
+                                        </button>
+                                    )}
+                                </span>
+                            ),
+                        },
+                    ]}
+                />
+            </div>
+
+            </>)}
+{section === 'approvals' && (<>
+<div className="rounded-[2px] border border-[var(--color-line)] bg-surface">
+                <div className="border-b border-[var(--color-line)] px-6 py-5">
+                    <h2 className="font-serif text-2xl tracking-tight">Products awaiting approval</h2>
+                </div>
+                <DataGrid
+                    id="admin-extensions-marketplace-pending-products"
+                    rows={pendingProducts}
+                    rowId={(product) => product.id}
+                    pageSize={15}
+                    searchText={(product) => `${product.name} ${product.seller_name ?? ''} ${product.approval_status}`}
+                    searchPlaceholder="Search pending products..."
+                    emptyTitle="Nothing waiting"
+                    massActions={[
+                        {
+                            value: 'export',
+                            label: 'Export selected CSV',
+                            run: (ids) =>
+                                exportSelectionCsv('pending-products.csv', pendingProducts.filter((product) => ids.includes(product.id)), [
+                                    { label: 'Product', value: (product) => product.name },
+                                    { label: 'Seller', value: (product) => product.seller_name ?? 'house' },
+                                    { label: 'Price', value: (product) => (product.price_cents / 100).toFixed(2) },
+                                    { label: 'Stock', value: (product) => product.stock },
+                                    { label: 'Approval status', value: (product) => product.approval_status },
+                                ]),
+                        },
+                    ]}
+                    columns={[
+                        {
+                            key: 'product',
+                            label: 'Product',
+                            sortValue: (product) => product.name,
+                            render: (product) => <span className="font-medium">{product.name}</span>,
+                        },
+                        {
+                            key: 'seller',
+                            label: 'Seller',
+                            hideOnMobile: true,
+                            sortValue: (product) => product.seller_name ?? '',
+                            render: (product) => <span className="text-[var(--color-muted)]">by {product.seller_name ?? 'house'}</span>,
+                        },
+                        {
+                            key: 'price',
+                            label: 'Price',
+                            sortValue: (product) => product.price_cents,
+                            render: (product) => formatMoney(product.price_cents),
+                        },
+                        {
+                            key: 'stock',
+                            label: 'Stock',
+                            hideOnMobile: true,
+                            sortValue: (product) => product.stock,
+                            render: (product) => <span className="text-[var(--color-muted)]">{product.stock}</span>,
+                        },
+                        {
+                            key: 'actions',
+                            label: 'Actions',
+                            align: 'right',
+                            render: (product) => (
+                                <span className="flex justify-end gap-2">
                                     <button
                                         className={primaryButtonClass}
                                         onClick={() =>
-                                            router.post(`/admin/extensions/marketplace/sellers/${seller.id}`, {
+                                            router.post(`/admin/extensions/marketplace/products/${product.id}`, {
                                                 action: 'approve',
                                             })
                                         }
                                     >
                                         Approve
                                     </button>
-                                )}
-                                {seller.status === 'approved' && (
                                     <button
                                         className={secondaryButtonClass}
                                         onClick={() =>
-                                            router.post(`/admin/extensions/marketplace/sellers/${seller.id}`, {
-                                                action: 'suspend',
-                                            })
-                                        }
-                                    >
-                                        Suspend
-                                    </button>
-                                )}
-                                {seller.status !== 'rejected' && (
-                                    <button
-                                        className={secondaryButtonClass}
-                                        onClick={() =>
-                                            router.post(`/admin/extensions/marketplace/sellers/${seller.id}`, {
+                                            router.post(`/admin/extensions/marketplace/products/${product.id}`, {
                                                 action: 'reject',
                                             })
                                         }
                                     >
                                         Reject
                                     </button>
-                                )}
-                                <input
-                                    className={`${inputClass} max-w-36`}
-                                    type="number"
-                                    min={0}
-                                    max={100}
-                                    step="0.01"
-                                    placeholder={
-                                        seller.commission_basis_points != null
-                                            ? `${seller.commission_basis_points / 100}%`
-                                            : 'Rate % override'
-                                    }
-                                    value={sellerRates[seller.id] ?? ''}
-                                    onChange={(e) =>
-                                        setSellerRates((prev) => ({ ...prev, [seller.id]: e.target.value }))
-                                    }
-                                />
-                                <button
-                                    className={secondaryButtonClass}
-                                    onClick={() =>
-                                        router.post(`/admin/extensions/marketplace/sellers/${seller.id}`, {
-                                            action: 'commission',
-                                            commission_basis_points: Math.round(
-                                                Number(sellerRates[seller.id] || 0) * 100,
-                                            ),
-                                        })
-                                    }
-                                >
-                                    Set rate
-                                </button>
-                                {seller.commission_basis_points != null && (
-                                    <button
-                                        className={secondaryButtonClass}
-                                        onClick={() =>
-                                            router.post(`/admin/extensions/marketplace/sellers/${seller.id}`, {
-                                                action: 'commission',
-                                                clear_commission: true,
-                                            })
-                                        }
-                                    >
-                                        Clear rate
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-                    ))}
-                    {sellers.length === 0 && <p className="text-sm text-[var(--color-muted)]">No sellers yet.</p>}
-                </div>
-            </div>
-
-            <div className={`${card} mt-6`}>
-                <h2 className="font-serif text-2xl tracking-tight">Products awaiting approval</h2>
-                <ul className="mt-3 grid gap-2 text-sm">
-                    {pendingProducts.map((product) => (
-                        <li key={product.id} className="flex flex-wrap items-center justify-between gap-2">
-                            <span>
-                                <span className="font-medium">{product.name}</span>{' '}
-                                <span className="text-[var(--color-muted)]">
-                                    by {product.seller_name ?? 'house'} · {formatMoney(product.price_cents)} · stock{' '}
-                                    {product.stock}
                                 </span>
-                            </span>
-                            <span className="flex gap-2">
-                                <button
-                                    className={primaryButtonClass}
-                                    onClick={() =>
-                                        router.post(`/admin/extensions/marketplace/products/${product.id}`, {
-                                            action: 'approve',
-                                        })
-                                    }
-                                >
-                                    Approve
-                                </button>
-                                <button
-                                    className={secondaryButtonClass}
-                                    onClick={() =>
-                                        router.post(`/admin/extensions/marketplace/products/${product.id}`, {
-                                            action: 'reject',
-                                        })
-                                    }
-                                >
-                                    Reject
-                                </button>
-                            </span>
-                        </li>
-                    ))}
-                    {pendingProducts.length === 0 && (
-                        <li className="text-[var(--color-muted)]">Nothing waiting.</li>
-                    )}
-                </ul>
+                            ),
+                        },
+                    ]}
+                />
             </div>
 
-            <div className="mt-6 grid gap-6 lg:grid-cols-2">
-                <div className={card}>
+            </>)}
+{section === 'settings' && (
+            <div className={`${card} mt-6`}>
                     <h2 className="font-serif text-2xl tracking-tight">Category commissions</h2>
                     <p className="mt-1 text-sm text-[var(--color-muted)]">
                         Per-seller rate wins, then category, then global.
@@ -352,96 +469,197 @@ export default function AdminMarketplace({
                         ))}
                     </ul>
                 </div>
-                <div className={card}>
-                    <h2 className="font-serif text-2xl tracking-tight">Payouts</h2>
-                    <div className="mt-3 grid gap-3 text-sm">
-                        {payouts.map((payout) => (
-                            <div key={payout.id} className="border border-[var(--color-line)] px-3 py-3">
-                                <p>
-                                    <span className="font-medium">{payout.number}</span>{' '}
+            )}
+            {section === 'payouts' && (<>
+            <div className="rounded-[2px] border border-[var(--color-line)] bg-surface">
+                    <div className="border-b border-[var(--color-line)] px-6 py-5">
+                        <h2 className="font-serif text-2xl tracking-tight">Payouts</h2>
+                    </div>
+                    <DataGrid
+                        id="admin-extensions-marketplace-payouts"
+                        rows={payouts}
+                        rowId={(payout) => payout.id}
+                        pageSize={10}
+                        searchText={(payout) => `${payout.number} ${payout.seller_name ?? ''} ${payout.status} ${payout.method ?? ''} ${payout.reference ?? ''}`}
+                        searchPlaceholder="Search payouts..."
+                        emptyTitle="No payouts yet"
+                        massActions={[
+                            {
+                                value: 'export',
+                                label: 'Export selected CSV',
+                                run: (ids) =>
+                                    exportSelectionCsv('payouts.csv', payouts.filter((payout) => ids.includes(payout.id)), [
+                                        { label: 'Payout', value: (payout) => payout.number },
+                                        { label: 'Seller', value: (payout) => payout.seller_name ?? '' },
+                                        { label: 'Amount', value: (payout) => (payout.amount_cents / 100).toFixed(2) },
+                                        { label: 'Status', value: (payout) => payout.status },
+                                        { label: 'Method', value: (payout) => payout.method ?? '' },
+                                        { label: 'Reference', value: (payout) => payout.reference ?? '' },
+                                    ]),
+                            },
+                        ]}
+                        columns={[
+                            {
+                                key: 'payout',
+                                label: 'Payout',
+                                sortValue: (payout) => payout.number,
+                                render: (payout) => (
+                                    <span>
+                                        <span className="font-medium">{payout.number}</span>{' '}
+                                        <span className="text-[var(--color-muted)]">{payout.seller_name ?? ''}</span>
+                                    </span>
+                                ),
+                            },
+                            {
+                                key: 'amount',
+                                label: 'Amount',
+                                sortValue: (payout) => payout.amount_cents,
+                                render: (payout) => formatMoney(payout.amount_cents),
+                            },
+                            {
+                                key: 'status',
+                                label: 'Status',
+                                hideOnMobile: true,
+                                sortValue: (payout) => payout.status,
+                                render: (payout) => (
                                     <span className="text-[var(--color-muted)]">
-                                        {payout.seller_name ?? ''} · {formatMoney(payout.amount_cents)} ·{' '}
                                         {payout.status}
                                         {payout.method ? ` · ${payout.method}` : ''}
                                         {payout.reference ? ` · ${payout.reference}` : ''}
                                     </span>
-                                </p>
-                                {['requested', 'approved'].includes(payout.status) && (
-                                    <div className="mt-2 flex flex-wrap gap-2">
-                                        {payout.status === 'requested' && (
+                                ),
+                            },
+                            {
+                                key: 'actions',
+                                label: 'Actions',
+                                align: 'right',
+                                render: (payout) =>
+                                    ['requested', 'approved'].includes(payout.status) ? (
+                                        <span className="flex flex-wrap justify-end gap-2">
+                                            {payout.status === 'requested' && (
+                                                <button
+                                                    className={secondaryButtonClass}
+                                                    onClick={() =>
+                                                        router.post(
+                                                            `/admin/extensions/marketplace/payouts/${payout.id}`,
+                                                            { action: 'approve' },
+                                                        )
+                                                    }
+                                                >
+                                                    Approve
+                                                </button>
+                                            )}
+                                            <input
+                                                className={`${inputClass} max-w-44`}
+                                                placeholder="Payment reference"
+                                                value={references[payout.id] ?? ''}
+                                                onChange={(e) =>
+                                                    setReferences((prev) => ({ ...prev, [payout.id]: e.target.value }))
+                                                }
+                                            />
+                                            <button
+                                                className={primaryButtonClass}
+                                                onClick={() =>
+                                                    router.post(`/admin/extensions/marketplace/payouts/${payout.id}`, {
+                                                        action: 'pay',
+                                                        reference: references[payout.id] ?? '',
+                                                    })
+                                                }
+                                            >
+                                                Mark paid
+                                            </button>
                                             <button
                                                 className={secondaryButtonClass}
                                                 onClick={() =>
-                                                    router.post(
-                                                        `/admin/extensions/marketplace/payouts/${payout.id}`,
-                                                        { action: 'approve' },
-                                                    )
+                                                    router.post(`/admin/extensions/marketplace/payouts/${payout.id}`, {
+                                                        action: 'reject',
+                                                    })
                                                 }
                                             >
-                                                Approve
+                                                Reject
                                             </button>
-                                        )}
-                                        <input
-                                            className={`${inputClass} max-w-44`}
-                                            placeholder="Payment reference"
-                                            value={references[payout.id] ?? ''}
-                                            onChange={(e) =>
-                                                setReferences((prev) => ({ ...prev, [payout.id]: e.target.value }))
-                                            }
-                                        />
-                                        <button
-                                            className={primaryButtonClass}
-                                            onClick={() =>
-                                                router.post(`/admin/extensions/marketplace/payouts/${payout.id}`, {
-                                                    action: 'pay',
-                                                    reference: references[payout.id] ?? '',
-                                                })
-                                            }
-                                        >
-                                            Mark paid
-                                        </button>
-                                        <button
-                                            className={secondaryButtonClass}
-                                            onClick={() =>
-                                                router.post(`/admin/extensions/marketplace/payouts/${payout.id}`, {
-                                                    action: 'reject',
-                                                })
-                                            }
-                                        >
-                                            Reject
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        ))}
-                        {payouts.length === 0 && <p className="text-[var(--color-muted)]">No payouts yet.</p>}
-                    </div>
+                                        </span>
+                                    ) : null,
+                            },
+                        ]}
+                    />
                 </div>
-            </div>
-
-            <div className={`${card} mt-6`}>
-                <h2 className="font-serif text-2xl tracking-tight">Commission ledger</h2>
-                <ul className="mt-3 grid gap-2 text-sm">
-                    {ledger.map((row) => (
-                        <li key={row.id} className="flex flex-wrap justify-between gap-2">
-                            <span>
-                                <span className="font-medium capitalize">{row.kind}</span>{' '}
+<div className="mt-6 rounded-[2px] border border-[var(--color-line)] bg-surface">
+                <div className="border-b border-[var(--color-line)] px-6 py-5">
+                    <h2 className="font-serif text-2xl tracking-tight">Commission ledger</h2>
+                </div>
+                <DataGrid
+                    id="admin-extensions-marketplace-ledger"
+                    rows={ledger}
+                    rowId={(row) => row.id}
+                    pageSize={15}
+                    searchText={(row) => `${row.kind} ${row.seller_id} ${row.order_id ?? ''} ${row.note ?? ''}`}
+                    searchPlaceholder="Search ledger..."
+                    emptyTitle="No commission rows yet"
+                    massActions={[
+                        {
+                            value: 'export',
+                            label: 'Export selected CSV',
+                            run: (ids) =>
+                                exportSelectionCsv('commission-ledger.csv', ledger.filter((row) => ids.includes(row.id)), [
+                                    { label: 'Kind', value: (row) => row.kind },
+                                    { label: 'Seller', value: (row) => row.seller_id },
+                                    { label: 'Order', value: (row) => row.order_id ?? '' },
+                                    { label: 'Gross', value: (row) => (row.gross_cents / 100).toFixed(2) },
+                                    { label: 'Commission', value: (row) => (row.commission_cents / 100).toFixed(2) },
+                                    { label: 'Amount', value: (row) => (row.amount_cents / 100).toFixed(2) },
+                                    { label: 'Balance after', value: (row) => (row.balance_after / 100).toFixed(2) },
+                                    { label: 'Note', value: (row) => row.note ?? '' },
+                                ]),
+                        },
+                    ]}
+                    columns={[
+                        {
+                            key: 'kind',
+                            label: 'Kind',
+                            sortValue: (row) => row.kind,
+                            render: (row) => <span className="font-medium capitalize">{row.kind}</span>,
+                        },
+                        {
+                            key: 'seller',
+                            label: 'Seller',
+                            hideOnMobile: true,
+                            sortValue: (row) => row.seller_id,
+                            render: (row) => (
                                 <span className="text-[var(--color-muted)]">
                                     seller #{row.seller_id}
-                                    {row.order_id ? ` · order #${row.order_id}` : ''} · gross{' '}
-                                    {formatMoney(row.gross_cents)} · commission {formatMoney(row.commission_cents)}
+                                    {row.order_id ? ` · order #${row.order_id}` : ''}
+                                </span>
+                            ),
+                        },
+                        {
+                            key: 'gross',
+                            label: 'Gross / commission',
+                            hideOnMobile: true,
+                            sortValue: (row) => row.gross_cents,
+                            render: (row) => (
+                                <span className="text-[var(--color-muted)]">
+                                    gross {formatMoney(row.gross_cents)} · commission {formatMoney(row.commission_cents)}
                                     {row.note ? ` · ${row.note}` : ''}
                                 </span>
-                            </span>
-                            <span className={row.amount_cents >= 0 ? 'text-[var(--color-moss)]' : 'text-[#b45443]'}>
-                                {row.amount_cents >= 0 ? '+' : ''}
-                                {formatMoney(row.amount_cents)}
-                            </span>
-                        </li>
-                    ))}
-                    {ledger.length === 0 && <li className="text-[var(--color-muted)]">No commission rows yet.</li>}
-                </ul>
+                            ),
+                        },
+                        {
+                            key: 'amount',
+                            label: 'Amount',
+                            align: 'right',
+                            sortValue: (row) => row.amount_cents,
+                            render: (row) => (
+                                <span className={row.amount_cents >= 0 ? 'text-[var(--color-moss)]' : 'text-danger'}>
+                                    {row.amount_cents >= 0 ? '+' : ''}
+                                    {formatMoney(row.amount_cents)}
+                                </span>
+                            ),
+                        },
+                    ]}
+                />
             </div>
+        </>)}
         </AdminLayout>
     );
 }

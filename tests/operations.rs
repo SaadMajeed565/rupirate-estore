@@ -423,7 +423,10 @@ async fn roles_grant_staff_sections_and_nothing_more(app: Application) {
     app.get("/admin").acting_as(&staff).await.assert_ok();
     app.get("/admin/reports").acting_as(&staff).await.assert_ok();
     app.get("/admin/orders").acting_as(&staff).await.assert_ok();
-    app.get("/admin/notifications").acting_as(&staff).await.assert_ok();
+    app.get("/admin/notifications")
+        .acting_as(&staff)
+        .await
+        .assert_redirect_to("/admin");
     app.get("/admin/products").acting_as(&staff).await.assert_forbidden();
     app.get("/admin/roles").acting_as(&staff).await.assert_forbidden();
     app.get("/admin/ops").acting_as(&staff).await.assert_forbidden();
@@ -489,11 +492,16 @@ async fn admin_notifications_center_read_state_is_personal(app: Application) {
     assert_eq!(operations::unread_notification_count(other.id).await, 1);
     assert_eq!(operations::unread_notification_count(customer.id).await, 0);
 
+    // The notifications page is gone; the dashboard queue covers it.
     app.get("/admin/notifications")
         .acting_as(&admin)
         .await
+        .assert_redirect_to("/admin");
+    app.get("/admin")
+        .acting_as(&admin)
+        .await
         .assert_ok()
-        .assert_see("New order ORD-1");
+        .assert_see("unreadNotifications");
     app.get("/admin/notifications")
         .acting_as(&customer)
         .await
@@ -509,20 +517,20 @@ async fn admin_notifications_center_read_state_is_personal(app: Application) {
     app.post(format!("/admin/notifications/{}/read", mine.id))
         .acting_as(&other)
         .await
-        .assert_redirect_to("/admin/notifications");
+        .assert_redirect_to("/admin");
     assert_eq!(operations::unread_notification_count(admin.id).await, 1);
 
     app.post(format!("/admin/notifications/{}/read", mine.id))
         .acting_as(&admin)
         .await
-        .assert_redirect_to("/admin/notifications");
+        .assert_redirect_to("/admin");
     assert_eq!(operations::unread_notification_count(admin.id).await, 0);
     assert_eq!(operations::unread_notification_count(other.id).await, 1);
 
     app.post("/admin/notifications/read-all")
         .acting_as(&other)
         .await
-        .assert_redirect_to("/admin/notifications");
+        .assert_redirect_to("/admin");
     assert_eq!(operations::unread_notification_count(other.id).await, 0);
 }
 
@@ -579,7 +587,7 @@ async fn ops_backup_health_and_pulse_surfaces(app: Application) {
         .acting_as(&admin)
         .json(json!({ "schedule": "weekly" }))
         .await
-        .assert_redirect_to("/admin/ops");
+        .assert_redirect_to("/admin/ops?tab=backups");
     assert_eq!(
         app::models::StoreSetting::get_or("backup_schedule", "daily").await,
         "weekly"
@@ -588,7 +596,7 @@ async fn ops_backup_health_and_pulse_surfaces(app: Application) {
         .acting_as(&admin)
         .json(json!({ "schedule": "daily" }))
         .await
-        .assert_redirect_to("/admin/ops");
+        .assert_redirect_to("/admin/ops?tab=backups");
 
     // Run a database-only backup, download it, delete it. The test
     // database lives in per-worker files; the backup service copies
@@ -602,7 +610,7 @@ async fn ops_backup_health_and_pulse_surfaces(app: Application) {
         .acting_as(&admin)
         .json(json!({ "only_db": true }))
         .await;
-    run_response.assert_redirect_to("/admin/ops");
+    run_response.assert_redirect_to("/admin/ops?tab=backups");
     app.get("/admin/ops")
         .acting_as(&admin)
         .with_cookies_from(&run_response)
@@ -639,7 +647,7 @@ async fn ops_backup_health_and_pulse_surfaces(app: Application) {
     app.delete(format!("/admin/ops/backups/{name}"))
         .acting_as(&admin)
         .await
-        .assert_redirect_to("/admin/ops");
+        .assert_redirect_to("/admin/ops?tab=backups");
     assert!(backup.list().iter().all(|file| {
         file.path
             .file_name()

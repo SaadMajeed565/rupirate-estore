@@ -20,14 +20,14 @@ export default function AccountOrders({
     return (
         <AccountLayout title="My orders" active="orders">
             <Head title="My orders" />
-            <div className="rounded-[2px] border border-[var(--color-line)] bg-white">
+            <div className="rounded-[2px] border border-[var(--color-line)] bg-surface">
                 <div className="border-b border-[var(--color-line)] px-6 py-5">
                     <h2 className="font-serif text-2xl tracking-tight">Order history</h2>
                     <p className="mt-1 text-sm text-[var(--color-muted)]">All orders placed with {account.email}.</p>
                 </div>
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
-                        <thead className="bg-[#faf8f4] text-[var(--color-muted)]">
+                        <thead className="bg-paper text-[var(--color-muted)]">
                             <tr>
                                 <th className="px-6 py-3 font-medium">Order</th>
                                 <th className="px-6 py-3 font-medium">Total</th>
@@ -60,7 +60,7 @@ export default function AccountOrders({
                                             {o.payment_status}
                                         </td>
                                         <td className="px-6 py-4">
-                                            <span className="rounded-full bg-[#f3efe8] px-2.5 py-1 text-xs capitalize text-[var(--color-muted)]">
+                                            <span className="rounded-full bg-sand px-2.5 py-1 text-xs capitalize text-[var(--color-muted)]">
                                                 {o.status}
                                             </span>
                                         </td>

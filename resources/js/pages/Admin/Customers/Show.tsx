@@ -43,7 +43,7 @@ export default function AdminCustomerShow({ customer, groups = [], orders, stats
             actions={
                 <Link
                     href="/admin/customers"
-                    className="inline-flex items-center rounded-full border border-[var(--color-line)] bg-white px-4 py-2.5 text-sm text-[var(--color-ink)] transition hover:bg-[#faf8f4]"
+                    className="inline-flex items-center rounded-full border border-[var(--color-line)] bg-surface px-4 py-2.5 text-sm text-[var(--color-ink)] transition hover:bg-paper"
                 >
                     <span className="inline-flex items-center gap-1.5">
                         <ArrowLeft size={15} strokeWidth={1.8} />
@@ -155,7 +155,7 @@ export default function AdminCustomerShow({ customer, groups = [], orders, stats
                         </div>
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-sm">
-                                <thead className="bg-[#faf8f4] text-[var(--color-muted)]">
+                                <thead className="bg-paper text-[var(--color-muted)]">
                                     <tr>
                                         <th className="px-6 py-3 font-medium">Order</th>
                                         <th className="px-4 py-3 font-medium">Total</th>

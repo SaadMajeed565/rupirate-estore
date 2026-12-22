@@ -69,7 +69,7 @@ export default function CategoryForm({ category, categories = [], productCount, 
                     </div>
                     <div className="grid gap-5 sm:grid-cols-2">
                         <FormField label="Parent category" error={form.errors.parent_id} hint="Optional. Use for nested categories.">
-                            <select value={form.data.parent_id} onChange={(e) => form.setData('parent_id', e.target.value ? Number(e.target.value) : '')} className={`${inputClass} bg-white`}>
+                            <select value={form.data.parent_id} onChange={(e) => form.setData('parent_id', e.target.value ? Number(e.target.value) : '')} className={`${inputClass} bg-surface`}>
                                 <option value="">No parent (top level)</option>
                                 {categories.filter((c) => c.id !== category?.id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                             </select>
@@ -113,7 +113,7 @@ export default function CategoryForm({ category, categories = [], productCount, 
                         </span>
                     </label>
                     {isEdit && productCount != null && (
-                        <p className="rounded-[2px] bg-[#faf8f4] px-4 py-3 text-xs leading-5 text-[var(--color-muted)]">
+                        <p className="rounded-[2px] bg-paper px-4 py-3 text-xs leading-5 text-[var(--color-muted)]">
                             This category contains{' '}
                             <span className="font-medium text-[var(--color-ink)]">{productCount}</span>{' '}
                             {productCount === 1 ? 'product' : 'products'}. Move or delete them before removing the

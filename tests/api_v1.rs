@@ -503,13 +503,16 @@ async fn admin_token_ui_issue_and_revoke(app: Application) {
         .await
         .assert_forbidden();
     app.get("/admin/webhooks").acting_as(&customer).await.assert_forbidden();
-    app.get("/admin/api-docs").acting_as(&admin).await.assert_ok();
+    app.get("/admin/developers?tab=docs")
+        .acting_as(&admin)
+        .await
+        .assert_ok();
 
     app.post("/admin/api-tokens")
         .acting_as(&admin)
         .json(json!({ "name": "UI token", "abilities": ["products:read"] }))
         .await
-        .assert_redirect_to("/admin/api-tokens");
+        .assert_redirect_to("/admin/developers?tab=tokens");
     let sanctum = laravel::resolve::<Sanctum>().await.unwrap();
     let tokens = sanctum.list_tokens_for(&admin).await.unwrap();
     assert_eq!(tokens.len(), 1);
@@ -527,7 +530,7 @@ async fn admin_token_ui_issue_and_revoke(app: Application) {
     app.delete(format!("/admin/api-tokens/{second}"))
         .acting_as(&admin)
         .await
-        .assert_redirect_to("/admin/api-tokens");
+        .assert_redirect_to("/admin/developers?tab=tokens");
     app.get("/api/v1/admin/products")
         .header("Authorization", bearer(&plain))
         .await
@@ -549,7 +552,7 @@ async fn webhook_admin_crud_and_test_ping(app: Application) {
             "is_active": true
         }))
         .await
-        .assert_redirect_to("/admin/webhooks");
+        .assert_redirect_to("/admin/developers?tab=webhooks");
     let endpoint = WebhookEndpoint::query().first().await.unwrap().unwrap();
     assert_eq!(endpoint.events_list(), vec!["order.paid".to_string()]);
     assert!(endpoint.secret.len() >= 16);
@@ -569,7 +572,7 @@ async fn webhook_admin_crud_and_test_ping(app: Application) {
     app.post(format!("/admin/webhooks/{}/test", endpoint.id))
         .acting_as(&admin)
         .await
-        .assert_redirect_to("/admin/webhooks");
+        .assert_redirect_to("/admin/developers?tab=webhooks");
     let delivery = WebhookDelivery::query().first().await.unwrap().unwrap();
     assert_eq!(delivery.event, "webhook.test");
     assert_eq!(delivery.status, "queued");
@@ -586,16 +589,19 @@ async fn webhook_admin_crud_and_test_ping(app: Application) {
             "is_active": false
         }))
         .await
-        .assert_redirect_to("/admin/webhooks");
+        .assert_redirect_to("/admin/developers?tab=webhooks");
     let endpoint = WebhookEndpoint::find(endpoint.id).await.unwrap().unwrap();
     assert_eq!(endpoint.secret, generated_secret);
     assert!(!endpoint.is_active);
 
-    app.get("/admin/webhooks").acting_as(&admin).await.assert_ok();
+    app.get("/admin/developers?tab=webhooks")
+        .acting_as(&admin)
+        .await
+        .assert_ok();
     app.delete(format!("/admin/webhooks/{}", endpoint.id))
         .acting_as(&admin)
         .await
-        .assert_redirect_to("/admin/webhooks");
+        .assert_redirect_to("/admin/developers?tab=webhooks");
     assert_eq!(WebhookEndpoint::query().count().await.unwrap(), 0);
     assert_eq!(WebhookDelivery::query().count().await.unwrap(), 0);
 }

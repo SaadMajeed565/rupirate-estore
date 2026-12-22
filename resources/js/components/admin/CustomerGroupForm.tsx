@@ -6,9 +6,10 @@ type Props = {
     group?: CustomerGroup;
     prices?: GroupPriceRule[];
     products: Pick<Product, 'id' | 'name' | 'slug' | 'price_cents'>[];
+    onCancel?: () => void;
 };
 
-export default function CustomerGroupForm({ group, prices = [], products }: Props) {
+export default function CustomerGroupForm({ group, prices = [], products, onCancel}: Props) {
     const isEdit = Boolean(group);
     const form = useForm({
         name: group?.name ?? '',
@@ -34,9 +35,9 @@ export default function CustomerGroupForm({ group, prices = [], products }: Prop
     function submit(e: React.FormEvent) {
         e.preventDefault();
         if (isEdit && group) {
-            form.post(`/admin/customer-groups/${group.id}`);
+            form.post(`/admin/customer-groups/${group.id}`, { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
         } else {
-            form.post('/admin/customer-groups');
+            form.post('/admin/customer-groups', { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
         }
     }
 
@@ -73,7 +74,7 @@ export default function CustomerGroupForm({ group, prices = [], products }: Prop
                             <select
                                 value={rule.product_id}
                                 onChange={(e) => setPrice(index, { product_id: Number(e.target.value) })}
-                                className={`${inputClass} bg-white`}
+                                className={`${inputClass} bg-surface`}
                             >
                                 <option value={0}>Choose product…</option>
                                 {products.map((product) => (
@@ -85,7 +86,7 @@ export default function CustomerGroupForm({ group, prices = [], products }: Prop
                             <select
                                 value={rule.kind}
                                 onChange={(e) => setPrice(index, { kind: e.target.value as GroupPriceRule['kind'] })}
-                                className={`${inputClass} bg-white`}
+                                className={`${inputClass} bg-surface`}
                             >
                                 <option value="percent">Percent off</option>
                                 <option value="fixed">Fixed price</option>
@@ -138,9 +139,15 @@ export default function CustomerGroupForm({ group, prices = [], products }: Prop
                 <button type="submit" disabled={form.processing} className={primaryButtonClass}>
                     {isEdit ? 'Save group' : 'Create group'}
                 </button>
-                <Link href="/admin/customer-groups" className={secondaryButtonClass}>
-                    Cancel
-                </Link>
+                {onCancel ? (
+                    <button type="button" onClick={onCancel} className={secondaryButtonClass}>
+                        Cancel
+                    </button>
+                ) : (
+                    <Link href="/admin/customer-groups" className={secondaryButtonClass}>
+                        Cancel
+                    </Link>
+                )}
             </div>
         </form>
     );

@@ -1,5 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import AccountLayout from '../../layouts/AccountLayout';
+import { Link, router, usePage } from '@inertiajs/react';
 import { formatMoney } from '../../lib/money';
 import type { SharedProps, WishlistEntry } from '../../types';
 
@@ -8,13 +7,12 @@ type Props = {
     items: WishlistEntry[];
 };
 
-export default function Wishlist({ items }: Props) {
+export function WishlistSection({ items }: Props) {
     const { currency, exchangeRate } = usePage<SharedProps>().props;
     return (
-        <AccountLayout title="Wishlist" active="wishlist">
-            <Head title="Wishlist" />
+        <>
             {items.length === 0 ? (
-                <div className="rounded-[2px] border border-dashed border-[var(--color-line)] bg-white px-8 py-16 text-center">
+                <div className="rounded-[2px] border border-dashed border-[var(--color-line)] bg-surface px-8 py-16 text-center">
                     <p className="font-serif text-3xl tracking-tight">Nothing saved yet.</p>
                     <p className="mt-3 text-sm text-[var(--color-muted)]">
                         Tap “Save to wishlist” on any product to keep it here.
@@ -24,7 +22,7 @@ export default function Wishlist({ items }: Props) {
                     </Link>
                 </div>
             ) : (
-                <div className="rounded-[2px] border border-[var(--color-line)] bg-white">
+                <div className="rounded-[2px] border border-[var(--color-line)] bg-surface">
                     <ul>
                         {items.map((item) => {
                             const price = item.variant?.price_cents ?? item.product.price_cents;
@@ -62,6 +60,6 @@ export default function Wishlist({ items }: Props) {
                     </ul>
                 </div>
             )}
-        </AccountLayout>
+        </>
     );
 }

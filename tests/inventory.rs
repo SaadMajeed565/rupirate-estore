@@ -141,7 +141,7 @@ async fn admin_manages_sources_adjustments_and_transfers(app: Application) {
             ("channel_ids[0]", &channel.id.to_string()),
         ])
         .await
-        .assert_redirect_to("/admin/inventory");
+        .assert_redirect_to("/admin/inventory?tab=sources");
     let khi = InventorySource::query()
         .filter(InventorySource::code.eq("khi".to_string()))
         .first()
@@ -173,7 +173,7 @@ async fn admin_manages_sources_adjustments_and_transfers(app: Application) {
             ("reason", "opening count".to_string()),
         ])
         .await
-        .assert_redirect_to("/admin/inventory");
+        .assert_redirect_to("/admin/inventory?tab=stock");
     assert_eq!(Product::find(product.id).await.unwrap().unwrap().stock, 14);
 
     app.post("/admin/inventory/transfer")
@@ -185,7 +185,7 @@ async fn admin_manages_sources_adjustments_and_transfers(app: Application) {
             ("quantity", "3".to_string()),
         ])
         .await
-        .assert_redirect_to("/admin/inventory");
+        .assert_redirect_to("/admin/inventory?tab=stock");
     let khi_item = inventory::item_for(khi.id, Pool::product(product.id)).await.unwrap();
     assert_eq!(khi_item.quantity, 1);
     assert_eq!(Product::find(product.id).await.unwrap().unwrap().stock, 14);

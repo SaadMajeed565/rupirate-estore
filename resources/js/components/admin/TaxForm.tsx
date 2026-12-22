@@ -5,7 +5,7 @@ import FormSection, { FormField, inputClass, primaryButtonClass, secondaryButton
 type RateRow = { name: string; percent: string; country: string; state: string; postcode: string; is_active: boolean };
 const emptyRate: RateRow = { name: '', percent: '', country: '', state: '', postcode: '', is_active: true };
 
-export default function TaxForm({ taxCategory, rates = [] }: { taxCategory?: TaxCategory; rates?: TaxRate[] }) {
+export default function TaxForm({ taxCategory, rates = [], onCancel}: { taxCategory?: TaxCategory; rates?: TaxRate[] ; onCancel?: () => void }) {
     const isEdit = Boolean(taxCategory);
     const form = useForm({
         name: taxCategory?.name ?? '',
@@ -27,8 +27,8 @@ export default function TaxForm({ taxCategory, rates = [] }: { taxCategory?: Tax
     }
     function submit(e: React.FormEvent) {
         e.preventDefault();
-        if (isEdit && taxCategory) form.post(`/admin/tax/${taxCategory.id}`);
-        else form.post('/admin/tax');
+        if (isEdit && taxCategory) form.post(`/admin/tax/${taxCategory.id}`, { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
+        else form.post('/admin/tax', { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
     }
     return (
         <form onSubmit={submit} className="max-w-4xl space-y-6">
@@ -58,12 +58,16 @@ export default function TaxForm({ taxCategory, rates = [] }: { taxCategory?: Tax
                         </div>
                     ))}
                     <button type="button" className={secondaryButtonClass} onClick={() => form.setData('rates', [...form.data.rates, emptyRate])}>Add rate</button>
-                    {form.errors.rates && <p className="text-sm text-[#b45443]">{form.errors.rates}</p>}
+                    {form.errors.rates && <p className="text-sm text-danger">{form.errors.rates}</p>}
                 </div>
             </FormSection>
             <div className="flex gap-3">
                 <button type="submit" disabled={form.processing} className={primaryButtonClass}>{isEdit ? 'Save tax category' : 'Create tax category'}</button>
-                <Link href="/admin/tax" className={secondaryButtonClass}>Cancel</Link>
+                {onCancel ? (
+                    <button type="button" onClick={onCancel} className={secondaryButtonClass}>Cancel</button>
+                ) : (
+                    <Link href="/admin/tax" className={secondaryButtonClass}>Cancel</Link>
+                )}
             </div>
         </form>
     );

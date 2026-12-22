@@ -1,7 +1,7 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import StatusBadge from '../../../components/admin/StatusBadge';
-import { FormField, cardClass, inputClass, primaryButtonClass, selectClass } from '../../../components/admin/FormField';
+import { FormField, cardClass, inputClass, primaryButtonClass, secondaryButtonClass, selectClass } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
 import { formatDate } from '../../../lib/date';
 import { formatMoney } from '../../../lib/money';
@@ -35,6 +35,28 @@ export default function AdminOrderShow({ order, items, customer, orderStatuses, 
     }
 
     const currency = order.currency ?? 'USD';
+    const shippedQty = workspace.shipmentItems.reduce((sum, line) => sum + line.quantity, 0);
+    const orderedQty = items.reduce((sum, item) => sum + item.quantity, 0);
+    const shipIsPrimary =
+        order.payment_status === 'paid' && order.status !== 'cancelled' && shippedQty < orderedQty;
+    const nextStep =
+        order.status === 'cancelled'
+            ? 'None — cancelled'
+            : order.payment_status !== 'paid'
+              ? 'Collect payment'
+              : shippedQty < orderedQty
+                ? 'Ship remaining items'
+                : order.status === 'completed' || order.status === 'delivered'
+                  ? 'None — complete'
+                  : 'Confirm delivery';
+
+    function markPaid() {
+        router.post(
+            `/admin/orders/${order.id}`,
+            { status: form.data.status, payment_status: 'paid', notes: form.data.notes },
+            { preserveScroll: true },
+        );
+    }
 
     return (
         <AdminLayout
@@ -43,7 +65,7 @@ export default function AdminOrderShow({ order, items, customer, orderStatuses, 
             actions={
                 <Link
                     href="/admin/orders"
-                    className="inline-flex items-center rounded-full border border-[var(--color-line)] bg-white px-4 py-2.5 text-sm text-[var(--color-ink)] transition hover:bg-[#faf8f4]"
+                    className="inline-flex items-center rounded-full border border-[var(--color-line)] bg-surface px-4 py-2.5 text-sm text-[var(--color-ink)] transition hover:bg-paper"
                 >
                     <span className="inline-flex items-center gap-1.5">
                         <ArrowLeft size={15} strokeWidth={1.8} />
@@ -54,15 +76,90 @@ export default function AdminOrderShow({ order, items, customer, orderStatuses, 
         >
             <Head title={`Order ${order.number}`} />
 
-            <div className="mb-6 flex flex-wrap items-center gap-3">
-                <StatusBadge tone={orderStatusTone(order.status)}>{capitalize(order.status.replace(/_/g, ' '))}</StatusBadge>
-                <StatusBadge tone={paymentStatusTone(order.payment_status)}>Payment {order.payment_status.replace(/_/g, ' ')}</StatusBadge>
-                <span className="text-sm text-[var(--color-muted)]">Placed {formatDate(order.created_at)}</span>
+            <section className={`${cardClass} mb-4 p-5 sm:p-6`} aria-label="Order summary">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                    <div>
+                        <p className="text-xs tracking-[0.12em] text-[var(--color-muted)] uppercase">Total</p>
+                        <p className="mt-0.5 font-serif text-3xl tracking-tight">{formatMoney(order.total_cents, currency)}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <StatusBadge tone={orderStatusTone(order.status)}>{capitalize(order.status.replace(/_/g, ' '))}</StatusBadge>
+                        <StatusBadge tone={paymentStatusTone(order.payment_status)}>Payment {order.payment_status.replace(/_/g, ' ')}</StatusBadge>
+                    </div>
+                    <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                        <div>
+                            <dt className="text-xs text-[var(--color-muted)]">Customer</dt>
+                            <dd className="font-medium">{order.customer_name}</dd>
+                        </div>
+                        <div>
+                            <dt className="text-xs text-[var(--color-muted)]">Placed</dt>
+                            <dd>{formatDate(order.created_at)}</dd>
+                        </div>
+                        {order.payment_method_title && (
+                            <div>
+                                <dt className="text-xs text-[var(--color-muted)]">Payment method</dt>
+                                <dd>{order.payment_method_title}</dd>
+                            </div>
+                        )}
+                        <div>
+                            <dt className="text-xs text-[var(--color-muted)]">Next step</dt>
+                            <dd className="font-medium">{nextStep}</dd>
+                        </div>
+                    </dl>
+                </div>
+            </section>
+
+            <div className="sticky top-0 z-20 mb-6 space-y-2 bg-[var(--color-paper)]/95 py-2 backdrop-blur">
+                <div className="flex flex-wrap items-center gap-2" aria-label="Order actions">
+                    {order.payment_status !== 'paid' && order.status !== 'cancelled' && (
+                        <button type="button" onClick={markPaid} disabled={form.processing} className={primaryButtonClass}>
+                            Mark paid
+                        </button>
+                    )}
+                    <a href="#shipments" className={shipIsPrimary ? primaryButtonClass : secondaryButtonClass}>
+                        Ship items
+                    </a>
+                    <a href="#refunds" className={secondaryButtonClass}>
+                        Refund
+                    </a>
+                    {workspace.invoices[0] ? (
+                        <a
+                            href={`/admin/orders/${order.id}/invoices/${workspace.invoices[0].id}/pdf`}
+                            className={secondaryButtonClass}
+                        >
+                            Invoice PDF
+                        </a>
+                    ) : (
+                        <a href="#invoices" className={secondaryButtonClass}>
+                            Create invoice
+                        </a>
+                    )}
+                    <a href="#history" className={secondaryButtonClass}>
+                        Add comment
+                    </a>
+                </div>
+                <nav aria-label="Order sections" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                    {[
+                        ['items', 'Items'],
+                        ['customer', 'Customer'],
+                        ['invoices', 'Invoices'],
+                        ['shipments', 'Shipments'],
+                        ['refunds', 'Refunds'],
+                        ['returns', 'Returns'],
+                        ['transactions', 'Transactions'],
+                        ['history', 'History'],
+                        ['update', 'Update order'],
+                    ].map(([id, labelText]) => (
+                        <a key={id} href={`#${id}`} className="text-[var(--color-moss)] underline-offset-4 hover:underline">
+                            {labelText}
+                        </a>
+                    ))}
+                </nav>
             </div>
 
             <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
                 <div className="space-y-6">
-                    <section className={cardClass}>
+                    <section id="items" className={`${cardClass} scroll-mt-36`}>
                         <div className="flex items-center justify-between border-b border-[var(--color-line)] px-6 py-5">
                             <div>
                                 <h2 className="font-serif text-2xl tracking-tight">Items</h2>
@@ -148,7 +245,7 @@ export default function AdminOrderShow({ order, items, customer, orderStatuses, 
                     </section>
 
                     <div className="grid gap-6 md:grid-cols-2">
-                        <section className={`${cardClass} p-6`}>
+                        <section id="customer" className={`${cardClass} scroll-mt-36 p-6`}>
                             <h2 className="font-serif text-2xl tracking-tight">Customer</h2>
                             <dl className="mt-4 space-y-3 text-sm">
                                 <div>
@@ -235,7 +332,7 @@ export default function AdminOrderShow({ order, items, customer, orderStatuses, 
                 </div>
 
                 <div className="space-y-6">
-                    <form onSubmit={submit} className={`${cardClass} p-6`}>
+                    <form id="update" onSubmit={submit} className={`${cardClass} scroll-mt-36 p-6`}>
                         <h2 className="font-serif text-2xl tracking-tight">Update order</h2>
                         <p className="mt-1 text-sm text-[var(--color-muted)]">
                             Changes are recorded in the activity log.

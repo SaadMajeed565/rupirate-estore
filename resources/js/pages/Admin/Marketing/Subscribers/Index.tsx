@@ -5,6 +5,8 @@ import DataGrid from '../../../../components/admin/DataGrid';
 import StatusBadge from '../../../../components/admin/StatusBadge';
 import { cardClass, primaryButtonClass } from '../../../../components/admin/FormField';
 import AdminLayout from '../../../../layouts/AdminLayout';
+import AdminTabs from '../../../../components/admin/AdminTabs';
+import { emailTabs } from '../../../../components/admin/hubs';
 import { formatDateShort } from '../../../../lib/date';
 import type { NewsletterSubscriber, Paginator } from '../../../../types';
 
@@ -13,8 +15,8 @@ const tone = (status: string) => (status === 'subscribed' ? 'moss' : status === 
 export default function Index({ subscribers }: { subscribers: Paginator<NewsletterSubscriber> }) {
     return (
         <AdminLayout
-            title="Subscribers"
-            active="marketing-subscribers"
+            title="Email"
+            active="email"
             actions={
                 <Link href="/admin/marketing/subscribers/create" className={primaryButtonClass}>
                     <span className="inline-flex items-center gap-1.5">
@@ -24,6 +26,7 @@ export default function Index({ subscribers }: { subscribers: Paginator<Newslett
                 </Link>
             }
         >
+            <AdminTabs tabs={emailTabs} active="audience" label="Email" />
             <div className="mb-6">
                 <h2 className="font-serif text-2xl">Newsletter subscribers</h2>
                 <p className="mt-1 text-sm text-[var(--color-muted)]">
@@ -84,7 +87,7 @@ export default function Index({ subscribers }: { subscribers: Paginator<Newslett
                                             confirm(`Delete subscriber ${s.email}?`) &&
                                             router.delete(`/admin/marketing/subscribers/${s.id}`, { preserveScroll: true })
                                         }
-                                        className="text-[#b45443] hover:underline"
+                                        className="text-danger hover:underline"
                                     >
                                         Delete
                                     </button>

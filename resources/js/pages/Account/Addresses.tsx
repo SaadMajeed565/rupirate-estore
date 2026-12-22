@@ -9,7 +9,7 @@ type Props = {
 };
 
 const inputClass =
-    'w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-3 py-2.5 text-sm outline-none focus:border-[var(--color-moss)]';
+    'w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-3 py-2.5 text-sm focus:border-[var(--color-moss)]';
 
 export default function Addresses({ addresses }: Props) {
     const [editing, setEditing] = useState<Address | null>(null);
@@ -71,20 +71,20 @@ export default function Addresses({ addresses }: Props) {
             <div className="grid gap-6 lg:grid-cols-2">
                 <div className="space-y-4">
                     {addresses.length === 0 && (
-                        <p className="rounded-[2px] border border-dashed border-[var(--color-line)] bg-white px-6 py-10 text-center text-sm text-[var(--color-muted)]">
+                        <p className="rounded-[2px] border border-dashed border-[var(--color-line)] bg-surface px-6 py-10 text-center text-sm text-[var(--color-muted)]">
                             No saved addresses yet. Add one to check out faster.
                         </p>
                     )}
                     {addresses.map((address) => (
-                        <div key={address.id} className="rounded-[2px] border border-[var(--color-line)] bg-white p-5">
+                        <div key={address.id} className="rounded-[2px] border border-[var(--color-line)] bg-surface p-5">
                             <div className="flex items-start justify-between gap-3">
                                 <p className="font-medium">
                                     {address.label || address.name}
                                     {address.is_default_shipping && (
-                                        <span className="ml-2 rounded-full bg-[#eef7f4] px-2 py-0.5 text-[10px] font-medium tracking-wide text-[#1f5f4f] uppercase">Default shipping</span>
+                                        <span className="ml-2 rounded-full bg-success-soft px-2 py-0.5 text-[10px] font-medium tracking-wide text-success uppercase">Default shipping</span>
                                     )}
                                     {address.is_default_billing && (
-                                        <span className="ml-2 rounded-full bg-[#f3efe7] px-2 py-0.5 text-[10px] font-medium tracking-wide text-[var(--color-muted)] uppercase">Default billing</span>
+                                        <span className="ml-2 rounded-full bg-sand px-2 py-0.5 text-[10px] font-medium tracking-wide text-[var(--color-muted)] uppercase">Default billing</span>
                                     )}
                                 </p>
                             </div>
@@ -115,7 +115,7 @@ export default function Addresses({ addresses }: Props) {
                                 <button
                                     type="button"
                                     onClick={() => confirm('Delete this address?') && router.delete(`/account/addresses/${address.id}`, { preserveScroll: true })}
-                                    className="rounded-[2px] border border-[#e5c9c2] px-3 py-1.5 text-[#b45443]"
+                                    className="rounded-[2px] border border-danger-line px-3 py-1.5 text-danger"
                                 >
                                     Delete
                                 </button>
@@ -124,7 +124,7 @@ export default function Addresses({ addresses }: Props) {
                     ))}
                 </div>
 
-                <form onSubmit={submit} className="h-fit rounded-[2px] border border-[var(--color-line)] bg-white p-6">
+                <form onSubmit={submit} className="h-fit rounded-[2px] border border-[var(--color-line)] bg-surface p-6">
                     <h2 className="font-serif text-2xl tracking-tight">{editing ? 'Edit address' : 'Add an address'}</h2>
                     <div className="mt-5 grid gap-4 sm:grid-cols-2">
                         {fields.map((field) => (
@@ -136,7 +136,7 @@ export default function Addresses({ addresses }: Props) {
                                     onChange={(e) => form.setData(field.key, e.target.value as never)}
                                     className={inputClass}
                                 />
-                                {form.errors[field.key] && <p className="mt-1 text-xs text-[#b45443]">{form.errors[field.key]}</p>}
+                                {form.errors[field.key] && <p className="mt-1 text-xs text-danger">{form.errors[field.key]}</p>}
                             </label>
                         ))}
                     </div>

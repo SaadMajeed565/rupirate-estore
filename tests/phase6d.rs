@@ -80,7 +80,7 @@ async fn themes_admin_save_channel_assignment_and_preview(app: Application) {
     .unwrap();
 
     app.get("/admin/themes").acting_as(&customer).await.assert_forbidden();
-    app.get("/admin/themes").acting_as(&admin).await.assert_ok();
+    app.get("/admin/content?tab=themes").acting_as(&admin).await.assert_ok();
 
     app.post("/admin/themes")
         .acting_as(&admin)
@@ -95,7 +95,7 @@ async fn themes_admin_save_channel_assignment_and_preview(app: Application) {
             "channels": [{ "channel_id": channel.id, "theme_code": "atelier" }],
         }))
         .await
-        .assert_redirect_to("/admin/themes");
+        .assert_redirect_to("/admin/content?tab=themes");
     assert_eq!(StoreSetting::get("theme_code").await.as_deref(), Some("harbor"));
     assert_eq!(StoreSetting::get("logo_text").await.as_deref(), Some("Rupirate Co"));
     assert_eq!(StoreSetting::get("theme_accent").await.as_deref(), Some("#123abc"));
@@ -130,7 +130,7 @@ async fn themes_admin_save_channel_assignment_and_preview(app: Application) {
         .acting_as(&admin)
         .json(json!({ "theme_code": "" }))
         .await
-        .assert_redirect_to("/admin/themes");
+        .assert_redirect_to("/admin/content?tab=themes");
 }
 
 #[laravel::test]

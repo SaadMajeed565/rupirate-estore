@@ -45,7 +45,7 @@ export default function InstallPrompt() {
     }
 
     return (
-        <div className="fixed right-4 bottom-4 z-40 flex max-w-xs items-center gap-3 rounded-[2px] border border-[var(--color-line)] bg-white px-4 py-3 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
+        <div className="fixed right-4 bottom-4 z-40 flex max-w-xs items-center gap-3 rounded-[2px] border border-[var(--color-line)] bg-surface px-4 py-3 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
             <img src="/icons/icon-192.png" alt="" className="h-10 w-10 shrink-0 rounded-[8px]" />
             <div className="min-w-0">
                 <p className="text-sm font-medium">Install this store</p>

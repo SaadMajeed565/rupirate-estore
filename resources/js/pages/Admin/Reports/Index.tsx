@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import BarChart from '../../../components/admin/BarChart';
+import DataGrid, { exportSelectionCsv } from '../../../components/admin/DataGrid';
 import {
     cardClass,
     inputClass,
@@ -94,7 +95,7 @@ export default function ReportsIndex({
                                 href={`/admin/reports?${query(report.key)}`}
                                 className={`rounded-full border px-3.5 py-1.5 text-sm transition ${
                                     report.key === selected
-                                        ? 'border-[var(--color-moss)] bg-[#eef7f4] font-medium text-[#1f5f4f]'
+                                        ? 'border-[var(--color-moss)] bg-success-soft font-medium text-success'
                                         : 'border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
                                 }`}
                             >
@@ -108,7 +109,7 @@ export default function ReportsIndex({
                     <section className={`${cardClass} p-6`}>
                         <h2 className="font-serif text-2xl tracking-tight">Storefront traffic</h2>
                         {traffic.error ? (
-                            <p className="mt-2 text-sm text-[#b45443]">Traffic report unavailable: {traffic.error}</p>
+                            <p className="mt-2 text-sm text-danger">Traffic report unavailable: {traffic.error}</p>
                         ) : (
                             <p className="mt-2 text-sm text-[var(--color-muted)]">
                                 {traffic.visitors?.toLocaleString()} visitors · {traffic.page_views?.toLocaleString()} page
@@ -119,7 +120,8 @@ export default function ReportsIndex({
                 )}
 
                 {table && (
-                    <section className={`${cardClass} p-6`}>
+                    <section className={cardClass}>
+                        <div className="p-6 pb-0">
                         <h2 className="font-serif text-2xl tracking-tight">{table.title}</h2>
                         <div className="mt-5">
                             <BarChart
@@ -131,36 +133,43 @@ export default function ReportsIndex({
                                 }
                             />
                         </div>
-                        <div className="mt-6 overflow-x-auto">
-                            <table className="w-full text-left text-sm">
-                                <thead>
-                                    <tr className="border-b border-[var(--color-line)] text-[var(--color-muted)]">
-                                        {table.headings.map((heading) => (
-                                            <th key={heading} className="px-3 py-2 font-medium capitalize">
-                                                {heading.replaceAll('_', ' ')}
-                                            </th>
-                                        ))}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {table.rows.map((row, index) => (
-                                        <tr key={index} className="border-b border-[#f0ebe2]">
-                                            {row.map((cell, cellIndex) => (
-                                                <td key={cellIndex} className="px-3 py-2 tabular-nums">
-                                                    {cell}
-                                                </td>
-                                            ))}
-                                        </tr>
-                                    ))}
-                                    {table.rows.length === 0 && (
-                                        <tr>
-                                            <td colSpan={table.headings.length} className="px-3 py-4 text-[var(--color-muted)]">
-                                                Nothing in this range.
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
+                        </div>
+                        <div className="mt-6">
+                            <DataGrid
+                                id={`admin-reports-${selected}`}
+                                rows={table.rows.map((cells, index) => ({ index, cells }))}
+                                rowId={(row) => row.index}
+                                pageSize={15}
+                                searchText={(row) => row.cells.join(' ')}
+                                searchPlaceholder="Search report rows..."
+                                emptyTitle="Nothing in this range"
+                                massActions={[
+                                    {
+                                        value: 'export',
+                                        label: 'Export selected CSV',
+                                        run: (ids) =>
+                                            exportSelectionCsv(
+                                                `${selected}-selected.csv`,
+                                                table.rows.filter((_, index) => ids.includes(index)),
+                                                table.headings.map((heading, cellIndex) => ({
+                                                    label: heading.replaceAll('_', ' '),
+                                                    value: (cells: string[]) => cells[cellIndex] ?? '',
+                                                })),
+                                            ),
+                                    },
+                                ]}
+                                columns={table.headings.map((heading, cellIndex) => ({
+                                    key: `${heading}-${cellIndex}`,
+                                    label: heading.replaceAll('_', ' '),
+                                    hideOnMobile: cellIndex >= 2,
+                                    sortValue: (row: { cells: string[] }) => {
+                                        const value = row.cells[cellIndex] ?? '';
+                                        const numeric = Number(value.replaceAll(',', ''));
+                                        return value.trim() !== '' && Number.isFinite(numeric) ? numeric : value;
+                                    },
+                                    render: (row: { cells: string[] }) => <span className="tabular-nums">{row.cells[cellIndex] ?? ''}</span>,
+                                }))}
+                            />
                         </div>
                     </section>
                 )}

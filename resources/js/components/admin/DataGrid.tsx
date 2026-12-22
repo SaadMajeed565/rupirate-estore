@@ -11,6 +11,8 @@ export type GridColumn<T> = {
     sortValue?: (row: T) => string | number;
     align?: 'left' | 'right';
     defaultHidden?: boolean;
+    /** Secondary column: hidden below md so priority columns fit phones. */
+    hideOnMobile?: boolean;
 };
 
 export type GridMassAction = {
@@ -19,6 +21,18 @@ export type GridMassAction = {
     confirm?: string;
     run: (ids: number[]) => void;
 };
+
+/** Download selected rows as CSV (client-side, loaded rows only). */
+export function exportSelectionCsv<T>(filename: string, rows: T[], columns: { label: string; value: (row: T) => string | number }[]) {
+    const esc = (v: string | number) => `"${String(v).replaceAll('"', '""')}"`;
+    const lines = [columns.map((c) => esc(c.label)).join(','), ...rows.map((r) => columns.map((c) => esc(c.value(r))).join(','))];
+    const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+}
 
 type Props<T> = {
     /** Stable id; column visibility persists per grid in localStorage. */
@@ -136,7 +150,7 @@ export default function DataGrid<T>({
 
     return (
         <div>
-            <div className="flex flex-col gap-3 border-b border-[var(--color-line)] px-6 py-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-3 border-b border-[var(--color-line)] px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-wrap items-center gap-2">
                     {searchText && (
                         <input
@@ -147,7 +161,7 @@ export default function DataGrid<T>({
                             }}
                             placeholder={searchPlaceholder}
                             aria-label={searchPlaceholder}
-                            className={`${inputClass} w-64 py-2.5`}
+                            className={`${inputClass} w-full py-2.5 sm:w-64`}
                         />
                     )}
                     {toolbar}
@@ -156,13 +170,13 @@ export default function DataGrid<T>({
                     <button
                         type="button"
                         onClick={() => setColumnsOpen((open) => !open)}
-                        className="rounded-full border border-[var(--color-line)] bg-white px-4 py-2 text-sm hover:border-[var(--color-ink)]"
+                        className="rounded-full border border-[var(--color-line)] bg-surface px-4 py-2 text-sm hover:border-[var(--color-ink)]"
                         aria-expanded={columnsOpen}
                     >
                         Columns
                     </button>
                     {columnsOpen && (
-                        <div className="absolute right-0 z-20 mt-2 w-52 rounded-[2px] border border-[var(--color-line)] bg-white p-3 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
+                        <div className="absolute right-0 z-20 mt-2 w-52 rounded-[2px] border border-[var(--color-line)] bg-surface p-3 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
                             {columns.map((column) => (
                                 <label key={column.key} className="flex items-center gap-2 py-1 text-sm">
                                     <input
@@ -180,7 +194,7 @@ export default function DataGrid<T>({
             </div>
 
             {massActions.length > 0 && selected.length > 0 && (
-                <div className="flex flex-col gap-3 border-b border-[var(--color-line)] bg-[#faf8f4] px-6 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 border-b border-[var(--color-line)] bg-paper px-6 py-3 sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-sm text-[var(--color-muted)]">
                         <span className="font-medium text-[var(--color-ink)]">{selected.length}</span> selected
                     </p>
@@ -208,12 +222,12 @@ export default function DataGrid<T>({
                 </div>
             )}
 
-            <div className="overflow-x-auto">
+            <div className="max-h-[72vh] overflow-auto">
                 <table className="w-full text-left text-sm">
-                    <thead className="bg-[#faf8f4] text-[var(--color-muted)]">
+                    <thead className="bg-paper text-xs uppercase tracking-wide text-[var(--color-muted)]">
                         <tr>
                             {massActions.length > 0 && (
-                                <th className="w-10 px-6 py-3">
+                                <th scope="col" className="sticky top-0 z-10 w-10 bg-paper px-3 py-2.5 sm:px-4">
                                     <input
                                         type="checkbox"
                                         aria-label="Select all rows"
@@ -224,7 +238,7 @@ export default function DataGrid<T>({
                                 </th>
                             )}
                             {visibleColumns.map((column) => (
-                                <th key={column.key} className={`px-4 py-3 font-medium ${column.align === 'right' ? 'text-right' : ''}`}>
+                                <th key={column.key} scope="col" aria-sort={sort?.key === column.key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined} className={`sticky top-0 z-10 bg-paper px-3 py-2.5 font-medium sm:px-4 ${column.align === 'right' ? 'text-right' : ''} ${column.hideOnMobile ? 'hidden md:table-cell' : ''}`}>
                                     {column.sortValue ? (
                                         <button type="button" onClick={() => toggleSort(column)} className="inline-flex items-center gap-1 hover:text-[var(--color-ink)]">
                                             {column.label}
@@ -249,9 +263,9 @@ export default function DataGrid<T>({
                             </tr>
                         ) : (
                             pageRows.map((row) => (
-                                <tr key={rowId(row)} className="border-t border-[var(--color-line)] align-middle">
+                                <tr key={rowId(row)} className="border-t border-[var(--color-line)] align-middle hover:bg-paper">
                                     {massActions.length > 0 && (
-                                        <td className="px-6 py-4">
+                                        <td className="px-3 py-2.5 sm:px-4">
                                             <input
                                                 type="checkbox"
                                                 aria-label={`Select row ${rowId(row)}`}
@@ -266,7 +280,7 @@ export default function DataGrid<T>({
                                         </td>
                                     )}
                                     {visibleColumns.map((column) => (
-                                        <td key={column.key} className={`px-4 py-4 ${column.align === 'right' ? 'text-right' : ''}`}>
+                                        <td key={column.key} className={`px-3 py-2.5 sm:px-4 ${column.align === 'right' ? 'text-right' : ''} ${column.hideOnMobile ? 'hidden md:table-cell' : ''}`}>
                                             {column.render(row)}
                                         </td>
                                     ))}
@@ -287,7 +301,7 @@ export default function DataGrid<T>({
                             type="button"
                             disabled={currentPage <= 1}
                             onClick={() => setPage(currentPage - 1)}
-                            className="rounded-full border border-[var(--color-line)] bg-white px-3.5 py-1.5 disabled:opacity-40"
+                            className="rounded-full border border-[var(--color-line)] bg-surface px-3.5 py-1.5 disabled:opacity-40"
                         >
                             Previous
                         </button>
@@ -295,7 +309,7 @@ export default function DataGrid<T>({
                             type="button"
                             disabled={currentPage >= pageCount}
                             onClick={() => setPage(currentPage + 1)}
-                            className="rounded-full border border-[var(--color-line)] bg-white px-3.5 py-1.5 disabled:opacity-40"
+                            className="rounded-full border border-[var(--color-line)] bg-surface px-3.5 py-1.5 disabled:opacity-40"
                         >
                             Next
                         </button>

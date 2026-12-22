@@ -1,5 +1,5 @@
-import { Head, Link, router } from '@inertiajs/react';
-import AccountLayout from '../../layouts/AccountLayout';
+import { Link, router } from '@inertiajs/react';
+import { formatDateShort } from '../../lib/date';
 
 type Booking = {
     id: number;
@@ -12,12 +12,11 @@ type Booking = {
     order_id?: number | null;
 };
 
-export default function AccountBookings({ bookings }: { bookings: Booking[] }) {
+export function BookingsSection({ bookings }: { bookings: Booking[] }) {
     return (
-        <AccountLayout title="My bookings" active="bookings">
-            <Head title="My bookings" />
+        <>
             {bookings.length === 0 ? (
-                <div className="rounded-[2px] border border-dashed border-[var(--color-line)] bg-white px-8 py-16 text-center">
+                <div className="rounded-[2px] border border-dashed border-[var(--color-line)] bg-surface px-8 py-16 text-center">
                     <p className="font-serif text-3xl tracking-tight">No bookings yet.</p>
                     <p className="mt-3 text-sm leading-7 text-[var(--color-muted)]">
                         Bookable products you reserve will appear here with their date and time.
@@ -27,14 +26,14 @@ export default function AccountBookings({ bookings }: { bookings: Booking[] }) {
                     </Link>
                 </div>
             ) : (
-                <div className="rounded-[2px] border border-[var(--color-line)] bg-white">
+                <div className="rounded-[2px] border border-[var(--color-line)] bg-surface">
                     <ul>
                         {bookings.map((booking) => (
                             <li key={booking.id} className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--color-line)] px-6 py-4 first:border-t-0">
                                 <div>
                                     <p className="font-medium text-[var(--color-ink)]">{booking.product_name}</p>
                                     <p className="mt-0.5 text-xs text-[var(--color-muted)]">
-                                        {booking.slot_date} · {booking.start_time}–{booking.end_time} · {booking.quantity} seat{booking.quantity === 1 ? '' : 's'} · {booking.status}
+                                        {formatDateShort(booking.slot_date)} · {booking.start_time}–{booking.end_time} · {booking.quantity} seat{booking.quantity === 1 ? '' : 's'} · {booking.status}
                                     </p>
                                 </div>
                                 {(booking.status === 'reserved' || booking.status === 'confirmed') && (
@@ -51,6 +50,6 @@ export default function AccountBookings({ bookings }: { bookings: Booking[] }) {
                     </ul>
                 </div>
             )}
-        </AccountLayout>
+        </>
     );
 }

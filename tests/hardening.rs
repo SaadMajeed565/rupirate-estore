@@ -257,7 +257,7 @@ async fn download_proxy_enforces_limit_and_signature(app: Application) {
     app.get(&path)
         .acting_as(&customer)
         .await
-        .assert_redirect_to("/account/downloads");
+        .assert_redirect_to("/account/wallet?tab=downloads");
     assert_eq!(
         DownloadEntitlement::find(entitlement.id)
             .await

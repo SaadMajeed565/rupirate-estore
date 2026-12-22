@@ -331,7 +331,7 @@ async fn admin_manages_shipping_zones_methods_and_payments(app: Application) {
             "regions": [{ "country": "PK", "state": null, "postcode_from": null, "postcode_to": null }],
         }))
         .await
-        .assert_redirect_to("/admin/shipping-zones");
+        .assert_redirect_to("/admin/shipping?tab=zones");
     let zone = ShippingZone::query()
         .filter(ShippingZone::code.eq("domestic".to_string()))
         .first()
@@ -367,7 +367,7 @@ async fn admin_manages_shipping_zones_methods_and_payments(app: Application) {
             ],
         }))
         .await
-        .assert_redirect_to("/admin/shipping");
+        .assert_redirect_to("/admin/shipping?tab=methods");
     let method = ShippingMethod::query()
         .filter(ShippingMethod::code.eq("domestic-weight".to_string()))
         .first()
@@ -403,7 +403,7 @@ async fn admin_manages_shipping_zones_methods_and_payments(app: Application) {
             "position": 2,
         }))
         .await
-        .assert_redirect_contains(&format!("/admin/payments/{}/edit", cod.id));
+        .assert_redirect_to("/admin/payments");
     let cod = PaymentMethod::find(cod.id).await.unwrap().unwrap();
     assert!(!cod.is_enabled);
     assert_eq!(cod.instructions.as_deref(), Some("Pay the rider."));

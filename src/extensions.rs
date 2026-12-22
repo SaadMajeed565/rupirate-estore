@@ -289,7 +289,7 @@ pub async fn send_booking_reminders() -> laravel::Result<usize> {
                 booking.quantity,
                 if booking.quantity == 1 { "" } else { "s" }
             ),
-            "/account/bookings",
+            "/account/wallet?tab=bookings",
         )
         .await;
         if result.is_ok() {
@@ -594,7 +594,7 @@ pub async fn deliver_due_gift_cards() -> laravel::Result<usize> {
                 card.currency,
                 card.balance_cents as f64 / 100.0
             ),
-            "/account/gift-cards",
+            "/account/wallet?tab=gift-cards",
         )
         .await;
         if result.is_ok() {

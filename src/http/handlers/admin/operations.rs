@@ -496,22 +496,6 @@ pub async fn roles_assign(
 
 // ------------------------------------------------------------ notifications
 
-pub async fn notifications_index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    ensure_admin_access(&user).await?;
-    let notifications = AdminNotification::query()
-        .filter(AdminNotification::user_id.eq(user.id))
-        .order_by(AdminNotification::id.desc())
-        .limit(100)
-        .get()
-        .await
-        .unwrap_or_default();
-    let unread = operations::unread_notification_count(user.id).await;
-    Ok(inertia::render(
-        "Admin/Notifications/Index",
-        props! { notifications, unread },
-    ))
-}
-
 pub async fn notifications_read(
     Authenticated(user): Authenticated<User>,
     Params(id): Params<i64>,
@@ -522,7 +506,7 @@ pub async fn notifications_read(
         .update()
         .read_at(Some(laravel::now().timestamp()))
         .await?;
-    Ok(Redirect::to("/admin/notifications"))
+    Ok(Redirect::to("/admin"))
 }
 
 pub async fn notifications_read_all(Authenticated(user): Authenticated<User>) -> laravel::Result<Redirect> {
@@ -532,7 +516,7 @@ pub async fn notifications_read_all(Authenticated(user): Authenticated<User>) ->
         .update()
         .read_at(Some(laravel::now().timestamp()))
         .await?;
-    Ok(Redirect::to("/admin/notifications").with("status", "All notifications marked read."))
+    Ok(Redirect::to("/admin").with("status", "All notifications marked read."))
 }
 
 // --------------------------------------------------------------- audit log
@@ -654,6 +638,8 @@ fn backup_rows(backup: &Backup) -> Vec<serde_json::Value> {
 #[laravel::query]
 pub struct OpsQuery {
     pub window: Option<i64>,
+    #[validate(max_length(32))]
+    pub tab: Option<String>,
 }
 
 pub async fn ops_index(
@@ -665,6 +651,7 @@ pub async fn ops_index(
 ) -> laravel::Result<Page> {
     ensure_permission(&user, "ops.manage").await?;
     let window = query.window.unwrap_or(3600).clamp(60, 31 * 86_400);
+    let tab = query.tab.as_deref().filter(|tab| *tab == "backups").unwrap_or("health");
     let report = health.run().await;
     let summary = pulse.summary(window).await.ok();
     let queues = pulse.queues().depths().await;
@@ -673,6 +660,7 @@ pub async fn ops_index(
     Ok(inertia::render(
         "Admin/Ops/Index",
         props! {
+            "tab" => tab,
             "backups" => backup_rows(&backup),
             "backupSchedule" => schedule,
             "backupLastRunAt" => last_backup,
@@ -740,12 +728,12 @@ pub async fn backup_run(
             )
             .await;
             log_activity(&user, &format!("Created backup {name}"), "backup_created").await;
-            Ok(Redirect::to("/admin/ops").with(
+            Ok(Redirect::to("/admin/ops?tab=backups").with(
                 "status",
                 format!("Backup created: {name} ({} bytes).", result.size_bytes),
             ))
         }
-        Err(error) => Ok(Redirect::to("/admin/ops").with("status", format!("Backup failed: {error}"))),
+        Err(error) => Ok(Redirect::to("/admin/ops?tab=backups").with("status", format!("Backup failed: {error}"))),
     }
 }
 
@@ -792,7 +780,7 @@ pub async fn backup_delete(
     };
     tokio::fs::remove_file(&path).await?;
     log_activity(&user, &format!("Deleted backup {name}"), "backup_deleted").await;
-    Ok(Redirect::to("/admin/ops").with("status", format!("Backup {name} deleted.")))
+    Ok(Redirect::to("/admin/ops?tab=backups").with("status", format!("Backup {name} deleted.")))
 }
 
 #[laravel::input]
@@ -814,5 +802,5 @@ pub async fn backup_schedule_update(
         "backup_schedule",
     )
     .await;
-    Ok(Redirect::to("/admin/ops").with("status", format!("Backup schedule set to {}.", input.schedule)))
+    Ok(Redirect::to("/admin/ops?tab=backups").with("status", format!("Backup schedule set to {}.", input.schedule)))
 }

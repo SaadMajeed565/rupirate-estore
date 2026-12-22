@@ -4,7 +4,7 @@ import FormSection, { FormField, inputClass, primaryButtonClass, secondaryButton
 
 const BUILTIN = ['stripe', 'bank_transfer', 'cod', 'paddle'];
 
-export default function PaymentMethodForm({ method }: { method?: PaymentMethod }) {
+export default function PaymentMethodForm({ method, onCancel}: { method?: PaymentMethod ; onCancel?: () => void }) {
     const isEdit = Boolean(method);
     const isBuiltin = method ? BUILTIN.includes(method.code) : false;
     const form = useForm({
@@ -18,8 +18,8 @@ export default function PaymentMethodForm({ method }: { method?: PaymentMethod }
     });
     function submit(e: React.FormEvent) {
         e.preventDefault();
-        if (isEdit && method) form.post(`/admin/payments/${method.id}`);
-        else form.post('/admin/payments');
+        if (isEdit && method) form.post(`/admin/payments/${method.id}`, { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
+        else form.post('/admin/payments', { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
     }
     return (
         <form onSubmit={submit} className="max-w-4xl space-y-6">
@@ -65,14 +65,14 @@ export default function PaymentMethodForm({ method }: { method?: PaymentMethod }
                     </label>
                 </div>
                 {method?.kind === 'paddle' && (
-                    <p className="mt-5 rounded-[2px] bg-[#faf8f4] px-4 py-3 text-xs leading-5 text-[var(--color-muted)]">
+                    <p className="mt-5 rounded-[2px] bg-paper px-4 py-3 text-xs leading-5 text-[var(--color-muted)]">
                         Paddle checkout in the billing package needs pre-created catalog prices, so it cannot charge
                         arbitrary cart totals yet. This method stays hidden at checkout even when enabled, until
                         that gap is closed in the package.
                     </p>
                 )}
                 {method?.kind === 'stripe' && (
-                    <p className="mt-5 rounded-[2px] bg-[#faf8f4] px-4 py-3 text-xs leading-5 text-[var(--color-muted)]">
+                    <p className="mt-5 rounded-[2px] bg-paper px-4 py-3 text-xs leading-5 text-[var(--color-muted)]">
                         Card checkout also needs Stripe keys under Configuration → Settings (or the environment).
                         Without keys this method is hidden at checkout even when enabled.
                     </p>
@@ -80,7 +80,11 @@ export default function PaymentMethodForm({ method }: { method?: PaymentMethod }
             </FormSection>
             <div className="flex gap-3">
                 <button type="submit" disabled={form.processing} className={primaryButtonClass}>{isEdit ? 'Save method' : 'Create method'}</button>
-                <Link href="/admin/payments" className={secondaryButtonClass}>Cancel</Link>
+                {onCancel ? (
+                    <button type="button" onClick={onCancel} className={secondaryButtonClass}>Cancel</button>
+                ) : (
+                    <Link href="/admin/payments" className={secondaryButtonClass}>Cancel</Link>
+                )}
             </div>
         </form>
     );

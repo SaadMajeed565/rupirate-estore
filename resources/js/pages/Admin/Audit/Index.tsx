@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
+import DataGrid, { exportSelectionCsv } from '../../../components/admin/DataGrid';
 import { cardClass, inputClass, primaryButtonClass, secondaryButtonClass } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
 
@@ -60,8 +61,8 @@ export default function AuditIndex({
 
     return (
         <AdminLayout title="Audit log" active="audit-log">
-            <div className="grid gap-6">
-                <section className={`${cardClass} p-6`}>
+            <section className={`${cardClass} overflow-hidden`}>
+                <div className="border-b border-[var(--color-line)] px-6 py-5">
                     <form
                         className="flex flex-wrap items-end gap-4"
                         onSubmit={(e) => {
@@ -94,73 +95,98 @@ export default function AuditIndex({
                     <p className="mt-3 text-sm text-[var(--color-muted)]">
                         {total.toLocaleString()} entries match the structured filters. Text search narrows the page shown.
                     </p>
-                </section>
-
-                <section className={`${cardClass} p-6`}>
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                            <thead>
-                                <tr className="border-b border-[var(--color-line)] text-[var(--color-muted)]">
-                                    <th className="px-3 py-2 font-medium">When</th>
-                                    <th className="px-3 py-2 font-medium">Description</th>
-                                    <th className="px-3 py-2 font-medium">Event</th>
-                                    <th className="px-3 py-2 font-medium">Subject</th>
-                                    <th className="px-3 py-2 font-medium">Causer</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {entries.map((entry) => (
-                                    <tr key={entry.id} className="border-b border-[#f0ebe2] align-top">
-                                        <td className="px-3 py-2 whitespace-nowrap text-[var(--color-muted)]">{entry.created_at}</td>
-                                        <td className="px-3 py-2">
-                                            {entry.description}
-                                            {entry.properties != null && (
-                                                <details className="mt-1">
-                                                    <summary className="cursor-pointer text-xs text-[var(--color-moss)]">
-                                                        Properties
-                                                    </summary>
-                                                    <pre className="mt-1 max-w-xl overflow-x-auto rounded-[2px] bg-[#faf8f4] p-2 font-mono text-xs">
-                                                        {JSON.stringify(entry.properties, null, 2)}
-                                                    </pre>
-                                                </details>
-                                            )}
-                                        </td>
-                                        <td className="px-3 py-2">{entry.event ?? '—'}</td>
-                                        <td className="px-3 py-2">
-                                            {entry.subject_type ? `${entry.subject_type} #${entry.subject_id ?? ''}` : '—'}
-                                        </td>
-                                        <td className="px-3 py-2">
-                                            {entry.causer_type ? `${entry.causer_type} #${entry.causer_id ?? ''}` : 'system'}
-                                        </td>
-                                    </tr>
-                                ))}
-                                {entries.length === 0 && (
-                                    <tr>
-                                        <td colSpan={5} className="px-3 py-4 text-[var(--color-muted)]">
-                                            No entries match.
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                    <div className="mt-5 flex items-center gap-3 text-sm">
-                        {page > 1 && (
-                            <Link href={`/admin/audit-log?${params(page - 1)}`} className={secondaryButtonClass}>
-                                Previous
-                            </Link>
-                        )}
-                        <span className="text-[var(--color-muted)]">
-                            Page {page} of {lastPage}
-                        </span>
-                        {page < lastPage && (
-                            <Link href={`/admin/audit-log?${params(page + 1)}`} className={secondaryButtonClass}>
-                                Next
-                            </Link>
-                        )}
-                    </div>
-                </section>
-            </div>
+                </div>
+                <DataGrid
+                    id="admin-audit-log"
+                    rows={entries}
+                    rowId={(entry) => entry.id}
+                    emptyTitle="No entries match"
+                    massActions={[
+                        {
+                            value: 'export',
+                            label: 'Export selected CSV',
+                            run: (ids) =>
+                                exportSelectionCsv(
+                                    'audit-log.csv',
+                                    entries.filter((entry) => ids.includes(entry.id)),
+                                    [
+                                        { label: 'ID', value: (entry) => entry.id },
+                                        { label: 'When', value: (entry) => entry.created_at },
+                                        { label: 'Description', value: (entry) => entry.description },
+                                        { label: 'Event', value: (entry) => entry.event ?? '' },
+                                        { label: 'Log', value: (entry) => entry.log_name ?? '' },
+                                        {
+                                            label: 'Subject',
+                                            value: (entry) => (entry.subject_type ? `${entry.subject_type} #${entry.subject_id ?? ''}` : ''),
+                                        },
+                                        {
+                                            label: 'Causer',
+                                            value: (entry) => (entry.causer_type ? `${entry.causer_type} #${entry.causer_id ?? ''}` : 'system'),
+                                        },
+                                        {
+                                            label: 'Properties',
+                                            value: (entry) => (entry.properties != null ? JSON.stringify(entry.properties) : ''),
+                                        },
+                                    ],
+                                ),
+                        },
+                    ]}
+                    columns={[
+                        {
+                            key: 'when',
+                            label: 'When',
+                            sortValue: (entry) => entry.created_at,
+                            render: (entry) => <span className="whitespace-nowrap text-[var(--color-muted)]">{entry.created_at}</span>,
+                        },
+                        {
+                            key: 'description',
+                            label: 'Description',
+                            sortValue: (entry) => entry.description,
+                            render: (entry) => (
+                                <>
+                                    {entry.description}
+                                    {entry.properties != null && (
+                                        <details className="mt-1">
+                                            <summary className="cursor-pointer text-xs text-[var(--color-moss)]">Properties</summary>
+                                            <pre className="mt-1 max-w-xl overflow-x-auto rounded-[2px] bg-paper p-2 font-mono text-xs">
+                                                {JSON.stringify(entry.properties, null, 2)}
+                                            </pre>
+                                        </details>
+                                    )}
+                                </>
+                            ),
+                        },
+                        { key: 'event', label: 'Event', hideOnMobile: true, sortValue: (entry) => entry.event ?? '', render: (entry) => entry.event ?? '—' },
+                        {
+                            key: 'subject',
+                            label: 'Subject',
+                            hideOnMobile: true,
+                            render: (entry) => (entry.subject_type ? `${entry.subject_type} #${entry.subject_id ?? ''}` : '—'),
+                        },
+                        {
+                            key: 'causer',
+                            label: 'Causer',
+                            hideOnMobile: true,
+                            render: (entry) => (entry.causer_type ? `${entry.causer_type} #${entry.causer_id ?? ''}` : 'system'),
+                        },
+                    ]}
+                />
+                <div className="flex items-center gap-3 border-t border-[var(--color-line)] px-6 py-4 text-sm">
+                    {page > 1 && (
+                        <Link href={`/admin/audit-log?${params(page - 1)}`} className={secondaryButtonClass}>
+                            Previous
+                        </Link>
+                    )}
+                    <span className="text-[var(--color-muted)]">
+                        Page {page} of {lastPage}
+                    </span>
+                    {page < lastPage && (
+                        <Link href={`/admin/audit-log?${params(page + 1)}`} className={secondaryButtonClass}>
+                            Next
+                        </Link>
+                    )}
+                </div>
+            </section>
         </AdminLayout>
     );
 }

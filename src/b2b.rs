@@ -482,7 +482,7 @@ pub async fn expire_loyalty_points() -> laravel::Result<(usize, i64)> {
                     "Points expired",
                     &format!("{debit} loyalty points reached their expiry date and were removed from your balance."),
                     &format!("Your balance is now {} points.", balance_after),
-                    "/account/loyalty",
+                    "/account/wallet?tab=loyalty",
                 )
                 .await;
             }
@@ -502,7 +502,7 @@ pub async fn expire_loyalty_points() -> laravel::Result<(usize, i64)> {
                         lot.remaining_points
                     ),
                     &format!("Your balance is {} points.", points_balance(lot.user_id).await),
-                    "/account/loyalty",
+                    "/account/wallet?tab=loyalty",
                 )
                 .await;
                 if sent.is_ok() {
@@ -696,7 +696,7 @@ pub async fn notify_approvers(order: &Order) {
                 .map(|po| format!("Purchase order {po}"))
                 .unwrap_or_default()
                 .as_str(),
-            "/account/company",
+            "/account/business?tab=team",
         )
         .await;
     }
@@ -781,7 +781,7 @@ pub async fn decide_approval(order: &Order, approver: &User, approve: bool) -> l
                 order.number
             ),
             "",
-            "/account/company",
+            "/account/business?tab=team",
         )
         .await;
     }

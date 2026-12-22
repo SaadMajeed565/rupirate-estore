@@ -81,11 +81,6 @@ pub async fn index(
     ))
 }
 
-pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    ensure_permission(&user, "catalog.manage").await?;
-    Ok(inertia::render("Admin/Brands/Create", props! {}))
-}
-
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(input): Valid<StoreBrand>,
@@ -99,19 +94,6 @@ pub async fn store(
     })
     .await?;
     Ok(Redirect::to("/admin/brands").with("status", "Brand created."))
-}
-
-pub async fn edit(Authenticated(user): Authenticated<User>, brand: Brand) -> laravel::Result<Page> {
-    ensure_permission(&user, "catalog.manage").await?;
-    let product_count = Product::query()
-        .filter(Product::brand_id.eq(brand.id))
-        .count()
-        .await
-        .unwrap_or(0);
-    Ok(inertia::render(
-        "Admin/Brands/Edit",
-        props! { brand, "productCount" => product_count },
-    ))
 }
 
 pub async fn update(
@@ -131,7 +113,7 @@ pub async fn update(
         is_active
     })
     .await?;
-    Ok(Redirect::to(format!("/admin/brands/{}/edit", brand.slug)).with("status", "Brand updated."))
+    Ok(Redirect::to("/admin/brands").with("status", "Brand updated."))
 }
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, brand: Brand) -> laravel::Result<Redirect> {

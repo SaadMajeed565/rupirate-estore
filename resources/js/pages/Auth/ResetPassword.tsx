@@ -15,7 +15,7 @@ export default function ResetPassword({ token = '', email = '' }: { token?: stri
                 <h1 className="mt-3 font-serif text-5xl tracking-tight">Choose a new password</h1>
                 <form
                     onSubmit={submit}
-                    className="mt-8 space-y-5 rounded-[2px] border border-[var(--color-line)] bg-white p-7"
+                    className="mt-8 space-y-5 rounded-[2px] border border-[var(--color-line)] bg-surface p-7"
                 >
                     <label className="block text-sm">
                         <span className="mb-2 block text-[var(--color-muted)]">Email</span>
@@ -25,9 +25,9 @@ export default function ResetPassword({ token = '', email = '' }: { token?: stri
                             autoComplete="username"
                             value={form.data.email}
                             onChange={(e) => form.setData('email', e.target.value)}
-                            className="w-full rounded-[2px] border border-[var(--color-line)] bg-[#f7f5f1] px-4 py-3 text-[var(--color-muted)] outline-none"
+                            className="w-full rounded-[2px] border border-[var(--color-line)] bg-paper px-4 py-3 text-[var(--color-muted)]"
                         />
-                        {form.errors.email && <p className="mt-2 text-xs text-[#b45443]">{form.errors.email}</p>}
+                        {form.errors.email && <p className="mt-2 text-xs text-danger">{form.errors.email}</p>}
                     </label>
                     <label className="block text-sm">
                         <span className="mb-2 block text-[var(--color-muted)]">New password</span>
@@ -36,10 +36,10 @@ export default function ResetPassword({ token = '', email = '' }: { token?: stri
                             autoComplete="new-password"
                             value={form.data.password}
                             onChange={(e) => form.setData('password', e.target.value)}
-                            className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 outline-none focus:border-[var(--color-moss)]"
+                            className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 focus:border-[var(--color-moss)]"
                         />
                         <span className="mt-1.5 block text-xs text-[var(--color-muted)]">At least 8 characters.</span>
-                        {form.errors.password && <p className="mt-2 text-xs text-[#b45443]">{form.errors.password}</p>}
+                        {form.errors.password && <p className="mt-2 text-xs text-danger">{form.errors.password}</p>}
                     </label>
                     <label className="block text-sm">
                         <span className="mb-2 block text-[var(--color-muted)]">Confirm new password</span>
@@ -48,10 +48,10 @@ export default function ResetPassword({ token = '', email = '' }: { token?: stri
                             autoComplete="new-password"
                             value={form.data.password_confirmation}
                             onChange={(e) => form.setData('password_confirmation', e.target.value)}
-                            className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 outline-none focus:border-[var(--color-moss)]"
+                            className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 focus:border-[var(--color-moss)]"
                         />
                         {form.errors.password_confirmation && (
-                            <p className="mt-2 text-xs text-[#b45443]">{form.errors.password_confirmation}</p>
+                            <p className="mt-2 text-xs text-danger">{form.errors.password_confirmation}</p>
                         )}
                     </label>
                     <input type="hidden" name="token" value={form.data.token} />

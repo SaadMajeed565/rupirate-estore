@@ -2,9 +2,9 @@ import { Link, useForm } from '@inertiajs/react';
 import type { Category, Channel, StoreCurrency, StoreLocale } from '../../types';
 import FormSection, { FormField, inputClass, primaryButtonClass, secondaryButtonClass } from './FormField';
 
-type Props = { channel?: Channel; categories: Category[]; locales: StoreLocale[]; currencies: StoreCurrency[] };
+type Props = { channel?: Channel; categories: Category[]; locales: StoreLocale[]; currencies: StoreCurrency[]; onCancel?: () => void; };
 
-export default function ChannelForm({ channel, categories, locales, currencies }: Props) {
+export default function ChannelForm({ channel, categories, locales, currencies, onCancel}: Props) {
     const isEdit = Boolean(channel);
     const form = useForm({
         name: channel?.name ?? '',
@@ -19,8 +19,8 @@ export default function ChannelForm({ channel, categories, locales, currencies }
     function submit(e: React.FormEvent) {
         e.preventDefault();
         form.transform((data) => ({ ...data, root_category_id: data.root_category_id === '' ? null : Number(data.root_category_id) }));
-        if (isEdit && channel) form.post(`/admin/channels/${channel.id}`);
-        else form.post('/admin/channels');
+        if (isEdit && channel) form.post(`/admin/channels/${channel.id}`, { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
+        else form.post('/admin/channels', { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
     }
     return (
         <form onSubmit={submit} className="max-w-4xl space-y-6">
@@ -36,19 +36,19 @@ export default function ChannelForm({ channel, categories, locales, currencies }
                         <input value={form.data.hostname} onChange={(e) => form.setData('hostname', e.target.value)} className={inputClass} placeholder="shop.example.com" />
                     </FormField>
                     <FormField label="Root category" error={form.errors.root_category_id}>
-                        <select value={form.data.root_category_id} onChange={(e) => form.setData('root_category_id', e.target.value === '' ? '' : Number(e.target.value))} className={`${inputClass} bg-white`}>
+                        <select value={form.data.root_category_id} onChange={(e) => form.setData('root_category_id', e.target.value === '' ? '' : Number(e.target.value))} className={`${inputClass} bg-surface`}>
                             <option value="">None</option>
                             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                         </select>
                     </FormField>
                     <FormField label="Default locale" error={form.errors.default_locale_code}>
-                        <select value={form.data.default_locale_code} onChange={(e) => form.setData('default_locale_code', e.target.value)} className={`${inputClass} bg-white`}>
+                        <select value={form.data.default_locale_code} onChange={(e) => form.setData('default_locale_code', e.target.value)} className={`${inputClass} bg-surface`}>
                             <option value="">Store default</option>
                             {locales.map((l) => <option key={l.code} value={l.code}>{l.name} ({l.code})</option>)}
                         </select>
                     </FormField>
                     <FormField label="Default currency" error={form.errors.default_currency_code}>
-                        <select value={form.data.default_currency_code} onChange={(e) => form.setData('default_currency_code', e.target.value)} className={`${inputClass} bg-white`}>
+                        <select value={form.data.default_currency_code} onChange={(e) => form.setData('default_currency_code', e.target.value)} className={`${inputClass} bg-surface`}>
                             <option value="">Base currency</option>
                             {currencies.map((c) => <option key={c.code} value={c.code}>{c.name} ({c.code})</option>)}
                         </select>
@@ -59,7 +59,11 @@ export default function ChannelForm({ channel, categories, locales, currencies }
             </FormSection>
             <div className="flex gap-3">
                 <button type="submit" disabled={form.processing} className={primaryButtonClass}>{isEdit ? 'Save channel' : 'Create channel'}</button>
-                <Link href="/admin/channels" className={secondaryButtonClass}>Cancel</Link>
+                {onCancel ? (
+                    <button type="button" onClick={onCancel} className={secondaryButtonClass}>Cancel</button>
+                ) : (
+                    <Link href="/admin/markets?tab=channels" className={secondaryButtonClass}>Cancel</Link>
+                )}
             </div>
         </form>
     );

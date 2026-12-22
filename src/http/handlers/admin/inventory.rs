@@ -79,7 +79,21 @@ async fn channels() -> Vec<Channel> {
         .unwrap_or_default()
 }
 
-pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+#[laravel::query]
+pub struct InventoryQuery {
+    #[validate(max_length(32))]
+    pub tab: Option<String>,
+}
+
+pub async fn index(
+    Authenticated(user): Authenticated<User>,
+    Query(query): Query<InventoryQuery>,
+) -> laravel::Result<Page> {
+    let tab = query
+        .tab
+        .as_deref()
+        .filter(|tab| ["sources", "movements"].contains(tab))
+        .unwrap_or("stock");
     ensure_permission(&user, "inventory.manage").await?;
     let _ = inventory::ensure_default_source().await;
     let sources = InventorySource::query()
@@ -184,6 +198,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     Ok(inertia::render(
         "Admin/Inventory/Index",
         props! {
+            tab => tab,
             sources,
             channels => channels().await,
             sourceChannels => source_channels,
@@ -230,7 +245,7 @@ pub async fn sources_store(
         make_only_default(source.id).await?;
     }
     sync_source_channels(source.id, channel_ids).await?;
-    Ok(Redirect::to("/admin/inventory").with("status", "Inventory source created."))
+    Ok(Redirect::to("/admin/inventory?tab=sources").with("status", "Inventory source created."))
 }
 
 pub async fn sources_edit(Authenticated(user): Authenticated<User>, source: InventorySource) -> laravel::Result<Page> {
@@ -285,7 +300,7 @@ pub async fn sources_update(
         make_only_default(source_id).await?;
     }
     sync_source_channels(source_id, channel_ids).await?;
-    Ok(Redirect::to("/admin/inventory").with("status", "Inventory source updated."))
+    Ok(Redirect::to("/admin/inventory?tab=sources").with("status", "Inventory source updated."))
 }
 
 pub async fn sources_destroy(
@@ -294,7 +309,7 @@ pub async fn sources_destroy(
 ) -> laravel::Result<Redirect> {
     ensure_permission(&user, "inventory.manage").await?;
     if source.is_default {
-        return Ok(Redirect::to("/admin/inventory").with(
+        return Ok(Redirect::to("/admin/inventory?tab=sources").with(
             "status",
             "The default source cannot be deleted; make another source default first.",
         ));
@@ -304,7 +319,7 @@ pub async fn sources_destroy(
         .exists()
         .await?;
     if reserved {
-        return Ok(Redirect::to("/admin/inventory").with(
+        return Ok(Redirect::to("/admin/inventory?tab=sources").with(
             "status",
             "This source holds reserved stock for open orders; release those orders first.",
         ));
@@ -332,7 +347,8 @@ pub async fn sources_destroy(
         }
     }
     source.delete().await?;
-    Ok(Redirect::to("/admin/inventory").with("status", "Inventory source deleted; stock moved to the default source."))
+    Ok(Redirect::to("/admin/inventory?tab=sources")
+        .with("status", "Inventory source deleted; stock moved to the default source."))
 }
 
 #[laravel::input]
@@ -371,7 +387,7 @@ pub async fn adjust(
         }
         inventory::set_quantity(input.inventory_source_id, pool, input.quantity, reason).await?;
     }
-    Ok(Redirect::to("/admin/inventory").with("status", "Stock adjusted."))
+    Ok(Redirect::to("/admin/inventory?tab=stock").with("status", "Stock adjusted."))
 }
 
 #[laravel::input]
@@ -398,7 +414,7 @@ pub async fn transfer(
         variant_id: input.variant_id,
     };
     let moved = inventory::transfer(pool, input.from_source_id, input.to_source_id, input.quantity).await?;
-    Ok(Redirect::to("/admin/inventory").with(
+    Ok(Redirect::to("/admin/inventory?tab=stock").with(
         "status",
         if moved {
             "Stock transferred."

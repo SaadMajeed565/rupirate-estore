@@ -67,12 +67,12 @@ export default function AdminOrders({ orders, statusCounts, exportUrl, filters }
                     className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm transition ${
                         !filters.status
                             ? 'bg-[var(--color-ink)] text-white'
-                            : 'border border-[var(--color-line)] bg-white text-[var(--color-muted)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]'
+                            : 'border border-[var(--color-line)] bg-surface text-[var(--color-muted)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]'
                     }`}
                 >
                     All
                     <span
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] ${!filters.status ? 'bg-white/20 text-white' : 'bg-[#f3efe8] text-[var(--color-muted)]'}`}
+                        className={`rounded-full px-1.5 py-0.5 text-[10px] ${!filters.status ? 'bg-surface/20 text-white' : 'bg-sand text-[var(--color-muted)]'}`}
                     >
                         {statusCounts.all ?? 0}
                     </span>
@@ -85,12 +85,12 @@ export default function AdminOrders({ orders, statusCounts, exportUrl, filters }
                         className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm capitalize transition ${
                             filters.status === status
                                 ? 'bg-[var(--color-ink)] text-white'
-                                : 'border border-[var(--color-line)] bg-white text-[var(--color-muted)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]'
+                                : 'border border-[var(--color-line)] bg-surface text-[var(--color-muted)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]'
                         }`}
                     >
                         {status}
                         <span
-                            className={`rounded-full px-1.5 py-0.5 text-[10px] ${filters.status === status ? 'bg-white/20 text-white' : 'bg-[#f3efe8] text-[var(--color-muted)]'}`}
+                            className={`rounded-full px-1.5 py-0.5 text-[10px] ${filters.status === status ? 'bg-surface/20 text-white' : 'bg-sand text-[var(--color-muted)]'}`}
                         >
                             {statusCounts[status] ?? 0}
                         </span>
@@ -98,7 +98,7 @@ export default function AdminOrders({ orders, statusCounts, exportUrl, filters }
                 ))}
             </div>
 
-            <div className="rounded-[2px] border border-[var(--color-line)] bg-white">
+            <div className="rounded-[2px] border border-[var(--color-line)] bg-surface">
                 <div className="border-b border-[var(--color-line)] px-6 py-5">
                     <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                         <form onSubmit={submitSearch} className="flex w-full max-w-md gap-2">

@@ -1,5 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
-import AccountLayout from '../../layouts/AccountLayout';
+import { Link } from '@inertiajs/react';
+import { formatDate, formatDateShort } from '../../lib/date';
 import { formatMoney } from '../../lib/money';
 
 type Account = {
@@ -37,7 +37,7 @@ const kindLabel: Record<string, string> = {
     restore: 'Points restored',
 };
 
-export default function AccountLoyalty({
+export function LoyaltySection({
     account,
     settings,
     transactions,
@@ -47,17 +47,16 @@ export default function AccountLoyalty({
     transactions: Transaction[];
 }) {
     return (
-        <AccountLayout title="Loyalty points" active="loyalty">
-            <Head title="Loyalty points" />
+        <>
             <div className="grid gap-6 sm:grid-cols-3">
-                <div className="rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-5">
+                <div className="rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-5">
                     <p className="text-[11px] tracking-[0.2em] text-[var(--color-muted)] uppercase">Balance</p>
                     <p className="mt-2 font-serif text-4xl tracking-tight">{account.points_balance} pts</p>
                     <p className="mt-1 text-sm text-[var(--color-muted)]">
                         Worth {formatMoney(account.points_balance * settings.point_value_cents)} at checkout
                     </p>
                 </div>
-                <div className="rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-5">
+                <div className="rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-5">
                     <p className="text-[11px] tracking-[0.2em] text-[var(--color-muted)] uppercase">Lifetime</p>
                     <p className="mt-2 text-sm leading-7 text-[var(--color-muted)]">
                         Earned {account.lifetime_earned} pts
@@ -65,7 +64,7 @@ export default function AccountLoyalty({
                         Redeemed {account.lifetime_redeemed} pts
                     </p>
                 </div>
-                <div className="rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-5">
+                <div className="rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-5">
                     <p className="text-[11px] tracking-[0.2em] text-[var(--color-muted)] uppercase">How it works</p>
                     <p className="mt-2 text-sm leading-7 text-[var(--color-muted)]">
                         {settings.enabled
@@ -76,12 +75,12 @@ export default function AccountLoyalty({
             </div>
 
             {account.expiring_soon > 0 && (
-                <p className="mt-6 rounded-[2px] border border-[#e8dcc3] bg-[#fdf6e3] px-4 py-3 text-sm text-[#7a5b12]">
+                <p className="mt-6 rounded-[2px] border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning">
                     {account.expiring_soon} points expire within 30 days — redeem them at checkout before they lapse.
                 </p>
             )}
 
-            <div className="mt-6 rounded-[2px] border border-[var(--color-line)] bg-white">
+            <div className="mt-6 rounded-[2px] border border-[var(--color-line)] bg-surface">
                 <div className="flex items-center justify-between border-b border-[var(--color-line)] px-6 py-5">
                     <h2 className="font-serif text-2xl tracking-tight">History</h2>
                     <Link href="/products" className="text-sm text-[var(--color-moss)] underline underline-offset-4">
@@ -103,12 +102,12 @@ export default function AccountLoyalty({
                                     <span className="text-[var(--color-muted)]">
                                         {' '}
                                         · {row.remaining_points} pts expire{' '}
-                                        {new Date(row.expires_at).toLocaleDateString()}
+                                        {formatDateShort(row.expires_at)}
                                     </span>
                                 )}
                                 {row.created_at && (
                                     <span className="block text-xs text-[var(--color-muted)]">
-                                        {new Date(row.created_at).toLocaleString()}
+                                        {formatDate(row.created_at)}
                                     </span>
                                 )}
                             </span>
@@ -130,6 +129,6 @@ export default function AccountLoyalty({
                     )}
                 </ul>
             </div>
-        </AccountLayout>
+        </>
     );
 }

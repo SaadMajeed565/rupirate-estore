@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import DataGrid, { exportSelectionCsv } from '../../../components/admin/DataGrid';
 import StatusBadge from '../../../components/admin/StatusBadge';
 import FormSection, {
     FormField,
@@ -115,29 +116,78 @@ export default function ImportExportIndex({
                     </FormSection>
                 </form>
 
-                <section className={`${cardClass} p-6 sm:p-7`}>
-                    <h2 className="font-serif text-2xl tracking-tight">Recent imports</h2>
-                    {runs.length === 0 ? (
-                        <p className="mt-3 text-sm text-[var(--color-muted)]">No imports yet.</p>
-                    ) : (
-                        <div className="mt-5 grid gap-5">
-                            {runs.map((run) => (
-                                <div key={run.id} className="rounded-[2px] border border-[var(--color-line)] p-4">
-                                    <div className="flex flex-wrap items-center gap-3">
-                                        <p className="font-medium">{run.filename}</p>
+                <section className={cardClass}>
+                    <div className="border-b border-[var(--color-line)] px-6 py-5">
+                        <h2 className="font-serif text-2xl tracking-tight">Recent imports</h2>
+                    </div>
+                    <DataGrid
+                        id="admin-import-runs"
+                        rows={runs}
+                        rowId={(run) => run.id}
+                        pageSize={15}
+                        searchText={(run) => `${run.filename} ${run.format} ${run.status}`}
+                        searchPlaceholder="Search imports..."
+                        emptyTitle="No imports yet"
+                        massActions={[
+                            {
+                                value: 'export',
+                                label: 'Export selected CSV',
+                                run: (ids) =>
+                                    exportSelectionCsv('import-runs.csv', runs.filter((run) => ids.includes(run.id)), [
+                                        { label: 'File', value: (run) => run.filename },
+                                        { label: 'Format', value: (run) => run.format },
+                                        { label: 'Dry run', value: (run) => (run.dry_run ? 'yes' : 'no') },
+                                        { label: 'Status', value: (run) => run.status },
+                                        { label: 'Total rows', value: (run) => run.total_rows },
+                                        { label: 'Created', value: (run) => run.created_count },
+                                        { label: 'Updated', value: (run) => run.updated_count },
+                                        { label: 'Skipped', value: (run) => run.skipped_count },
+                                        { label: 'Errors', value: (run) => run.error_count },
+                                        { label: 'Date', value: (run) => run.created_at },
+                                    ]),
+                            },
+                        ]}
+                        columns={[
+                            {
+                                key: 'file',
+                                label: 'File',
+                                sortValue: (run) => run.filename,
+                                render: (run) => <span className="font-medium">{run.filename}</span>,
+                            },
+                            {
+                                key: 'status',
+                                label: 'Status',
+                                sortValue: (run) => run.status,
+                                render: (run) => (
+                                    <span className="flex flex-wrap items-center gap-2">
                                         <StatusBadge tone={tone(run.status)}>{run.status}</StatusBadge>
                                         {run.dry_run && <StatusBadge tone="amber">dry run</StatusBadge>}
-                                        <span className="text-sm text-[var(--color-muted)]">
-                                            {run.total_rows} rows · {run.created_count} created · {run.updated_count} updated ·{' '}
-                                            {run.skipped_count} skipped · {run.error_count} errors
-                                        </span>
-                                    </div>
-                                    {run.report.length > 0 && (
-                                        <details className="mt-3">
-                                            <summary className="cursor-pointer text-sm text-[var(--color-moss)]">
+                                    </span>
+                                ),
+                            },
+                            {
+                                key: 'rows',
+                                label: 'Rows',
+                                hideOnMobile: true,
+                                sortValue: (run) => run.total_rows,
+                                render: (run) => (
+                                    <span className="text-[var(--color-muted)]">
+                                        {run.total_rows} rows · {run.created_count} created · {run.updated_count} updated ·{' '}
+                                        {run.skipped_count} skipped · {run.error_count} errors
+                                    </span>
+                                ),
+                            },
+                            {
+                                key: 'report',
+                                label: 'Row report',
+                                hideOnMobile: true,
+                                render: (run) =>
+                                    run.report.length > 0 ? (
+                                        <details>
+                                            <summary className="cursor-pointer text-[var(--color-moss)]">
                                                 Row report ({run.report.length})
                                             </summary>
-                                            <ul className="mt-2 grid gap-1 text-sm">
+                                            <ul className="mt-2 grid gap-1">
                                                 {run.report.map((row, index) => (
                                                     <li key={index} className="flex flex-wrap items-center gap-2">
                                                         <span className="text-[var(--color-muted)]">Row {row.row}</span>
@@ -147,11 +197,12 @@ export default function ImportExportIndex({
                                                 ))}
                                             </ul>
                                         </details>
-                                    )}
-                                </div>
-                            ))}
-                        </div>
-                    )}
+                                    ) : (
+                                        <span className="text-[var(--color-muted)]">—</span>
+                                    ),
+                            },
+                        ]}
+                    />
                 </section>
             </div>
         </AdminLayout>

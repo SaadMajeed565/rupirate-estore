@@ -1,5 +1,6 @@
 import { router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import DataGrid, { exportSelectionCsv } from '../../../components/admin/DataGrid';
 import StatusBadge from '../../../components/admin/StatusBadge';
 import FormSection, {
     FormField,
@@ -9,6 +10,8 @@ import FormSection, {
     secondaryButtonClass,
 } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
+import AdminTabs from '../../../components/admin/AdminTabs';
+import { developersTabs } from '../../../components/admin/hubs';
 
 type Endpoint = {
     id: number;
@@ -98,7 +101,8 @@ export default function Webhooks({
     }
 
     return (
-        <AdminLayout title="Webhooks" active="webhooks">
+        <AdminLayout title="Developers" active="developers">
+            <AdminTabs tabs={developersTabs} active="webhooks" label="Developers" />
             <div className="mb-6">
                 <h2 className="font-serif text-2xl text-[var(--color-ink)]">Webhook endpoints</h2>
                 <p className="mt-1 text-sm text-[var(--color-muted)]">
@@ -109,11 +113,11 @@ export default function Webhooks({
             </div>
 
             {generatedSecret && (
-                <div className="mb-6 rounded-[2px] border border-[#d7e8e2] bg-[#eef7f4] px-5 py-4">
-                    <p className="text-sm font-medium text-[#1f5f4f]">
+                <div className="mb-6 rounded-[2px] border border-success-line bg-success-soft px-5 py-4">
+                    <p className="text-sm font-medium text-success">
                         Signing secret for the new endpoint — copy it now, it will not be shown again.
                     </p>
-                    <code className="mt-2 block overflow-x-auto rounded-[2px] bg-white px-3 py-2 font-mono text-sm break-all">
+                    <code className="mt-2 block overflow-x-auto rounded-[2px] bg-surface px-3 py-2 font-mono text-sm break-all">
                         {generatedSecret}
                     </code>
                 </div>
@@ -203,127 +207,178 @@ export default function Webhooks({
             </form>
 
             <div className={`${cardClass} mb-8 overflow-hidden`}>
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-[820px] text-left text-sm">
-                        <thead className="bg-[#faf8f4] text-xs tracking-wide text-[var(--color-muted)] uppercase">
-                            <tr>
-                                <th className="px-5 py-3 font-medium">Endpoint</th>
-                                <th className="px-5 py-3 font-medium">Events</th>
-                                <th className="px-5 py-3 font-medium">Status</th>
-                                <th className="px-5 py-3 text-right font-medium">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {endpoints.map((endpoint) => (
-                                <tr key={endpoint.id} className="border-t border-[var(--color-line)] hover:bg-[#fbfaf7]">
-                                    <td className="px-5 py-4 font-medium">
-                                        {endpoint.name}
-                                        <span className="block max-w-[320px] truncate text-xs font-normal text-[var(--color-muted)]">
-                                            {endpoint.url}
-                                        </span>
-                                    </td>
-                                    <td className="px-5 py-4">
-                                        <span className="flex flex-wrap gap-1.5">
-                                            {endpoint.events.map((event) => (
-                                                <StatusBadge key={event} tone="slate">
-                                                    {event}
-                                                </StatusBadge>
-                                            ))}
-                                        </span>
-                                    </td>
-                                    <td className="px-5 py-4">
-                                        <StatusBadge tone={endpoint.is_active ? 'moss' : 'slate'}>
-                                            {endpoint.is_active ? 'Active' : 'Inactive'}
+                <DataGrid
+                    id="admin-webhook-endpoints"
+                    rows={endpoints}
+                    rowId={(endpoint) => endpoint.id}
+                    searchText={(endpoint) => `${endpoint.name} ${endpoint.url} ${endpoint.events.join(' ')} ${endpoint.is_active ? 'active' : 'inactive'}`}
+                    searchPlaceholder="Search endpoints..."
+                    pageSize={25}
+                    emptyTitle="No endpoints yet"
+                    emptyHint="Create one above to receive store events."
+                    massActions={[
+                        {
+                            value: 'export',
+                            label: 'Export selected CSV',
+                            run: (ids) =>
+                                exportSelectionCsv(
+                                    'webhook-endpoints.csv',
+                                    endpoints.filter((endpoint) => ids.includes(endpoint.id)),
+                                    [
+                                        { label: 'ID', value: (endpoint) => endpoint.id },
+                                        { label: 'Endpoint', value: (endpoint) => endpoint.name },
+                                        { label: 'URL', value: (endpoint) => endpoint.url },
+                                        { label: 'Events', value: (endpoint) => endpoint.events.join(', ') },
+                                        { label: 'Status', value: (endpoint) => (endpoint.is_active ? 'Active' : 'Inactive') },
+                                        { label: 'Created', value: (endpoint) => endpoint.created_at },
+                                    ],
+                                ),
+                        },
+                    ]}
+                    columns={[
+                        {
+                            key: 'endpoint',
+                            label: 'Endpoint',
+                            sortValue: (endpoint) => endpoint.name,
+                            render: (endpoint) => (
+                                <span className="font-medium">
+                                    {endpoint.name}
+                                    <span className="block max-w-[320px] truncate text-xs font-normal text-[var(--color-muted)]">{endpoint.url}</span>
+                                </span>
+                            ),
+                        },
+                        {
+                            key: 'events',
+                            label: 'Events',
+                            hideOnMobile: true,
+                            sortValue: (endpoint) => endpoint.events.join(', '),
+                            render: (endpoint) => (
+                                <span className="flex flex-wrap gap-1.5">
+                                    {endpoint.events.map((event) => (
+                                        <StatusBadge key={event} tone="slate">
+                                            {event}
                                         </StatusBadge>
-                                    </td>
-                                    <td className="px-5 py-4">
-                                        <div className="flex justify-end gap-2">
-                                            <button type="button" className={secondaryButtonClass} onClick={() => test(endpoint)}>
-                                                Test ping
-                                            </button>
-                                            <button type="button" className={secondaryButtonClass} onClick={() => startEdit(endpoint)}>
-                                                Edit
-                                            </button>
-                                            <button
-                                                type="button"
-                                                className="inline-flex items-center justify-center rounded-[2px] border border-[#e5c9c2] bg-white px-3 py-2 text-sm font-medium text-[#b45443] hover:bg-[#fff7f5]"
-                                                onClick={() => destroy(endpoint)}
-                                            >
-                                                Delete
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                            {endpoints.length === 0 && (
-                                <tr className="border-t border-[var(--color-line)]">
-                                    <td colSpan={4} className="px-5 py-8 text-center text-[var(--color-muted)]">
-                                        No endpoints yet. Create one above to receive store events.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                                    ))}
+                                </span>
+                            ),
+                        },
+                        {
+                            key: 'status',
+                            label: 'Status',
+                            sortValue: (endpoint) => (endpoint.is_active ? 'active' : 'inactive'),
+                            render: (endpoint) => (
+                                <StatusBadge tone={endpoint.is_active ? 'moss' : 'slate'}>{endpoint.is_active ? 'Active' : 'Inactive'}</StatusBadge>
+                            ),
+                        },
+                        {
+                            key: 'actions',
+                            label: 'Actions',
+                            align: 'right',
+                            render: (endpoint) => (
+                                <div className="flex items-center justify-end gap-2">
+                                    <button type="button" className={secondaryButtonClass} onClick={() => test(endpoint)}>
+                                        Test ping
+                                    </button>
+                                    <button type="button" className={secondaryButtonClass} onClick={() => startEdit(endpoint)}>
+                                        Edit
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="ml-1 inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft"
+                                        onClick={() => destroy(endpoint)}
+                                    >
+                                        Delete
+                                    </button>
+                                </div>
+                            ),
+                        },
+                    ]}
+                />
             </div>
 
             <h3 className="mb-3 font-serif text-xl text-[var(--color-ink)]">Recent deliveries</h3>
             <div className={`${cardClass} overflow-hidden`}>
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-[820px] text-left text-sm">
-                        <thead className="bg-[#faf8f4] text-xs tracking-wide text-[var(--color-muted)] uppercase">
-                            <tr>
-                                <th className="px-5 py-3 font-medium">Event</th>
-                                <th className="px-5 py-3 font-medium">Endpoint</th>
-                                <th className="px-5 py-3 font-medium">Status</th>
-                                <th className="px-5 py-3 font-medium">Attempts</th>
-                                <th className="px-5 py-3 font-medium">Response</th>
-                                <th className="px-5 py-3 font-medium">When</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {deliveries.map((delivery) => (
-                                <tr key={delivery.id} className="border-t border-[var(--color-line)] hover:bg-[#fbfaf7]">
-                                    <td className="px-5 py-4">
-                                        <code className="font-mono text-[13px]">{delivery.event}</code>
-                                        <span className="block text-xs text-[var(--color-muted)]">{delivery.delivery_id}</span>
-                                    </td>
-                                    <td className="px-5 py-4">{delivery.endpoint_name ?? '—'}</td>
-                                    <td className="px-5 py-4">
-                                        <StatusBadge
-                                            tone={
-                                                delivery.status === 'delivered'
-                                                    ? 'moss'
-                                                    : delivery.status === 'failed'
-                                                      ? 'clay'
-                                                      : 'slate'
-                                            }
-                                        >
-                                            {delivery.status}
-                                        </StatusBadge>
-                                        {delivery.error && (
-                                            <span className="mt-1 block max-w-[280px] text-xs text-[var(--color-muted)]">
-                                                {delivery.error}
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td className="px-5 py-4">{delivery.attempts}</td>
-                                    <td className="px-5 py-4">{delivery.response_status ?? '—'}</td>
-                                    <td className="px-5 py-4 text-[var(--color-muted)]">
-                                        {delivery.last_attempt_at ?? delivery.created_at}
-                                    </td>
-                                </tr>
-                            ))}
-                            {deliveries.length === 0 && (
-                                <tr className="border-t border-[var(--color-line)]">
-                                    <td colSpan={6} className="px-5 py-8 text-center text-[var(--color-muted)]">
-                                        No deliveries yet.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                <DataGrid
+                    id="admin-webhook-deliveries"
+                    rows={deliveries}
+                    rowId={(delivery) => delivery.id}
+                    searchText={(delivery) => `${delivery.event} ${delivery.delivery_id} ${delivery.endpoint_name ?? ''} ${delivery.status}`}
+                    searchPlaceholder="Search deliveries..."
+                    pageSize={25}
+                    emptyTitle="No deliveries yet"
+                    massActions={[
+                        {
+                            value: 'export',
+                            label: 'Export selected CSV',
+                            run: (ids) =>
+                                exportSelectionCsv(
+                                    'webhook-deliveries.csv',
+                                    deliveries.filter((delivery) => ids.includes(delivery.id)),
+                                    [
+                                        { label: 'ID', value: (delivery) => delivery.id },
+                                        { label: 'Delivery ID', value: (delivery) => delivery.delivery_id },
+                                        { label: 'Event', value: (delivery) => delivery.event },
+                                        { label: 'Endpoint', value: (delivery) => delivery.endpoint_name ?? '' },
+                                        { label: 'Status', value: (delivery) => delivery.status },
+                                        { label: 'Attempts', value: (delivery) => delivery.attempts },
+                                        { label: 'Response', value: (delivery) => delivery.response_status ?? '' },
+                                        { label: 'Error', value: (delivery) => delivery.error ?? '' },
+                                        { label: 'When', value: (delivery) => delivery.last_attempt_at ?? delivery.created_at },
+                                    ],
+                                ),
+                        },
+                    ]}
+                    columns={[
+                        {
+                            key: 'event',
+                            label: 'Event',
+                            sortValue: (delivery) => delivery.event,
+                            render: (delivery) => (
+                                <>
+                                    <code className="font-mono text-[13px]">{delivery.event}</code>
+                                    <span className="block text-xs text-[var(--color-muted)]">{delivery.delivery_id}</span>
+                                </>
+                            ),
+                        },
+                        {
+                            key: 'endpoint',
+                            label: 'Endpoint',
+                            hideOnMobile: true,
+                            sortValue: (delivery) => delivery.endpoint_name ?? '',
+                            render: (delivery) => delivery.endpoint_name ?? '—',
+                        },
+                        {
+                            key: 'status',
+                            label: 'Status',
+                            sortValue: (delivery) => delivery.status,
+                            render: (delivery) => (
+                                <>
+                                    <StatusBadge tone={delivery.status === 'delivered' ? 'moss' : delivery.status === 'failed' ? 'clay' : 'slate'}>
+                                        {delivery.status}
+                                    </StatusBadge>
+                                    {delivery.error && (
+                                        <span className="mt-1 block max-w-[280px] text-xs text-[var(--color-muted)]">{delivery.error}</span>
+                                    )}
+                                </>
+                            ),
+                        },
+                        { key: 'attempts', label: 'Attempts', hideOnMobile: true, sortValue: (delivery) => delivery.attempts, render: (delivery) => delivery.attempts },
+                        {
+                            key: 'response',
+                            label: 'Response',
+                            hideOnMobile: true,
+                            sortValue: (delivery) => delivery.response_status ?? 0,
+                            render: (delivery) => delivery.response_status ?? '—',
+                        },
+                        {
+                            key: 'when',
+                            label: 'When',
+                            hideOnMobile: true,
+                            sortValue: (delivery) => delivery.last_attempt_at ?? delivery.created_at,
+                            render: (delivery) => <span className="text-[var(--color-muted)]">{delivery.last_attempt_at ?? delivery.created_at}</span>,
+                        },
+                    ]}
+                />
             </div>
         </AdminLayout>
     );

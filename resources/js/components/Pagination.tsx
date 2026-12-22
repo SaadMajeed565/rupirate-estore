@@ -50,7 +50,7 @@ export default function Pagination<T>({ paginator }: { paginator: Paginator<T> }
                             className={`inline-flex min-w-8 items-center justify-center rounded-[2px] px-2.5 py-1.5 text-xs transition ${
                                 link.active
                                     ? 'bg-[var(--color-ink)] font-medium text-white'
-                                    : 'border border-[var(--color-line)] bg-white text-[var(--color-muted)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]'
+                                    : 'border border-[var(--color-line)] bg-surface text-[var(--color-muted)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]'
                             }`}
                         >
                             {label}

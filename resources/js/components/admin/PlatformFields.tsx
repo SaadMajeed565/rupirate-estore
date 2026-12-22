@@ -26,6 +26,7 @@ export default function PlatformFields({ channels, locales, channelIds, translat
     return (
         <>
             <FormSection
+                id="channels"
                 title="Channels"
                 description="Leave all unchecked to sell in every channel. Check channels to limit visibility to them."
             >
@@ -54,6 +55,7 @@ export default function PlatformFields({ channels, locales, channelIds, translat
             </FormSection>
             {translatableLocales.length > 0 && (
                 <FormSection
+                    id="translations"
                     title="Translations"
                     description="Name and description per locale. Blank fields fall back to the default locale."
                 >

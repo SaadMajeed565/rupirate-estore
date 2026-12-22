@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Pagination from '../../../components/Pagination';
 import DataGrid from '../../../components/admin/DataGrid';
 import StatusBadge from '../../../components/admin/StatusBadge';
-import { inputClass, primaryButtonClass, selectClass } from '../../../components/admin/FormField';
+import { inputClass, primaryButtonClass, filterSelectClass } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
 import { formatDateShort } from '../../../lib/date';
 import { formatMoney } from '../../../lib/money';
@@ -67,7 +67,7 @@ export default function AdminProducts({ products, categories, filters }: Props) 
             }
         >
             <Head title="Admin Products" />
-            <div className="rounded-[2px] border border-[var(--color-line)] bg-white">
+            <div className="rounded-[2px] border border-[var(--color-line)] bg-surface">
                 <div className="border-b border-[var(--color-line)] px-6 py-5">
                     <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                         <form
@@ -81,7 +81,7 @@ export default function AdminProducts({ products, categories, filters }: Props) 
                             <button className="rounded-full bg-[var(--color-ink)] px-5 py-2.5 text-sm font-medium text-white">Search</button>
                         </form>
                         <div className="flex flex-wrap items-center gap-2">
-                            <select value={filters.category ?? ''} onChange={(e) => navigate({ category: e.target.value ? Number(e.target.value) : null })} className={`${selectClass} w-auto`}>
+                            <select value={filters.category ?? ''} onChange={(e) => navigate({ category: e.target.value ? Number(e.target.value) : null })} className={`${filterSelectClass}`}>
                                 <option value="">All categories</option>
                                 {categories.map((category) => (
                                     <option key={category.id} value={category.id}>
@@ -89,14 +89,14 @@ export default function AdminProducts({ products, categories, filters }: Props) 
                                     </option>
                                 ))}
                             </select>
-                            <select value={filters.status ?? ''} onChange={(e) => navigate({ status: e.target.value })} className={`${selectClass} w-auto`}>
+                            <select value={filters.status ?? ''} onChange={(e) => navigate({ status: e.target.value })} className={`${filterSelectClass}`}>
                                 {statusOptions.map((option) => (
                                     <option key={option.value} value={option.value}>
                                         {option.label}
                                     </option>
                                 ))}
                             </select>
-                            <select value={filters.sort ?? 'newest'} onChange={(e) => navigate({ sort: e.target.value })} className={`${selectClass} w-auto`}>
+                            <select value={filters.sort ?? 'newest'} onChange={(e) => navigate({ sort: e.target.value })} className={`${filterSelectClass}`}>
                                 {sortOptions.map((option) => (
                                     <option key={option.value} value={option.value}>
                                         {option.label}
@@ -146,7 +146,7 @@ export default function AdminProducts({ products, categories, filters }: Props) 
                             sortValue: (product) => product.name,
                             render: (product) => (
                                 <div className="flex items-center gap-3">
-                                    <div className="h-11 w-11 shrink-0 overflow-hidden rounded-[2px] bg-[#ece7df]">
+                                    <div className="h-11 w-11 shrink-0 overflow-hidden rounded-[2px] bg-sand">
                                         {product.image_url ? (
                                             <img src={product.image_url} alt={product.name} className="h-full w-full object-cover" />
                                         ) : (
@@ -222,7 +222,7 @@ export default function AdminProducts({ products, categories, filters }: Props) 
                                     <button
                                         type="button"
                                         onClick={() => confirm(`Delete "${p.name}"? This cannot be undone.`) && router.delete(`/admin/products/${p.slug}`, { preserveScroll: true })}
-                                        className="text-[#b45443] hover:underline"
+                                        className="text-danger hover:underline"
                                     >
                                         Delete
                                     </button>

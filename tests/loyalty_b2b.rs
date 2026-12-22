@@ -233,9 +233,13 @@ async fn loyalty_earn_multiplier_redeem_caps_and_stacking(app: Application) {
     app.get("/account/loyalty")
         .acting_as(&customer)
         .await
+        .assert_redirect_to("/account/wallet?tab=loyalty");
+    app.get("/account/wallet?tab=loyalty")
+        .acting_as(&customer)
+        .await
         .assert_ok()
         .assert_inertia()
-        .component("Account/Loyalty");
+        .component("Account/Wallet");
 }
 
 #[laravel::test]
@@ -369,7 +373,7 @@ async fn admin_loyalty_settings_adjust_and_guard(app: Application) {
         .acting_as(&customer)
         .await
         .assert_forbidden();
-    app.get("/admin/extensions/loyalty")
+    app.get("/admin/loyalty")
         .acting_as(&admin)
         .await
         .assert_ok()
@@ -387,7 +391,7 @@ async fn admin_loyalty_settings_adjust_and_guard(app: Application) {
             ("expiry_days", "180".to_string()),
         ])
         .await
-        .assert_redirect_to("/admin/extensions/loyalty");
+        .assert_redirect_to("/admin/loyalty?tab=settings");
     let settings = app::b2b::loyalty_settings().await;
     assert_eq!(settings.earn_points_per_100_cents, 2);
     assert_eq!(settings.max_redeem_percent, 25);
@@ -401,7 +405,7 @@ async fn admin_loyalty_settings_adjust_and_guard(app: Application) {
             ("note", "goodwill".to_string()),
         ])
         .await
-        .assert_redirect_to("/admin/extensions/loyalty");
+        .assert_redirect_to("/admin/loyalty?tab=balances");
     assert_eq!(app::b2b::points_balance(customer.id).await, 150);
 }
 
@@ -444,7 +448,7 @@ async fn company_approval_workflow_blocks_payment_until_decided(app: Application
         .acting_as(&approver)
         .form([("action", "approve".to_string())])
         .await
-        .assert_redirect_to("/account/company");
+        .assert_redirect_to("/account/business?tab=team");
     let order = Order::find(order.id).await.unwrap().unwrap();
     assert_eq!(order.approval_status, "approved");
     assert_eq!(order.approved_by, Some(approver.id));
@@ -459,7 +463,7 @@ async fn company_approval_workflow_blocks_payment_until_decided(app: Application
         .acting_as(&approver)
         .form([("action", "reject".to_string())])
         .await
-        .assert_redirect_to("/account/company");
+        .assert_redirect_to("/account/business?tab=team");
     let order2 = Order::find(order2.id).await.unwrap().unwrap();
     assert_eq!(order2.approval_status, "rejected");
     assert_eq!(order2.status, "cancelled");
@@ -577,7 +581,7 @@ async fn quote_request_admin_pricing_and_accept_on_credit(app: Application) {
         .with_cookies_from(&add)
         .form([("message", "Best bulk price?".to_string())])
         .await
-        .assert_redirect_to("/account/quotes");
+        .assert_redirect_to("/account/business?tab=quotes");
     let quote = Quote::query().first().await.unwrap().unwrap();
     assert_eq!(quote.status, "requested");
     assert_eq!(quote.company_id, Some(company.id));
@@ -596,7 +600,7 @@ async fn quote_request_admin_pricing_and_accept_on_credit(app: Application) {
             ("admin_note", "Bulk pricing applied.".to_string()),
         ])
         .await
-        .assert_redirect_to("/admin/extensions/quotes");
+        .assert_redirect_to("/admin/quotes");
     let quote = Quote::find(quote.id).await.unwrap().unwrap();
     assert_eq!(quote.status, "quoted");
     assert_eq!(quote.total_cents, 82_000);
@@ -633,7 +637,7 @@ async fn quote_request_admin_pricing_and_accept_on_credit(app: Application) {
         .acting_as(&buyer)
         .form([("product_id", product.id.to_string()), ("quantity", "2".to_string())])
         .await
-        .assert_redirect_to("/account/quotes");
+        .assert_redirect_to("/account/business?tab=quotes");
     let quote2 = Quote::query()
         .order_by(Quote::id.desc())
         .first()
@@ -650,7 +654,7 @@ async fn quote_request_admin_pricing_and_accept_on_credit(app: Application) {
             ("valid_days", "1".to_string()),
         ])
         .await
-        .assert_redirect_to("/admin/extensions/quotes");
+        .assert_redirect_to("/admin/quotes");
     Quote::query()
         .filter(Quote::id.eq(quote2.id))
         .update()
@@ -661,7 +665,7 @@ async fn quote_request_admin_pricing_and_accept_on_credit(app: Application) {
         .acting_as(&buyer)
         .form([("use_credit", "0".to_string())])
         .await
-        .assert_redirect_to("/account/quotes");
+        .assert_redirect_to("/account/business?tab=quotes");
     assert_eq!(app::b2b::expire_quotes().await.unwrap(), 1);
     assert_eq!(Quote::find(quote2.id).await.unwrap().unwrap().status, "expired");
 }
@@ -722,14 +726,18 @@ async fn company_create_members_and_admin_management(app: Application) {
     app.get("/account/company")
         .acting_as(&owner)
         .await
+        .assert_redirect_to("/account/business?tab=team");
+    app.get("/account/business?tab=team")
+        .acting_as(&owner)
+        .await
         .assert_ok()
         .assert_inertia()
-        .component("Account/Company");
+        .component("Account/Business");
     app.post("/account/company")
         .acting_as(&owner)
         .form([("name", "Owner Co".to_string()), ("tax_id", "TAX-9".to_string())])
         .await
-        .assert_redirect_to("/account/company");
+        .assert_redirect_to("/account/business?tab=team");
     let context = app::b2b::company_for_user(owner.id).await.unwrap();
     assert_eq!(context.member.role, "admin");
     assert_eq!(context.company.credit_limit_cents, 0);
@@ -739,7 +747,7 @@ async fn company_create_members_and_admin_management(app: Application) {
         .acting_as(&owner)
         .form([("email", teammate.email.clone()), ("role", "approver".to_string())])
         .await
-        .assert_redirect_to("/account/company");
+        .assert_redirect_to("/account/business?tab=team");
     assert_eq!(
         app::b2b::company_for_user(teammate.id).await.unwrap().member.role,
         "approver"
@@ -758,7 +766,7 @@ async fn company_create_members_and_admin_management(app: Application) {
         .acting_as(&owner)
         .await
         .assert_forbidden();
-    app.get("/admin/extensions/companies")
+    app.get("/admin/companies")
         .acting_as(&admin)
         .await
         .assert_ok()
@@ -774,7 +782,7 @@ async fn company_create_members_and_admin_management(app: Application) {
             ("is_active", "1".to_string()),
         ])
         .await
-        .assert_redirect_to("/admin/extensions/companies");
+        .assert_redirect_to(format!("/admin/companies/{}", context.company.id));
     let company = Company::find(context.company.id).await.unwrap().unwrap();
     assert_eq!(company.credit_limit_cents, 250_000);
     assert_eq!(company.payment_terms_days, 14);

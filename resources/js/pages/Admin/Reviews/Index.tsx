@@ -29,7 +29,7 @@ export default function Index({ reviews, filters }: Props) {
                     <Link
                         key={tab}
                         href={`/admin/reviews?status=${tab}`}
-                        className={`rounded-full border px-4 py-1.5 text-sm capitalize ${filters.status === tab ? 'border-[var(--color-ink)] bg-[var(--color-ink)] text-white' : 'border-[var(--color-line)] bg-white'}`}
+                        className={`rounded-full border px-4 py-1.5 text-sm capitalize ${filters.status === tab ? 'border-[var(--color-ink)] bg-[var(--color-ink)] text-white' : 'border-[var(--color-line)] bg-surface'}`}
                     >
                         {tab}
                     </Link>
@@ -57,7 +57,7 @@ export default function Index({ reviews, filters }: Props) {
                             render: (r) => (
                                 <div className="max-w-xl">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <span className="text-[#b07d2b]">
+                                        <span className="text-warning">
                                             {'★'.repeat(r.rating)}
                                             {'☆'.repeat(5 - r.rating)}
                                         </span>
@@ -103,7 +103,7 @@ export default function Index({ reviews, filters }: Props) {
                                     <button
                                         type="button"
                                         onClick={() => confirm('Delete this review?') && router.delete(`/admin/reviews/${r.id}`, { preserveScroll: true })}
-                                        className="inline-flex items-center justify-center rounded-[2px] border border-[#e5c9c2] bg-white px-3 py-2 text-sm font-medium text-[#b45443] hover:bg-[#fff7f5]"
+                                        className="inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft"
                                     >
                                         Delete
                                     </button>

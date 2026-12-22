@@ -63,6 +63,13 @@ async fn admin_manages_channels_locales_currencies_and_tax(app: Application) {
 
     for path in ["/admin/channels", "/admin/locales", "/admin/currencies", "/admin/tax"] {
         app.get(path).acting_as(&customer).await.assert_forbidden();
+    }
+    for path in [
+        "/admin/markets?tab=channels",
+        "/admin/markets?tab=locales",
+        "/admin/markets?tab=currencies",
+        "/admin/tax",
+    ] {
         app.get(path).acting_as(&admin).await.assert_ok();
     }
 
@@ -75,7 +82,7 @@ async fn admin_manages_channels_locales_currencies_and_tax(app: Application) {
         .acting_as(&admin)
         .json(json!({ "code": "ur", "name": "Urdu", "is_active": true }))
         .await
-        .assert_redirect_to("/admin/locales");
+        .assert_redirect_to("/admin/markets?tab=locales");
     let urdu = StoreLocale::query()
         .filter(StoreLocale::code.eq("ur".to_string()))
         .first()
@@ -95,7 +102,7 @@ async fn admin_manages_channels_locales_currencies_and_tax(app: Application) {
         .acting_as(&admin)
         .json(json!({ "code": "EUR", "name": "Euro", "symbol": "€", "exchange_rate": "0.5", "is_active": true }))
         .await
-        .assert_redirect_to("/admin/currencies");
+        .assert_redirect_to("/admin/markets?tab=currencies");
     app.post("/admin/currencies")
         .acting_as(&admin)
         .json(json!({ "code": "GBP", "name": "Pound", "symbol": "£", "exchange_rate": "banana" }))
@@ -113,7 +120,7 @@ async fn admin_manages_channels_locales_currencies_and_tax(app: Application) {
             "is_active": true
         }))
         .await
-        .assert_redirect_to("/admin/channels");
+        .assert_redirect_to("/admin/markets?tab=channels");
     let channel = Channel::query()
         .filter(Channel::code.eq("pk".to_string()))
         .first()

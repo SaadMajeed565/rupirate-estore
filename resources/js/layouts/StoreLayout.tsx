@@ -1,6 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { Scale, ShoppingBag, Truck, UserRound } from 'lucide-react';
+import { Menu, Scale, Search, ShoppingBag, Truck, UserRound, X } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import InstallPrompt from '../components/InstallPrompt';
 import { formatMoney } from '../lib/money';
@@ -21,8 +21,12 @@ export default function StoreLayout({ children }: PropsWithChildren) {
         compareCount,
         cookieConsent,
         footerPages,
+        navCategories = [],
+        giftCardSlug,
         theme,
     } = usePage<SharedProps>().props;
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
     const [customizing, setCustomizing] = useState(false);
     const [analytics, setAnalytics] = useState(false);
     const [marketing, setMarketing] = useState(false);
@@ -41,6 +45,20 @@ export default function StoreLayout({ children }: PropsWithChildren) {
         document.documentElement.dir = direction;
     }, [locale, direction]);
 
+    function submitSearch(e: React.FormEvent) {
+        e.preventDefault();
+        setMenuOpen(false);
+        router.get('/products', searchQuery.trim() ? { q: searchQuery.trim() } : {});
+    }
+
+    const discoveryLinks = [
+        { href: '/products', label: 'Shop all' },
+        ...navCategories.map((category) => ({ href: `/categories/${category.slug}`, label: category.name })),
+        ...(giftCardSlug ? [{ href: `/products/${giftCardSlug}`, label: 'Gift cards' }] : []),
+        { href: '/seller/apply', label: 'Sell' },
+        { href: '/account/business', label: 'Business' },
+    ];
+
     function switchPreference(field: 'locale_code' | 'currency_code', value: string) {
         router.post('/preferences', { [field]: value, redirect_to: window.location.pathname + window.location.search });
     }
@@ -56,6 +74,9 @@ export default function StoreLayout({ children }: PropsWithChildren) {
               '--color-moss': tokens.moss,
               '--color-moss-dark': tokens.mossDark,
               '--color-clay': tokens.clay,
+              '--color-surface': tokens.surface,
+              '--color-panel': tokens.panel,
+              '--color-canvas': tokens.canvas,
               '--radius-theme': theme.radius,
           } as React.CSSProperties)
         : undefined;
@@ -81,43 +102,55 @@ export default function StoreLayout({ children }: PropsWithChildren) {
                                 ? `Free shipping on orders over ${formatMoney(freeShippingOverCents, currency, exchangeRate)}`
                                 : 'Shipping calculated at checkout')}
                     </p>
-                    <p className="hidden sm:block">Built with Laravel Rust + Rupirate</p>
+                    <p className="hidden sm:block">30-day returns</p>
                 </div>
             </div>
 
             <header className="sticky top-0 z-30 border-b border-[var(--color-line)]/80 bg-[var(--color-paper)]/92 backdrop-blur">
-                <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-5 py-5 sm:px-8">
-                    <Link href="/" className="group flex items-baseline gap-2">
+                <div className="mx-auto flex max-w-7xl items-center gap-3 px-5 py-4 sm:gap-6 sm:px-8">
+                    <button
+                        type="button"
+                        aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+                        aria-expanded={menuOpen}
+                        onClick={() => setMenuOpen(!menuOpen)}
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--color-line)] md:hidden"
+                    >
+                        {menuOpen ? <X size={18} strokeWidth={1.7} /> : <Menu size={18} strokeWidth={1.7} />}
+                    </button>
+                    <Link href="/" className="group flex shrink-0 items-baseline gap-2">
                         <span className="font-serif text-2xl tracking-tight text-[var(--color-ink)] sm:text-3xl">
                             {theme?.logoText || name}
                         </span>
-                        <span className="hidden text-[10px] tracking-[0.28em] text-[var(--color-muted)] uppercase sm:inline">
+                        <span className="hidden text-[10px] tracking-[0.28em] text-[var(--color-muted)] uppercase lg:inline">
                             marketplace
                         </span>
                     </Link>
 
-                    <nav className="hidden items-center gap-8 text-sm text-[var(--color-muted)] md:flex">
-                        <Link href="/" className="transition hover:text-[var(--color-ink)]">
-                            Home
-                        </Link>
-                        <Link href="/products" className="transition hover:text-[var(--color-ink)]">
-                            Shop
-                        </Link>
-                        <Link href="/about" className="transition hover:text-[var(--color-ink)]">
-                            About
-                        </Link>
-                        <Link href="/contact" className="transition hover:text-[var(--color-ink)]">
-                            Contact
-                        </Link>
-                    </nav>
+                    <form onSubmit={submitSearch} role="search" className="hidden min-w-0 flex-1 md:block">
+                        <label className="relative block">
+                            <Search
+                                size={16}
+                                strokeWidth={1.7}
+                                className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[var(--color-muted)]"
+                            />
+                            <input
+                                type="search"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Search products"
+                                aria-label="Search products"
+                                className="w-full rounded-[2px] border border-[var(--color-line)] bg-surface py-2.5 pr-4 pl-11 text-sm placeholder:text-[var(--color-muted)] focus:border-[var(--color-moss)]"
+                            />
+                        </label>
+                    </form>
 
-                    <div className="flex items-center gap-3">
+                    <div className="ml-auto flex shrink-0 items-center gap-3">
                         {locales.length > 1 && (
                             <select
                                 aria-label="Language"
                                 value={locale}
                                 onChange={(e) => switchPreference('locale_code', e.target.value)}
-                                className="rounded-full border border-[var(--color-line)] bg-transparent px-2 py-1.5 text-xs text-[var(--color-muted)]"
+                                className="hidden rounded-[2px] border border-[var(--color-line)] bg-transparent px-2 py-1.5 text-xs text-[var(--color-muted)] md:block"
                             >
                                 {locales.map((option) => (
                                     <option key={option.code} value={option.code}>
@@ -131,7 +164,7 @@ export default function StoreLayout({ children }: PropsWithChildren) {
                                 aria-label="Currency"
                                 value={currency}
                                 onChange={(e) => switchPreference('currency_code', e.target.value)}
-                                className="rounded-full border border-[var(--color-line)] bg-transparent px-2 py-1.5 text-xs text-[var(--color-muted)]"
+                                className="hidden rounded-[2px] border border-[var(--color-line)] bg-transparent px-2 py-1.5 text-xs text-[var(--color-muted)] md:block"
                             >
                                 {currencies.map((option) => (
                                     <option key={option.code} value={option.code}>
@@ -150,7 +183,7 @@ export default function StoreLayout({ children }: PropsWithChildren) {
                         {compareCount > 0 && (
                             <Link
                                 href="/compare"
-                                className="hidden items-center gap-1.5 text-sm text-[var(--color-muted)] transition hover:text-[var(--color-ink)] sm:inline-flex"
+                                className="hidden items-center gap-1.5 text-sm text-[var(--color-muted)] transition hover:text-[var(--color-ink)] lg:inline-flex"
                             >
                                 <Scale size={15} strokeWidth={1.7} />
                                 Compare ({compareCount})
@@ -158,7 +191,7 @@ export default function StoreLayout({ children }: PropsWithChildren) {
                         )}
                         <Link
                             href="/cart"
-                            className="inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] px-4 py-2 text-sm transition hover:border-[var(--color-ink)] hover:bg-white"
+                            className="inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] px-4 py-2 text-sm transition hover:border-[var(--color-ink)] hover:bg-surface"
                         >
                             <ShoppingBag size={15} strokeWidth={1.7} />
                             <span>Cart</span>
@@ -168,11 +201,102 @@ export default function StoreLayout({ children }: PropsWithChildren) {
                         </Link>
                     </div>
                 </div>
+
+                <nav
+                    aria-label="Categories"
+                    className="mx-auto hidden max-w-7xl items-center gap-7 overflow-x-auto px-5 pb-3 text-sm whitespace-nowrap text-[var(--color-muted)] sm:px-8 md:flex"
+                >
+                    {discoveryLinks.map((link) => (
+                        <Link key={link.href + link.label} href={link.href} className="transition hover:text-[var(--color-ink)]">
+                            {link.label}
+                        </Link>
+                    ))}
+                    <span className="ml-auto flex gap-7">
+                        <Link href="/about" className="transition hover:text-[var(--color-ink)]">
+                            About
+                        </Link>
+                        <Link href="/contact" className="transition hover:text-[var(--color-ink)]">
+                            Contact
+                        </Link>
+                    </span>
+                </nav>
+
+                {menuOpen && (
+                    <div className="max-h-[calc(100dvh-140px)] overflow-y-auto border-t border-[var(--color-line)] px-5 py-4 md:hidden">
+                        <form onSubmit={submitSearch} role="search">
+                            <label className="relative block">
+                                <Search
+                                    size={16}
+                                    strokeWidth={1.7}
+                                    className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[var(--color-muted)]"
+                                />
+                                <input
+                                    type="search"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Search products"
+                                    aria-label="Search products"
+                                    className="w-full rounded-[2px] border border-[var(--color-line)] bg-surface py-2.5 pr-4 pl-11 text-sm placeholder:text-[var(--color-muted)] focus:border-[var(--color-moss)]"
+                                />
+                            </label>
+                        </form>
+                        <nav aria-label="Menu" className="mt-2 divide-y divide-[var(--color-line)]">
+                            {[
+                                ...discoveryLinks,
+                                { href: '/account', label: 'Account' },
+                                ...(compareCount > 0 ? [{ href: '/compare', label: `Compare (${compareCount})` }] : []),
+                                { href: '/about', label: 'About' },
+                                { href: '/contact', label: 'Contact' },
+                            ].map((link) => (
+                                <Link
+                                    key={link.href + link.label}
+                                    href={link.href}
+                                    onClick={() => setMenuOpen(false)}
+                                    className="flex min-h-11 items-center py-2 text-[15px]"
+                                >
+                                    {link.label}
+                                </Link>
+                            ))}
+                        </nav>
+                        {(locales.length > 1 || currencies.length > 1) && (
+                            <div className="mt-4 flex gap-3">
+                                {locales.length > 1 && (
+                                    <select
+                                        aria-label="Language"
+                                        value={locale}
+                                        onChange={(e) => switchPreference('locale_code', e.target.value)}
+                                        className="min-h-11 flex-1 rounded-[2px] border border-[var(--color-line)] bg-transparent px-3 text-sm text-[var(--color-muted)]"
+                                    >
+                                        {locales.map((option) => (
+                                            <option key={option.code} value={option.code}>
+                                                {option.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                )}
+                                {currencies.length > 1 && (
+                                    <select
+                                        aria-label="Currency"
+                                        value={currency}
+                                        onChange={(e) => switchPreference('currency_code', e.target.value)}
+                                        className="min-h-11 flex-1 rounded-[2px] border border-[var(--color-line)] bg-transparent px-3 text-sm text-[var(--color-muted)]"
+                                    >
+                                        {currencies.map((option) => (
+                                            <option key={option.code} value={option.code}>
+                                                {option.code}
+                                            </option>
+                                        ))}
+                                    </select>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                )}
             </header>
 
             {status && (
-                <div className="border-b border-[#d7e8e2] bg-[#eef7f4]">
-                    <div className="mx-auto max-w-7xl px-5 py-3 text-sm text-[#1f5f4f] sm:px-8">{status}</div>
+                <div className="border-b border-success-line bg-success-soft">
+                    <div className="mx-auto max-w-7xl px-5 py-3 text-sm text-success sm:px-8">{status}</div>
                 </div>
             )}
 
@@ -180,44 +304,41 @@ export default function StoreLayout({ children }: PropsWithChildren) {
             <InstallPrompt />
 
             {!cookieConsent?.set && (
-                <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-line)] bg-white/97 shadow-[0_-8px_30px_rgba(0,0,0,0.08)]">
-                    <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-5 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
-                        <div className="max-w-2xl">
-                            <p className="text-sm font-medium">Cookies on this store</p>
-                            <p className="mt-1 text-sm leading-6 text-[var(--color-muted)]">
-                                We use essential cookies for your cart and sign-in. With your permission we also use
-                                analytics and marketing cookies. Change your choice any time under Account, Privacy.
-                            </p>
-                            {customizing && (
-                                <div className="mt-3 flex flex-wrap gap-5 text-sm">
-                                    <label className="flex items-center gap-2">
-                                        <input type="checkbox" checked disabled /> Essential (always on)
-                                    </label>
-                                    <label className="flex items-center gap-2">
-                                        <input
-                                            type="checkbox"
-                                            checked={analytics}
-                                            onChange={(e) => setAnalytics(e.target.checked)}
-                                        />{' '}
-                                        Analytics
-                                    </label>
-                                    <label className="flex items-center gap-2">
-                                        <input
-                                            type="checkbox"
-                                            checked={marketing}
-                                            onChange={(e) => setMarketing(e.target.checked)}
-                                        />{' '}
-                                        Marketing
-                                    </label>
-                                </div>
-                            )}
-                        </div>
-                        <div className="flex flex-wrap gap-2">
+                <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-line)] bg-surface/97 shadow-[0_-8px_30px_rgba(0,0,0,0.08)]">
+                    <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:px-8">
+                        <p className="min-w-0 text-[13px] leading-5 text-[var(--color-muted)] sm:flex-1">
+                            <span className="font-medium text-[var(--color-ink)]">Cookies.</span> Essential cookies keep
+                            your cart and sign-in working; analytics and marketing are optional.
+                        </p>
+                        {customizing && (
+                            <div className="flex w-full flex-wrap gap-5 text-sm sm:w-auto">
+                                <label className="flex items-center gap-2">
+                                    <input type="checkbox" checked disabled /> Essential (always on)
+                                </label>
+                                <label className="flex items-center gap-2">
+                                    <input
+                                        type="checkbox"
+                                        checked={analytics}
+                                        onChange={(e) => setAnalytics(e.target.checked)}
+                                    />{' '}
+                                    Analytics
+                                </label>
+                                <label className="flex items-center gap-2">
+                                    <input
+                                        type="checkbox"
+                                        checked={marketing}
+                                        onChange={(e) => setMarketing(e.target.checked)}
+                                    />{' '}
+                                    Marketing
+                                </label>
+                            </div>
+                        )}
+                        <div className="flex shrink-0 gap-2">
                             {customizing ? (
                                 <button
                                     type="button"
                                     onClick={() => saveConsent(analytics, marketing)}
-                                    className="rounded-[2px] bg-[var(--color-ink)] px-4 py-2.5 text-sm text-white"
+                                    className="min-h-10 rounded-[2px] bg-[var(--color-ink)] px-3.5 text-[13px] text-white"
                                 >
                                     Save choices
                                 </button>
@@ -225,7 +346,7 @@ export default function StoreLayout({ children }: PropsWithChildren) {
                                 <button
                                     type="button"
                                     onClick={() => setCustomizing(true)}
-                                    className="rounded-[2px] border border-[var(--color-line)] px-4 py-2.5 text-sm"
+                                    className="min-h-10 rounded-[2px] border border-[var(--color-line)] px-3.5 text-[13px]"
                                 >
                                     Customize
                                 </button>
@@ -233,14 +354,14 @@ export default function StoreLayout({ children }: PropsWithChildren) {
                             <button
                                 type="button"
                                 onClick={() => saveConsent(false, false)}
-                                className="rounded-[2px] border border-[var(--color-line)] px-4 py-2.5 text-sm"
+                                className="min-h-10 rounded-[2px] border border-[var(--color-line)] px-3.5 text-[13px]"
                             >
-                                Reject non-essential
+                                Reject
                             </button>
                             <button
                                 type="button"
                                 onClick={() => saveConsent(true, true)}
-                                className="rounded-[2px] bg-[var(--color-ink)] px-4 py-2.5 text-sm text-white"
+                                className="min-h-10 rounded-[2px] bg-[var(--color-ink)] px-3.5 text-[13px] text-white"
                             >
                                 Accept all
                             </button>
@@ -249,7 +370,7 @@ export default function StoreLayout({ children }: PropsWithChildren) {
                 </div>
             )}
 
-            <footer className="mt-20 border-t border-[var(--color-line)] bg-[#f4f0ea]">
+            <footer className="mt-20 border-t border-[var(--color-line)] bg-sand">
                 <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-4">
                     <div className="md:col-span-2">
                         <p className="font-serif text-3xl tracking-tight">{name}</p>
@@ -332,7 +453,7 @@ export default function StoreLayout({ children }: PropsWithChildren) {
                                 value={newsletterEmail}
                                 onChange={(e) => setNewsletterEmail(e.target.value)}
                                 placeholder="Email address"
-                                className="w-full rounded-[2px] border border-[var(--color-line)] bg-white px-3 py-2 text-sm outline-none focus:border-[var(--color-moss)]"
+                                className="w-full rounded-[2px] border border-[var(--color-line)] bg-surface px-3 py-2 text-sm focus:border-[var(--color-moss)]"
                             />
                             <button className="shrink-0 rounded-full bg-[var(--color-moss)] px-4 py-2 text-sm font-medium text-white">
                                 Join

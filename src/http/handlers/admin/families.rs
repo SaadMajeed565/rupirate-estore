@@ -117,19 +117,29 @@ pub async fn index(
             .order_by(AttributeFamily::id.asc()),
     };
     let families = query.paginate(15).await?.with_query_string();
+    // Drawer form data: every attribute plus each family's assigned ids.
+    let attributes = all_attributes().await;
+    let links = AttributeFamilyAttribute::query()
+        .order_by(AttributeFamilyAttribute::position.asc())
+        .get()
+        .await
+        .unwrap_or_default();
+    let mut assigned_by_family: HashMap<String, Vec<i64>> = HashMap::new();
+    for link in links {
+        assigned_by_family
+            .entry(link.attribute_family_id.to_string())
+            .or_default()
+            .push(link.catalog_attribute_id);
+    }
     Ok(inertia::render(
         "Admin/Families/Index",
         props! {
             families,
+            attributes,
+            "assignedByFamily" => assigned_by_family,
             filters => serde_json::json!({ "q": q, "sort": sort }),
         },
     ))
-}
-
-pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    ensure_permission(&user, "catalog.manage").await?;
-    let attributes = all_attributes().await;
-    Ok(inertia::render("Admin/Families/Create", props! { attributes }))
 }
 
 pub async fn store(
@@ -145,32 +155,7 @@ pub async fn store(
     })
     .await?;
     sync_attributes(family.id, attribute_ids).await?;
-    Ok(Redirect::to("/admin/families").with("status", "Attribute family created."))
-}
-
-pub async fn edit(
-    Authenticated(user): Authenticated<User>,
-    attribute_family: AttributeFamily,
-) -> laravel::Result<Page> {
-    ensure_permission(&user, "catalog.manage").await?;
-    let attributes = all_attributes().await;
-    let assigned_attribute_ids: Vec<i64> = AttributeFamilyAttribute::query()
-        .filter(AttributeFamilyAttribute::attribute_family_id.eq(attribute_family.id))
-        .order_by(AttributeFamilyAttribute::position.asc())
-        .get()
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .map(|link| link.catalog_attribute_id)
-        .collect();
-    Ok(inertia::render(
-        "Admin/Families/Edit",
-        props! {
-            family => attribute_family,
-            attributes,
-            assignedAttributeIds => assigned_attribute_ids,
-        },
-    ))
+    Ok(Redirect::to("/admin/catalog-structure?tab=families").with("status", "Attribute family created."))
 }
 
 pub async fn update(
@@ -185,8 +170,7 @@ pub async fn update(
     let position = input.position;
     laravel::model::update!(attribute_family { name, code, position }).await?;
     sync_attributes(attribute_family.id, attribute_ids).await?;
-    Ok(Redirect::to(format!("/admin/families/{}/edit", attribute_family.id))
-        .with("status", "Attribute family updated."))
+    Ok(Redirect::to("/admin/catalog-structure?tab=families").with("status", "Attribute family updated."))
 }
 
 pub async fn destroy(
@@ -200,5 +184,5 @@ pub async fn destroy(
         .attribute_family_id(None::<i64>)
         .await?;
     attribute_family.delete().await?;
-    Ok(Redirect::to("/admin/families").with("status", "Attribute family deleted."))
+    Ok(Redirect::to("/admin/catalog-structure?tab=families").with("status", "Attribute family deleted."))
 }

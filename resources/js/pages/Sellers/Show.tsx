@@ -25,7 +25,7 @@ export default function SellerShow({
     return (
         <StoreLayout>
             <Head title={seller.store_name} />
-            <section className="border-b border-[var(--color-line)] bg-[#f5f1ea]">
+            <section className="border-b border-[var(--color-line)] bg-sand">
                 <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
                     <p className="text-xs font-medium tracking-[0.24em] text-[var(--color-muted)] uppercase">
                         Seller storefront
@@ -33,7 +33,7 @@ export default function SellerShow({
                     <h1 className="mt-4 font-serif text-5xl tracking-tight sm:text-6xl">{seller.store_name}</h1>
                     {seller.rating_count > 0 && (
                         <p className="mt-3 text-sm text-[var(--color-muted)]">
-                            <span className="text-[#b07d2b]">{'★'.repeat(Math.round(seller.rating_average))}</span>{' '}
+                            <span className="text-warning">{'★'.repeat(Math.round(seller.rating_average))}</span>{' '}
                             {seller.rating_average.toFixed(1)} from {seller.rating_count} product review
                             {seller.rating_count === 1 ? '' : 's'}
                         </p>

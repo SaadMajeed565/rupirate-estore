@@ -158,9 +158,27 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     for group in &groups {
         payload.push(group_payload(group).await);
     }
+    let all_prices = GroupPrice::query().get().await.unwrap_or_default();
+    let mut prices_by_group: std::collections::HashMap<String, Vec<serde_json::Value>> =
+        std::collections::HashMap::new();
+    for rule in &all_prices {
+        prices_by_group
+            .entry(rule.customer_group_id.to_string())
+            .or_default()
+            .push(serde_json::json!({
+                "product_id": rule.product_id,
+                "kind": rule.kind,
+                "percent_off": rule.percent_basis_points.unwrap_or(0) / 100,
+                "price_cents": rule.price_cents.unwrap_or(0),
+            }));
+    }
     Ok(inertia::render(
         "Admin/CustomerGroups/Index",
-        props! { groups => payload },
+        props! {
+            groups => payload,
+            products => product_options().await,
+            "pricesByGroup" => prices_by_group,
+        },
     ))
 }
 
@@ -183,14 +201,6 @@ async fn product_options() -> Vec<serde_json::Value> {
         .collect()
 }
 
-pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    ensure_permission(&user, "customers.manage").await?;
-    Ok(inertia::render(
-        "Admin/CustomerGroups/Create",
-        props! { products => product_options().await },
-    ))
-}
-
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(input): Valid<StoreGroup>,
@@ -209,34 +219,6 @@ pub async fn store(
     .await?;
     sync_prices(group.id, &input.prices).await?;
     Ok(Redirect::to("/admin/customer-groups").with("status", "Customer group created."))
-}
-
-pub async fn edit(Authenticated(user): Authenticated<User>, group: CustomerGroup) -> laravel::Result<Page> {
-    ensure_permission(&user, "customers.manage").await?;
-    let prices = GroupPrice::query()
-        .filter(GroupPrice::customer_group_id.eq(group.id))
-        .get()
-        .await
-        .unwrap_or_default();
-    let price_payload: Vec<serde_json::Value> = prices
-        .iter()
-        .map(|rule| {
-            serde_json::json!({
-                "product_id": rule.product_id,
-                "kind": rule.kind,
-                "percent_off": rule.percent_basis_points.unwrap_or(0) / 100,
-                "price_cents": rule.price_cents.unwrap_or(0),
-            })
-        })
-        .collect();
-    Ok(inertia::render(
-        "Admin/CustomerGroups/Edit",
-        props! {
-            group,
-            prices => price_payload,
-            products => product_options().await,
-        },
-    ))
 }
 
 pub async fn update(
@@ -263,7 +245,7 @@ pub async fn update(
     })
     .await?;
     sync_prices(id, &input.prices).await?;
-    Ok(Redirect::to(format!("/admin/customer-groups/{id}/edit")).with("status", "Customer group updated."))
+    Ok(Redirect::to("/admin/customer-groups").with("status", "Customer group updated."))
 }
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, group: CustomerGroup) -> laravel::Result<Redirect> {

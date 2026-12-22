@@ -18,7 +18,7 @@ export default function Login({ socialProviders = [] }: { socialProviders?: stri
         <StoreLayout>
             <Head title="Login" />
             <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8">
-                <div className="mx-auto max-w-md rounded-[2px] border border-[var(--color-line)] bg-white p-8 sm:p-10">
+                <div className="mx-auto max-w-md rounded-[2px] border border-[var(--color-line)] bg-surface p-8 sm:p-10">
                     <p className="text-xs font-medium tracking-[0.24em] text-[var(--color-muted)] uppercase">
                         Welcome back
                     </p>
@@ -34,9 +34,9 @@ export default function Login({ socialProviders = [] }: { socialProviders?: stri
                                 type="email"
                                 value={form.data.email}
                                 onChange={(e) => form.setData('email', e.target.value)}
-                                className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 outline-none focus:border-[var(--color-moss)]"
+                                className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 focus:border-[var(--color-moss)]"
                             />
-                            {form.errors.email && <p className="mt-2 text-xs text-[#b45443]">{form.errors.email}</p>}
+                            {form.errors.email && <p className="mt-2 text-xs text-danger">{form.errors.email}</p>}
                         </label>
                         <label className="block text-sm">
                             <span className="mb-2 block text-[var(--color-muted)]">Password</span>
@@ -44,10 +44,10 @@ export default function Login({ socialProviders = [] }: { socialProviders?: stri
                                 type="password"
                                 value={form.data.password}
                                 onChange={(e) => form.setData('password', e.target.value)}
-                                className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 outline-none focus:border-[var(--color-moss)]"
+                                className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 focus:border-[var(--color-moss)]"
                             />
                             {form.errors.password && (
-                                <p className="mt-2 text-xs text-[#b45443]">{form.errors.password}</p>
+                                <p className="mt-2 text-xs text-danger">{form.errors.password}</p>
                             )}
                         </label>
                         <div className="flex items-center justify-between gap-4">

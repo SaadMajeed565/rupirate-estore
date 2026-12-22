@@ -67,7 +67,7 @@ async fn catalog_and_cart_rules_stack_before_coupon_with_order_snapshot(app: App
             "is_active": true
         }))
         .await
-        .assert_redirect_to("/admin/marketing/rules");
+        .assert_redirect_to("/admin/promotions?tab=rules");
     app.post("/admin/marketing/rules")
         .acting_as(&admin)
         .json(json!({
@@ -77,7 +77,7 @@ async fn catalog_and_cart_rules_stack_before_coupon_with_order_snapshot(app: App
             "buy_quantity": 0, "get_quantity": 0, "is_active": true
         }))
         .await
-        .assert_redirect_to("/admin/marketing/rules");
+        .assert_redirect_to("/admin/promotions?tab=rules");
     create!(Coupon {
         code: "SAVE10".to_string(),
         kind: "percent".to_string(),
@@ -193,7 +193,7 @@ async fn buy_x_get_y_free_shipping_priority_and_stop_processing(app: Application
             .acting_as(&admin)
             .json(body)
             .await
-            .assert_redirect_to("/admin/marketing/rules");
+            .assert_redirect_to("/admin/promotions?tab=rules");
     }
 
     let add = app
@@ -258,7 +258,7 @@ async fn cms_pages_blocks_banners_and_footer_render(app: Application) {
             "show_in_footer": true, "position": 1, "is_active": true
         }))
         .await
-        .assert_redirect_to("/admin/marketing/pages");
+        .assert_redirect_to("/admin/content?tab=pages");
     let page = CmsPage::query().first().await.unwrap().unwrap();
     assert_eq!(page.slug, "our-story");
 
@@ -278,7 +278,7 @@ async fn cms_pages_blocks_banners_and_footer_render(app: Application) {
             "position": 0, "is_active": true
         }))
         .await
-        .assert_redirect_to("/admin/marketing/pages");
+        .assert_redirect_to("/admin/content?tab=pages");
     app.get("/about")
         .await
         .assert_ok()
@@ -293,7 +293,7 @@ async fn cms_pages_blocks_banners_and_footer_render(app: Application) {
             "button_text": "Shop now", "position": 0, "is_active": true
         }))
         .await
-        .assert_redirect_to("/admin/marketing/banners");
+        .assert_redirect_to("/admin/content?tab=banners");
     app.post("/admin/marketing/banners")
         .acting_as(&admin)
         .json(json!({
@@ -301,7 +301,7 @@ async fn cms_pages_blocks_banners_and_footer_render(app: Application) {
             "ends_at": "2020-01-01T00:00:00Z"
         }))
         .await
-        .assert_redirect_to("/admin/marketing/banners");
+        .assert_redirect_to("/admin/content?tab=banners");
     app.post("/admin/marketing/blocks")
         .acting_as(&admin)
         .json(json!({
@@ -309,7 +309,7 @@ async fn cms_pages_blocks_banners_and_footer_render(app: Application) {
             "position": 0, "is_active": true
         }))
         .await
-        .assert_redirect_to("/admin/marketing/blocks");
+        .assert_redirect_to("/admin/content?tab=blocks");
 
     assert_eq!(Banner::query().count().await.unwrap(), 2);
     assert_eq!(CmsBlock::query().count().await.unwrap(), 1);
@@ -357,14 +357,14 @@ async fn newsletter_double_opt_in_campaign_send_and_tracking(app: Application) {
         .acting_as(&admin)
         .json(json!({ "subject": "Spring news", "body": "New arrivals are here." }))
         .await
-        .assert_redirect_to("/admin/marketing/campaigns");
+        .assert_redirect_to("/admin/email?tab=campaigns");
     let campaign = NewsletterCampaign::query().first().await.unwrap().unwrap();
     assert_eq!(campaign.status, "draft");
 
     app.post(format!("/admin/marketing/campaigns/{}/send", campaign.id))
         .acting_as(&admin)
         .await
-        .assert_redirect_to("/admin/marketing/campaigns");
+        .assert_redirect_to("/admin/email?tab=campaigns");
 
     let campaign = NewsletterCampaign::find(campaign.id).await.unwrap().unwrap();
     assert_eq!(campaign.status, "sent");
@@ -407,12 +407,12 @@ async fn search_synonyms_redirects_logging_and_popular(app: Application) {
         .acting_as(&admin)
         .json(json!({ "term": "trainers", "synonyms": "sneakers", "is_active": true }))
         .await
-        .assert_redirect_to("/admin/marketing/search");
+        .assert_redirect_to("/admin/search-seo?tab=search");
     app.post("/admin/marketing/search")
         .acting_as(&admin)
         .json(json!({ "term": "sale", "redirect_url": "/products", "is_active": true }))
         .await
-        .assert_redirect_to("/admin/marketing/search");
+        .assert_redirect_to("/admin/search-seo?tab=search");
     assert_eq!(SearchSynonym::query().count().await.unwrap(), 2);
 
     // Synonym expansion finds the sneakers.
@@ -455,7 +455,7 @@ async fn url_rewrites_and_slug_change_history(app: Application) {
         .acting_as(&admin)
         .json(json!({ "source_path": "/legacy", "target_path": "/products", "status_code": 301, "is_active": true }))
         .await
-        .assert_redirect_to("/admin/marketing/rewrites");
+        .assert_redirect_to("/admin/search-seo?tab=rewrites");
     let response = app.get("/legacy").await;
     response.assert_redirect_to("/products");
     response.assert_status(301);
@@ -464,7 +464,7 @@ async fn url_rewrites_and_slug_change_history(app: Application) {
         .acting_as(&admin)
         .json(json!({ "source_path": "/temp", "target_path": "/about", "status_code": 302, "is_active": true }))
         .await
-        .assert_redirect_to("/admin/marketing/rewrites");
+        .assert_redirect_to("/admin/search-seo?tab=rewrites");
     let response = app.get("/temp").await;
     response.assert_redirect_to("/about");
     response.assert_status(302);
@@ -474,7 +474,7 @@ async fn url_rewrites_and_slug_change_history(app: Application) {
         .acting_as(&admin)
         .json(json!({ "source_path": "/about", "target_path": "/products", "status_code": 301, "is_active": true }))
         .await
-        .assert_redirect_to("/admin/marketing/rewrites");
+        .assert_redirect_to("/admin/search-seo?tab=rewrites");
     app.get("/about").await.assert_ok();
 
     // Renaming a product slug records redirect history automatically.

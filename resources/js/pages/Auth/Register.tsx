@@ -19,7 +19,7 @@ export default function Register({ socialProviders = [] }: { socialProviders?: s
         <StoreLayout>
             <Head title="Create account" />
             <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8">
-                <div className="mx-auto max-w-md rounded-[2px] border border-[var(--color-line)] bg-white p-8 sm:p-10">
+                <div className="mx-auto max-w-md rounded-[2px] border border-[var(--color-line)] bg-surface p-8 sm:p-10">
                     <p className="text-xs font-medium tracking-[0.24em] text-[var(--color-muted)] uppercase">
                         Get started
                     </p>
@@ -34,9 +34,9 @@ export default function Register({ socialProviders = [] }: { socialProviders?: s
                             <input
                                 value={form.data.name}
                                 onChange={(e) => form.setData('name', e.target.value)}
-                                className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 outline-none focus:border-[var(--color-moss)]"
+                                className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 focus:border-[var(--color-moss)]"
                             />
-                            {form.errors.name && <p className="mt-2 text-xs text-[#b45443]">{form.errors.name}</p>}
+                            {form.errors.name && <p className="mt-2 text-xs text-danger">{form.errors.name}</p>}
                         </label>
                         <label className="block text-sm">
                             <span className="mb-2 block text-[var(--color-muted)]">Email</span>
@@ -44,9 +44,9 @@ export default function Register({ socialProviders = [] }: { socialProviders?: s
                                 type="email"
                                 value={form.data.email}
                                 onChange={(e) => form.setData('email', e.target.value)}
-                                className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 outline-none focus:border-[var(--color-moss)]"
+                                className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 focus:border-[var(--color-moss)]"
                             />
-                            {form.errors.email && <p className="mt-2 text-xs text-[#b45443]">{form.errors.email}</p>}
+                            {form.errors.email && <p className="mt-2 text-xs text-danger">{form.errors.email}</p>}
                         </label>
                         <label className="block text-sm">
                             <span className="mb-2 block text-[var(--color-muted)]">Password</span>
@@ -55,13 +55,13 @@ export default function Register({ socialProviders = [] }: { socialProviders?: s
                                 autoComplete="new-password"
                                 value={form.data.password}
                                 onChange={(e) => form.setData('password', e.target.value)}
-                                className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 outline-none focus:border-[var(--color-moss)]"
+                                className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 focus:border-[var(--color-moss)]"
                             />
                             <span className="mt-1.5 block text-xs text-[var(--color-muted)]">
                                 At least 8 characters.
                             </span>
                             {form.errors.password && (
-                                <p className="mt-2 text-xs text-[#b45443]">{form.errors.password}</p>
+                                <p className="mt-2 text-xs text-danger">{form.errors.password}</p>
                             )}
                         </label>
                         <label className="block text-sm">
@@ -71,10 +71,10 @@ export default function Register({ socialProviders = [] }: { socialProviders?: s
                                 autoComplete="new-password"
                                 value={form.data.password_confirmation}
                                 onChange={(e) => form.setData('password_confirmation', e.target.value)}
-                                className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 outline-none focus:border-[var(--color-moss)]"
+                                className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 focus:border-[var(--color-moss)]"
                             />
                             {form.errors.password_confirmation && (
-                                <p className="mt-2 text-xs text-[#b45443]">{form.errors.password_confirmation}</p>
+                                <p className="mt-2 text-xs text-danger">{form.errors.password_confirmation}</p>
                             )}
                         </label>
                         <button

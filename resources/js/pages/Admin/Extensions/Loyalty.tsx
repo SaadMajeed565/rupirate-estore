@@ -1,7 +1,10 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import DataGrid, { exportSelectionCsv } from '../../../components/admin/DataGrid';
 import { inputClass, primaryButtonClass } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
+import AdminTabs from '../../../components/admin/AdminTabs';
+import { loyaltyTabs } from '../../../components/admin/hubs';
 
 type Settings = {
     enabled: boolean;
@@ -32,11 +35,13 @@ type Transaction = {
 };
 
 export default function AdminLoyalty({
+    tab,
     settings,
     groups,
     accounts,
     transactions,
 }: {
+    tab: string;
     settings: Settings;
     groups: Group[];
     accounts: Account[];
@@ -74,16 +79,18 @@ export default function AdminLoyalty({
     );
 
     return (
-        <AdminLayout title="Loyalty" active="extensions-loyalty">
+        <AdminLayout title="Loyalty" active="loyalty">
             <Head title="Admin Loyalty" />
-            <div className="rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-5">
+            <AdminTabs tabs={loyaltyTabs} active={tab} label="Loyalty sections" />
+            {tab === 'settings' && (<>
+<div className="rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-5">
                 <h2 className="font-serif text-2xl tracking-tight">Loyalty settings</h2>
                 <p className="mt-1 text-sm text-[var(--color-muted)]">
                     Stacking order: group price, tier price, catalog rules, cart rules, coupon, loyalty points, then
                     gift card.
                 </p>
                 <form
-                    className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3"
+                    className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
                     onSubmit={(e) => {
                         e.preventDefault();
                         form.post('/admin/extensions/loyalty/settings', { preserveScroll: true });
@@ -103,14 +110,15 @@ export default function AdminLoyalty({
                     {numberField('Minimum redeem (points)', 'min_redeem_points', 'Smallest redemption allowed.')}
                     {numberField('Max redeem (% of order)', 'max_redeem_percent', 'Cap against discounted subtotal.')}
                     {numberField('Expiry (days)', 'expiry_days', '0 = points never expire.')}
-                    <button type="submit" className={`${primaryButtonClass} col-span-2 lg:col-span-3`}>
+                    <button type="submit" className={`${primaryButtonClass} sm:col-span-2 lg:col-span-3`}>
                         Save settings
                     </button>
                 </form>
             </div>
 
-            <div className="mt-6 grid gap-6 lg:grid-cols-2">
-                <div className="rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-5">
+            </>)}
+{tab === 'settings' && (
+            <div className="mt-6 rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-5">
                     <h2 className="font-serif text-2xl tracking-tight">Group earn multipliers</h2>
                     <ul className="mt-3 space-y-2">
                         {groups.map((group) => (
@@ -148,8 +156,9 @@ export default function AdminLoyalty({
                         ))}
                     </ul>
                 </div>
-
-                <div className="rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-5">
+            )}
+            {tab === 'balances' && (<>
+            <div className="rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-5">
                     <h2 className="font-serif text-2xl tracking-tight">Adjust points</h2>
                     <div className="mt-4 grid gap-3">
                         <input
@@ -187,63 +196,133 @@ export default function AdminLoyalty({
                         </button>
                     </div>
                 </div>
-            </div>
-
-            <div className="mt-6 rounded-[2px] border border-[var(--color-line)] bg-white">
+<div className="mt-6 rounded-[2px] border border-[var(--color-line)] bg-surface">
                 <div className="border-b border-[var(--color-line)] px-6 py-5">
                     <h2 className="font-serif text-2xl tracking-tight">Balances</h2>
                 </div>
-                <ul>
-                    {accounts.map((account) => (
-                        <li
-                            key={account.id}
-                            className="flex flex-wrap justify-between gap-3 border-t border-[var(--color-line)] px-6 py-3 text-sm first:border-t-0"
-                        >
-                            <span>
-                                {account.name ?? account.email}{' '}
-                                <span className="text-[var(--color-muted)]">{account.email}</span>
-                            </span>
-                            <span>
-                                <span className="font-medium">{account.points_balance} pts</span>
-                                <span className="text-[var(--color-muted)]">
-                                    {' '}
-                                    · earned {account.lifetime_earned} · redeemed {account.lifetime_redeemed}
+                <DataGrid
+                    id="admin-extensions-loyalty-balances"
+                    rows={accounts}
+                    rowId={(account) => account.id}
+                    pageSize={15}
+                    searchText={(a) => `${a.name ?? ''} ${a.email ?? ''}`}
+                    searchPlaceholder="Search balances..."
+                    emptyTitle="No loyalty accounts yet"
+                    massActions={[
+                        {
+                            value: 'export',
+                            label: 'Export selected CSV',
+                            run: (ids) =>
+                                exportSelectionCsv('loyalty-balances.csv', accounts.filter((a) => ids.includes(a.id)), [
+                                    { label: 'Customer', value: (a) => a.name ?? '' },
+                                    { label: 'Email', value: (a) => a.email ?? '' },
+                                    { label: 'Balance (pts)', value: (a) => a.points_balance },
+                                    { label: 'Lifetime earned', value: (a) => a.lifetime_earned },
+                                    { label: 'Lifetime redeemed', value: (a) => a.lifetime_redeemed },
+                                ]),
+                        },
+                    ]}
+                    columns={[
+                        {
+                            key: 'customer',
+                            label: 'Customer',
+                            sortValue: (a) => a.name ?? a.email ?? '',
+                            render: (a) => (
+                                <span>
+                                    {a.name ?? a.email} <span className="text-[var(--color-muted)]">{a.email}</span>
                                 </span>
-                            </span>
-                        </li>
-                    ))}
-                    {accounts.length === 0 && (
-                        <li className="px-6 py-8 text-sm text-[var(--color-muted)]">No loyalty accounts yet.</li>
-                    )}
-                </ul>
+                            ),
+                        },
+                        {
+                            key: 'balance',
+                            label: 'Balance',
+                            sortValue: (a) => a.points_balance,
+                            render: (a) => <span className="font-medium">{a.points_balance} pts</span>,
+                        },
+                        {
+                            key: 'earned',
+                            label: 'Earned',
+                            hideOnMobile: true,
+                            sortValue: (a) => a.lifetime_earned,
+                            render: (a) => <span className="text-[var(--color-muted)]">{a.lifetime_earned}</span>,
+                        },
+                        {
+                            key: 'redeemed',
+                            label: 'Redeemed',
+                            hideOnMobile: true,
+                            sortValue: (a) => a.lifetime_redeemed,
+                            render: (a) => <span className="text-[var(--color-muted)]">{a.lifetime_redeemed}</span>,
+                        },
+                    ]}
+                />
             </div>
 
-            <div className="mt-6 rounded-[2px] border border-[var(--color-line)] bg-white">
+            <div className="mt-6 rounded-[2px] border border-[var(--color-line)] bg-surface">
                 <div className="border-b border-[var(--color-line)] px-6 py-5">
                     <h2 className="font-serif text-2xl tracking-tight">Recent activity</h2>
                 </div>
-                <ul>
-                    {transactions.map((row) => (
-                        <li
-                            key={row.id}
-                            className="flex flex-wrap justify-between gap-3 border-t border-[var(--color-line)] px-6 py-3 text-sm first:border-t-0"
-                        >
-                            <span>
-                                {row.kind} · customer #{row.user_id}
-                                {row.order_id ? ` · order #${row.order_id}` : ''}
-                                {row.note ? <span className="text-[var(--color-muted)]"> · {row.note}</span> : ''}
-                            </span>
-                            <span>
-                                {row.points >= 0 ? '+' : ''}
-                                {row.points} pts · balance {row.balance_after}
-                            </span>
-                        </li>
-                    ))}
-                    {transactions.length === 0 && (
-                        <li className="px-6 py-8 text-sm text-[var(--color-muted)]">No activity yet.</li>
-                    )}
-                </ul>
+                <DataGrid
+                    id="admin-extensions-loyalty-activity"
+                    rows={transactions}
+                    rowId={(row) => row.id}
+                    pageSize={15}
+                    searchText={(row) => `${row.kind} ${row.user_id} ${row.order_id ?? ''} ${row.note ?? ''}`}
+                    searchPlaceholder="Search activity..."
+                    emptyTitle="No activity yet"
+                    massActions={[
+                        {
+                            value: 'export',
+                            label: 'Export selected CSV',
+                            run: (ids) =>
+                                exportSelectionCsv('loyalty-activity.csv', transactions.filter((row) => ids.includes(row.id)), [
+                                    { label: 'Kind', value: (row) => row.kind },
+                                    { label: 'Customer', value: (row) => row.user_id },
+                                    { label: 'Order', value: (row) => row.order_id ?? '' },
+                                    { label: 'Points', value: (row) => row.points },
+                                    { label: 'Balance after', value: (row) => row.balance_after },
+                                    { label: 'Note', value: (row) => row.note ?? '' },
+                                    { label: 'Date', value: (row) => row.created_at ?? '' },
+                                ]),
+                        },
+                    ]}
+                    columns={[
+                        { key: 'kind', label: 'Kind', sortValue: (row) => row.kind, render: (row) => row.kind },
+                        {
+                            key: 'customer',
+                            label: 'Customer',
+                            hideOnMobile: true,
+                            sortValue: (row) => row.user_id,
+                            render: (row) => (
+                                <span className="text-[var(--color-muted)]">
+                                    customer #{row.user_id}
+                                    {row.order_id ? ` · order #${row.order_id}` : ''}
+                                </span>
+                            ),
+                        },
+                        {
+                            key: 'note',
+                            label: 'Note',
+                            hideOnMobile: true,
+                            sortValue: (row) => row.note ?? '',
+                            render: (row) => <span className="text-[var(--color-muted)]">{row.note ?? '—'}</span>,
+                        },
+                        {
+                            key: 'points',
+                            label: 'Points',
+                            sortValue: (row) => row.points,
+                            render: (row) => `${row.points >= 0 ? '+' : ''}${row.points} pts`,
+                        },
+                        {
+                            key: 'balance',
+                            label: 'Balance after',
+                            hideOnMobile: true,
+                            sortValue: (row) => row.balance_after,
+                            render: (row) => row.balance_after,
+                        },
+                    ]}
+                />
             </div>
+        </>)}
         </AdminLayout>
     );
 }

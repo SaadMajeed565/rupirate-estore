@@ -70,6 +70,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
             recentCustomers => recent_customers,
             "salesSeries" => crate::operations::dashboard_sales_series().await,
             "unreadNotifications" => crate::operations::unread_notification_count(user.id).await,
+            "attention" => crate::http::handlers::admin::attention_counts(user.id).await,
             "stats" => serde_json::json!({
                 "productCount": product_count,
                 "categoryCount": category_count,

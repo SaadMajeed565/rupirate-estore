@@ -132,7 +132,7 @@ pub async fn store(
     })
     .await?;
 
-    Ok(Redirect::to("/admin/coupons").with("status", "Coupon created."))
+    Ok(Redirect::to("/admin/promotions?tab=coupons").with("status", "Coupon created."))
 }
 
 pub async fn edit(Authenticated(user): Authenticated<User>, coupon: Coupon) -> laravel::Result<Page> {
@@ -175,5 +175,5 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, coupon: Coupon) -
 
     coupon.delete().await?;
 
-    Ok(Redirect::to("/admin/coupons").with("status", "Coupon deleted."))
+    Ok(Redirect::to("/admin/promotions?tab=coupons").with("status", "Coupon deleted."))
 }

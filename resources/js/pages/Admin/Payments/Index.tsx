@@ -1,17 +1,24 @@
 import { Link, router } from '@inertiajs/react';
 import Pagination from '../../../components/Pagination';
+import DataGrid, { exportSelectionCsv } from '../../../components/admin/DataGrid';
 import StatusBadge from '../../../components/admin/StatusBadge';
 import { cardClass, primaryButtonClass, secondaryButtonClass } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
+import AdminDrawer from '../../../components/admin/AdminDrawer';
+import PaymentMethodForm from '../../../components/admin/PaymentMethodForm';
+import { useDrawer } from '../../../components/admin/useDrawer';
 import type { Paginator, PaymentMethod } from '../../../types';
 
 const BUILTIN = ['stripe', 'bank_transfer', 'cod', 'paddle'];
 
 export default function Index({ methods }: { methods: Paginator<PaymentMethod> }) {
+    const [drawer, setDrawer] = useDrawer(methods.data, (m) => String(m.id));
     function destroy(item: PaymentMethod) {
         if (!confirm(`Delete payment method "${item.title}"?`)) return;
         router.delete(`/admin/payments/${item.id}`, { preserveScroll: true });
     }
+    const bulk = (action: string) => (ids: number[]) =>
+        router.post('/admin/bulk/payment-methods', { action, ids }, { preserveScroll: true });
     return (
         <AdminLayout title="Payment methods" active="payments">
             <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -19,33 +26,73 @@ export default function Index({ methods }: { methods: Paginator<PaymentMethod> }
                     <h2 className="font-serif text-2xl text-[var(--color-ink)]">Payment methods</h2>
                     <p className="mt-1 text-sm text-[var(--color-muted)]">Enabled methods appear at checkout in this order. Offline orders stay pending until marked paid.</p>
                 </div>
-                <Link href="/admin/payments/create" className={primaryButtonClass}>New offline method</Link>
+                <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>New offline method</button>
             </div>
             <div className={`${cardClass} overflow-hidden`}>
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-[700px] text-left text-sm">
-                        <thead className="bg-[#faf8f4] text-xs uppercase tracking-wide text-[var(--color-muted)]">
-                            <tr><th className="px-5 py-3 font-medium">Method</th><th className="px-5 py-3 font-medium">Kind</th><th className="px-5 py-3 font-medium">Status</th><th className="px-5 py-3 text-right font-medium">Actions</th></tr>
-                        </thead>
-                        <tbody>
-                            {methods.data.map((item) => (
-                                <tr key={item.id} className="border-t border-[var(--color-line)] hover:bg-[#fbfaf7]">
-                                    <td className="px-5 py-4 font-medium">{item.title}<span className="block text-xs font-normal text-[var(--color-muted)]">{item.code}</span></td>
-                                    <td className="px-5 py-4 capitalize">{item.kind}</td>
-                                    <td className="px-5 py-4"><StatusBadge tone={item.is_enabled ? 'moss' : 'slate'}>{item.is_enabled ? 'Enabled' : 'Disabled'}</StatusBadge></td>
-                                    <td className="px-5 py-4"><div className="flex justify-end gap-2">
-                                        <Link href={`/admin/payments/${item.id}/edit`} className={secondaryButtonClass}>Edit</Link>
-                                        {!BUILTIN.includes(item.code) && (
-                                            <button type="button" className="inline-flex items-center justify-center rounded-[2px] border border-[#e5c9c2] bg-white px-3 py-2 text-sm font-medium text-[#b45443] hover:bg-[#fff7f5]" onClick={() => destroy(item)}>Delete</button>
-                                        )}
-                                    </div></td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <DataGrid
+                    id="admin-payment-methods"
+                    rows={methods.data}
+                    rowId={(item) => item.id}
+                    emptyTitle="No payment methods found"
+                    emptyHint="Add an offline payment method to offer it at checkout."
+                    massActions={[
+                        { value: 'activate', label: 'Activate', run: bulk('activate') },
+                        { value: 'deactivate', label: 'Deactivate', run: bulk('deactivate') },
+                        {
+                            value: 'export',
+                            label: 'Export selected CSV',
+                            run: (ids) =>
+                                exportSelectionCsv('payment-methods.csv', methods.data.filter((m) => ids.includes(m.id)), [
+                                    { label: 'Title', value: (m) => m.title },
+                                    { label: 'Code', value: (m) => m.code },
+                                    { label: 'Kind', value: (m) => m.kind },
+                                    { label: 'Status', value: (m) => (m.is_enabled ? 'Enabled' : 'Disabled') },
+                                ]),
+                        },
+                    ]}
+                    columns={[
+                        {
+                            key: 'method',
+                            label: 'Method',
+                            sortValue: (m) => m.title,
+                            render: (m) => (
+                                <span className="font-medium">
+                                    {m.title}
+                                    <span className="block text-xs font-normal text-[var(--color-muted)]">{m.code}</span>
+                                </span>
+                            ),
+                        },
+                        { key: 'kind', label: 'Kind', hideOnMobile: true, sortValue: (m) => m.kind, render: (m) => <span className="capitalize">{m.kind}</span> },
+                        {
+                            key: 'status',
+                            label: 'Status',
+                            sortValue: (m) => (m.is_enabled ? 'enabled' : 'disabled'),
+                            render: (m) => <StatusBadge tone={m.is_enabled ? 'moss' : 'slate'}>{m.is_enabled ? 'Enabled' : 'Disabled'}</StatusBadge>,
+                        },
+                        {
+                            key: 'actions',
+                            label: 'Actions',
+                            align: 'right',
+                            render: (m) => (
+                                <div className="flex justify-end gap-2">
+                                    <button type="button" onClick={() => setDrawer(m)} className={secondaryButtonClass}>Edit</button>
+                                    {!BUILTIN.includes(m.code) && (
+                                        <button type="button" className="inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft" onClick={() => destroy(m)}>Delete</button>
+                                    )}
+                                </div>
+                            ),
+                        },
+                    ]}
+                />
+                <Pagination paginator={methods} />
             </div>
-            <Pagination paginator={methods} />
+            <AdminDrawer
+                title={drawer === 'new' || drawer === null ? 'New offline method' : `Edit ${drawer.title}`}
+                open={drawer !== null}
+                onClose={() => setDrawer(null)}
+            >
+                {drawer && <PaymentMethodForm key={drawer === 'new' ? 'new' : drawer.id} method={drawer === 'new' ? undefined : drawer} onCancel={() => setDrawer(null)} />}
+            </AdminDrawer>
         </AdminLayout>
     );
 }

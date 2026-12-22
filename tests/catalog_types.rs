@@ -212,9 +212,13 @@ async fn downloadable_checkout_needs_no_shipping_and_grants_entitlement(app: App
     app.get("/account/downloads")
         .acting_as(&customer)
         .await
+        .assert_redirect_to("/account/wallet?tab=downloads");
+    app.get("/account/wallet?tab=downloads")
+        .acting_as(&customer)
+        .await
         .assert_ok()
         .assert_inertia()
-        .component("Account/Downloads")
+        .component("Account/Wallet")
         .has("downloads");
 }
 

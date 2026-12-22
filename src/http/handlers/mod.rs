@@ -14,4 +14,3 @@ pub mod pages;
 pub mod preferences;
 pub mod products;
 pub mod seo;
-pub mod welcome;

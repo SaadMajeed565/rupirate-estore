@@ -23,10 +23,27 @@ fn flash(request: &Request, message: &str) {
     }
 }
 
+#[laravel::query]
+pub struct TabQuery {
+    #[validate(max_length(32))]
+    pub tab: Option<String>,
+}
+
+fn tab_or<'a>(query: &'a TabQuery, allowed: &[&str], fallback: &'a str) -> &'a str {
+    match query.tab.as_deref() {
+        Some(tab) if allowed.contains(&tab) => tab,
+        _ => fallback,
+    }
+}
+
 // ---------------------------------------------------------------- bookings
 
-pub async fn bookings_index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+pub async fn bookings_index(
+    Authenticated(user): Authenticated<User>,
+    Query(query): Query<TabQuery>,
+) -> laravel::Result<Page> {
     guard(&user).await?;
+    let tab = tab_or(&query, &["calendar", "schedules"], "calendar");
     let products = Product::query()
         .filter(Product::product_type.eq("booking".to_string()))
         .order_by(Product::name.asc())
@@ -76,6 +93,7 @@ pub async fn bookings_index(Authenticated(user): Authenticated<User>) -> laravel
     Ok(inertia::render(
         "Admin/Extensions/Bookings",
         props! {
+            tab => tab,
             products => products.iter().map(|p| serde_json::json!({"id": p.id, "name": p.name})).collect::<Vec<_>>(),
             schedules,
             blackouts,
@@ -122,7 +140,7 @@ pub async fn schedules_store(
             request,
             "Check the schedule: weekday 1-7, end after start, duration at least 5 minutes.",
         );
-        return Ok(Redirect::to("/admin/extensions/bookings"));
+        return Ok(Redirect::to("/admin/bookings?tab=schedules"));
     }
     let _ = create!(BookingSchedule {
         product_id: input.product_id,
@@ -135,7 +153,7 @@ pub async fn schedules_store(
     })
     .await?;
     flash(request, "Schedule added.");
-    Ok(Redirect::to("/admin/extensions/bookings"))
+    Ok(Redirect::to("/admin/bookings?tab=schedules"))
 }
 
 pub async fn schedules_destroy(
@@ -146,7 +164,7 @@ pub async fn schedules_destroy(
     guard(&user).await?;
     schedule.delete().await?;
     flash(&request, "Schedule removed.");
-    Ok(Redirect::to("/admin/extensions/bookings"))
+    Ok(Redirect::to("/admin/bookings?tab=schedules"))
 }
 
 #[laravel::input]
@@ -166,7 +184,7 @@ pub async fn blackouts_store(
     let request = input.request();
     if crate::extensions::parse_date(&input.date).is_none() {
         flash(request, "Enter a valid blackout date (YYYY-MM-DD).");
-        return Ok(Redirect::to("/admin/extensions/bookings"));
+        return Ok(Redirect::to("/admin/bookings?tab=schedules"));
     }
     let exists = BookingBlackout::query()
         .filter(BookingBlackout::product_id.eq(input.product_id) & BookingBlackout::date.eq(input.date.clone()))
@@ -181,7 +199,7 @@ pub async fn blackouts_store(
         .await?;
     }
     flash(request, "Blackout date added.");
-    Ok(Redirect::to("/admin/extensions/bookings"))
+    Ok(Redirect::to("/admin/bookings?tab=schedules"))
 }
 
 pub async fn blackouts_destroy(
@@ -192,7 +210,7 @@ pub async fn blackouts_destroy(
     guard(&user).await?;
     blackout.delete().await?;
     flash(&request, "Blackout removed.");
-    Ok(Redirect::to("/admin/extensions/bookings"))
+    Ok(Redirect::to("/admin/bookings?tab=schedules"))
 }
 
 #[laravel::input]
@@ -215,13 +233,17 @@ pub async fn bookings_update(
         .await?;
     }
     flash(input.request(), "Booking updated.");
-    Ok(Redirect::to("/admin/extensions/bookings"))
+    Ok(Redirect::to("/admin/bookings?tab=calendar"))
 }
 
 // ------------------------------------------------------------ subscriptions
 
-pub async fn subscriptions_index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+pub async fn subscriptions_index(
+    Authenticated(user): Authenticated<User>,
+    Query(query): Query<TabQuery>,
+) -> laravel::Result<Page> {
     guard(&user).await?;
+    let tab = tab_or(&query, &["subscribers", "plans"], "subscribers");
     let products = Product::query()
         .filter(Product::is_active.eq(true))
         .order_by(Product::name.asc())
@@ -274,6 +296,7 @@ pub async fn subscriptions_index(Authenticated(user): Authenticated<User>) -> la
     Ok(inertia::render(
         "Admin/Extensions/Subscriptions",
         props! {
+            tab => tab,
             products => products.iter().map(|p| serde_json::json!({"id": p.id, "name": p.name})).collect::<Vec<_>>(),
             plans,
             subscriptions,
@@ -309,7 +332,7 @@ pub async fn plans_store(
     let request = input.request();
     if input.name.trim().is_empty() || !SUBSCRIPTION_INTERVALS.contains(&input.interval_unit.as_str()) {
         flash(request, "Give the plan a name and a valid interval.");
-        return Ok(Redirect::to("/admin/extensions/subscriptions"));
+        return Ok(Redirect::to("/admin/subscriptions?tab=plans"));
     }
     let _ = create!(SubscriptionPlan {
         product_id: input.product_id,
@@ -323,7 +346,7 @@ pub async fn plans_store(
     })
     .await?;
     flash(request, "Subscription plan added.");
-    Ok(Redirect::to("/admin/extensions/subscriptions"))
+    Ok(Redirect::to("/admin/subscriptions?tab=plans"))
 }
 
 pub async fn plans_destroy(
@@ -336,7 +359,7 @@ pub async fn plans_destroy(
     let mut plan = plan;
     update!(plan { is_active: false }).await?;
     flash(&request, "Plan deactivated.");
-    Ok(Redirect::to("/admin/extensions/subscriptions"))
+    Ok(Redirect::to("/admin/subscriptions?tab=plans"))
 }
 
 #[laravel::input]
@@ -359,7 +382,7 @@ pub async fn subscriptions_update(
         .await?;
     }
     flash(input.request(), "Subscription updated.");
-    Ok(Redirect::to("/admin/extensions/subscriptions"))
+    Ok(Redirect::to("/admin/subscriptions?tab=subscribers"))
 }
 
 // --------------------------------------------------------------- gift cards
@@ -398,7 +421,7 @@ pub async fn gift_cards_store(
     let request = input.request();
     if !(100..=100_000).contains(&input.amount_cents) {
         flash(request, "Amount must be between 1.00 and 1,000.00.");
-        return Ok(Redirect::to("/admin/extensions/gift-cards"));
+        return Ok(Redirect::to("/admin/gift-cards"));
     }
     let card = crate::extensions::issue_gift_card(crate::extensions::NewGiftCard {
         amount_cents: input.amount_cents,
@@ -417,7 +440,7 @@ pub async fn gift_cards_store(
     .await?;
     let _ = crate::extensions::deliver_due_gift_cards().await;
     flash(request, &format!("Gift card {} issued.", card.code));
-    Ok(Redirect::to("/admin/extensions/gift-cards"))
+    Ok(Redirect::to("/admin/gift-cards"))
 }
 
 #[laravel::input]
@@ -448,13 +471,17 @@ pub async fn gift_cards_update(
         }
         _ => flash(input.request(), "Unknown action."),
     }
-    Ok(Redirect::to("/admin/extensions/gift-cards"))
+    Ok(Redirect::to("/admin/gift-cards"))
 }
 
 // ------------------------------------------------- Phase 6b: loyalty admin
 
-pub async fn loyalty_index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+pub async fn loyalty_index(
+    Authenticated(user): Authenticated<User>,
+    Query(query): Query<TabQuery>,
+) -> laravel::Result<Page> {
     guard(&user).await?;
+    let tab = tab_or(&query, &["balances", "settings"], "balances");
     let settings = crate::b2b::loyalty_settings().await;
     let groups = crate::models::CustomerGroup::query()
         .order_by(crate::models::CustomerGroup::position.asc())
@@ -489,6 +516,7 @@ pub async fn loyalty_index(Authenticated(user): Authenticated<User>) -> laravel:
     Ok(inertia::render(
         "Admin/Extensions/Loyalty",
         props! {
+            tab => tab,
             settings => serde_json::json!({
                 "enabled": settings.enabled,
                 "earn_points_per_100_cents": settings.earn_points_per_100_cents,
@@ -556,7 +584,7 @@ pub async fn loyalty_settings_update(
     .await?;
     StoreSetting::set("loyalty_expiry_days", &input.expiry_days.max(0).to_string()).await?;
     flash(input.request(), "Loyalty settings saved.");
-    Ok(Redirect::to("/admin/extensions/loyalty"))
+    Ok(Redirect::to("/admin/loyalty?tab=settings"))
 }
 
 #[laravel::input]
@@ -577,11 +605,11 @@ pub async fn loyalty_adjust(
     let email = input.email.trim().to_lowercase();
     let Some(customer) = User::query().filter(User::email.eq(email)).first().await? else {
         flash(request, "No customer with that email.");
-        return Ok(Redirect::to("/admin/extensions/loyalty"));
+        return Ok(Redirect::to("/admin/loyalty?tab=balances"));
     };
     if input.points == 0 {
         flash(request, "Enter a non-zero points adjustment.");
-        return Ok(Redirect::to("/admin/extensions/loyalty"));
+        return Ok(Redirect::to("/admin/loyalty?tab=balances"));
     }
     let applied = crate::b2b::adjust_points(
         customer.id,
@@ -602,7 +630,7 @@ pub async fn loyalty_adjust(
             crate::b2b::points_balance(customer.id).await
         ),
     );
-    Ok(Redirect::to("/admin/extensions/loyalty"))
+    Ok(Redirect::to("/admin/loyalty?tab=balances"))
 }
 
 #[laravel::input]
@@ -624,7 +652,7 @@ pub async fn loyalty_group_update(
     })
     .await?;
     flash(input.request(), "Group earn multiplier saved.");
-    Ok(Redirect::to("/admin/extensions/loyalty"))
+    Ok(Redirect::to("/admin/loyalty?tab=settings"))
 }
 
 // ------------------------------------------------ Phase 6b: companies admin
@@ -659,6 +687,19 @@ async fn company_admin_json(company: &crate::models::Company) -> serde_json::Val
 }
 
 pub async fn companies_index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    companies_page(user, None).await
+}
+
+pub async fn companies_show(
+    Authenticated(user): Authenticated<User>,
+    company: crate::models::Company,
+) -> laravel::Result<Page> {
+    companies_page(user, Some(company)).await
+}
+
+/// List (no selection) and detail (one company, with its orders)
+/// share the guard and queries; the page renders one or the other.
+async fn companies_page(user: User, selected: Option<crate::models::Company>) -> laravel::Result<Page> {
     guard(&user).await?;
     let rows = crate::models::Company::query()
         .order_by(crate::models::Company::name.asc())
@@ -694,9 +735,36 @@ pub async fn companies_index(Authenticated(user): Authenticated<User>) -> larave
             })
         })
         .collect::<Vec<_>>();
+    let company_orders = match &selected {
+        Some(company) => crate::models::Order::query()
+            .filter(crate::models::Order::company_id.eq(Some(company.id)))
+            .order_by(crate::models::Order::id.desc())
+            .limit(50)
+            .get()
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .map(|order| {
+                serde_json::json!({
+                    "id": order.id,
+                    "number": order.number,
+                    "status": order.status,
+                    "payment_status": order.payment_status,
+                    "total_cents": order.total_cents,
+                    "currency": order.currency,
+                    "payment_due_at": order.payment_due_at,
+                    "purchase_order_number": order.purchase_order_number,
+                    "created_at": order.created_at,
+                })
+            })
+            .collect::<Vec<_>>(),
+        None => Vec::new(),
+    };
     Ok(inertia::render(
         "Admin/Extensions/Companies",
         props! {
+            selectedCompanyId => selected.as_ref().map(|company| company.id),
+            companyOrders => company_orders,
             companies => companies,
             groups => groups.iter().map(|group| serde_json::json!({
                 "id": group.id, "name": group.name, "code": group.code,
@@ -756,7 +824,7 @@ pub async fn companies_store(
     guard(&user).await?;
     if input.name.trim().is_empty() {
         flash(input.request(), "Give the company a name.");
-        return Ok(Redirect::to("/admin/extensions/companies"));
+        return Ok(Redirect::to("/admin/companies"));
     }
     let code = format!(
         "CO-{}",
@@ -766,7 +834,7 @@ pub async fn companies_store(
             .filter(|c| c.is_ascii_alphanumeric())
             .collect::<String>()
     );
-    let _ = create!(crate::models::Company {
+    let company = create!(crate::models::Company {
         name: input.name.trim().to_string(),
         code,
         tax_id: clean_admin(&input.tax_id),
@@ -782,7 +850,7 @@ pub async fn companies_store(
     })
     .await?;
     flash(input.request(), "Company created.");
-    Ok(Redirect::to("/admin/extensions/companies"))
+    Ok(Redirect::to(format!("/admin/companies/{}", company.id)))
 }
 
 pub async fn companies_update(
@@ -807,7 +875,7 @@ pub async fn companies_update(
     })
     .await?;
     flash(input.request(), "Company saved.");
-    Ok(Redirect::to("/admin/extensions/companies"))
+    Ok(Redirect::to(format!("/admin/companies/{}", company.id)))
 }
 
 #[laravel::input]
@@ -831,16 +899,16 @@ pub async fn company_members_store(
     let request = input.request();
     if !crate::models::COMPANY_ROLES.contains(&input.role.as_str()) {
         flash(request, "Choose a valid role.");
-        return Ok(Redirect::to("/admin/extensions/companies"));
+        return Ok(Redirect::to(format!("/admin/companies/{}", company.id)));
     }
     let email = input.email.trim().to_lowercase();
     let Some(member_user) = User::query().filter(User::email.eq(email)).first().await? else {
         flash(request, "No account with that email yet.");
-        return Ok(Redirect::to("/admin/extensions/companies"));
+        return Ok(Redirect::to(format!("/admin/companies/{}", company.id)));
     };
     if crate::b2b::company_for_user(member_user.id).await.is_some() {
         flash(request, "That person already belongs to a company.");
-        return Ok(Redirect::to("/admin/extensions/companies"));
+        return Ok(Redirect::to(format!("/admin/companies/{}", company.id)));
     }
     let _ = create!(crate::models::CompanyMember {
         company_id: company.id,
@@ -850,7 +918,7 @@ pub async fn company_members_store(
     })
     .await?;
     flash(request, "Member added.");
-    Ok(Redirect::to("/admin/extensions/companies"))
+    Ok(Redirect::to(format!("/admin/companies/{}", company.id)))
 }
 
 #[laravel::input]
@@ -867,6 +935,7 @@ pub async fn company_members_update(
     input: ValidRequest<CompanyMemberAdminAction>,
 ) -> laravel::Result<Redirect> {
     guard(&user).await?;
+    let company_id = member.company_id;
     let mut member = member;
     match input.action.as_str() {
         "role" => {
@@ -885,7 +954,7 @@ pub async fn company_members_update(
         _ => {}
     }
     flash(input.request(), "Member updated.");
-    Ok(Redirect::to("/admin/extensions/companies"))
+    Ok(Redirect::to(format!("/admin/companies/{}", company_id)))
 }
 
 // --------------------------------------------------- Phase 6b: quotes admin
@@ -974,7 +1043,7 @@ pub async fn quotes_respond(
     let request = input.request();
     if !matches!(quote.status.as_str(), "requested" | "quoted") {
         flash(request, "That quote can no longer be changed.");
-        return Ok(Redirect::to("/admin/extensions/quotes"));
+        return Ok(Redirect::to("/admin/quotes"));
     }
     let mut quote = quote;
     if input.action == "reject" {
@@ -992,11 +1061,11 @@ pub async fn quotes_respond(
             "We could not quote this request",
             "Sorry — we cannot offer a quote for this request right now.",
             quote.admin_note.as_deref().unwrap_or(""),
-            "/account/quotes",
+            "/account/business?tab=quotes",
         )
         .await;
         flash(request, "Quote rejected.");
-        return Ok(Redirect::to("/admin/extensions/quotes"));
+        return Ok(Redirect::to("/admin/quotes"));
     }
 
     let items = crate::b2b::quote_items(quote.id).await;
@@ -1046,11 +1115,11 @@ pub async fn quotes_respond(
             total as f64 / 100.0
         ),
         quote.admin_note.as_deref().unwrap_or(""),
-        "/account/quotes",
+        "/account/business?tab=quotes",
     )
     .await;
     flash(request, "Quote sent to the customer.");
-    Ok(Redirect::to("/admin/extensions/quotes"))
+    Ok(Redirect::to("/admin/quotes"))
 }
 
 // ---------------------------------------------- Phase 6b: tier pricing admin
@@ -1121,7 +1190,7 @@ pub async fn tiers_store(
     let request = input.request();
     if input.price_cents.is_none() && input.percent_off.is_none() {
         flash(request, "Give the tier a fixed price or a percent off.");
-        return Ok(Redirect::to("/admin/extensions/tier-prices"));
+        return Ok(Redirect::to("/admin/promotions?tab=tier-prices"));
     }
     let _ = create!(crate::models::TierPrice {
         product_id: input.product_id,
@@ -1134,7 +1203,7 @@ pub async fn tiers_store(
     })
     .await?;
     flash(request, "Tier price added.");
-    Ok(Redirect::to("/admin/extensions/tier-prices"))
+    Ok(Redirect::to("/admin/promotions?tab=tier-prices"))
 }
 
 pub async fn tiers_destroy(
@@ -1145,5 +1214,5 @@ pub async fn tiers_destroy(
     guard(&user).await?;
     tier.delete().await?;
     flash(&request, "Tier price removed.");
-    Ok(Redirect::to("/admin/extensions/tier-prices"))
+    Ok(Redirect::to("/admin/promotions?tab=tier-prices"))
 }

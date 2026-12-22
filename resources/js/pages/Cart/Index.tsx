@@ -52,7 +52,7 @@ export default function CartIndex({
     freeShippingOverCents = null,
     crossSellProducts = [],
 }: Props) {
-    const { exchangeRate } = usePage<SharedProps>().props;
+    const { exchangeRate, cookieConsent } = usePage<SharedProps>().props;
     const couponForm = useForm({ code: couponCode || '' });
     function updateQty(id: number, quantity: number) {
         router.patch(`/cart/${id}`, { quantity }, { preserveScroll: true });
@@ -66,12 +66,12 @@ export default function CartIndex({
     return (
         <StoreLayout>
             <Head title="Cart" />
-            <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8">
+            <div className="mx-auto max-w-7xl px-5 pt-12 pb-44 sm:px-8 lg:pb-12">
                 <p className="text-xs font-medium tracking-[0.24em] text-[var(--color-muted)] uppercase">Your bag</p>
                 <h1 className="mt-3 font-serif text-5xl tracking-tight">Cart</h1>
 
                 {items.length === 0 ? (
-                    <div className="mt-12 rounded-[2px] border border-dashed border-[var(--color-line)] bg-white px-8 py-16 text-center">
+                    <div className="mt-12 rounded-[2px] border border-dashed border-[var(--color-line)] bg-surface px-8 py-16 text-center">
                         <p className="font-serif text-3xl tracking-tight">Your cart is empty.</p>
                         <p className="mt-3 text-sm leading-7 text-[var(--color-muted)]">
                             The best things usually start with one good find.
@@ -88,7 +88,7 @@ export default function CartIndex({
                         <div className="space-y-6">
                             {items.map((item) => (
                                 <div key={item.id} className="flex gap-5 border-b border-[var(--color-line)] pb-6">
-                                    <div className="h-28 w-24 overflow-hidden rounded-[2px] bg-[#ece7df]">
+                                    <div className="h-28 w-24 overflow-hidden rounded-[2px] bg-sand">
                                         {item.image_url && (
                                             <img
                                                 src={item.image_url}
@@ -153,7 +153,7 @@ export default function CartIndex({
                                 </div>
                             ))}
                         </div>
-                        <div className="h-fit rounded-[2px] border border-[var(--color-line)] bg-white p-7">
+                        <div className="h-fit rounded-[2px] border border-[var(--color-line)] bg-surface p-7">
                             <h2 className="font-serif text-2xl">Order summary</h2>
                             <div className="mt-6 space-y-3 text-sm">
                                 <div className="flex items-center justify-between">
@@ -272,6 +272,24 @@ export default function CartIndex({
                     </section>
                 )}
             </div>
+            {items.length > 0 && (
+                <div
+                    className={`fixed inset-x-0 z-30 border-t border-[var(--color-line)] bg-[var(--color-paper)]/97 px-5 py-3 backdrop-blur lg:hidden ${cookieConsent?.set ? 'bottom-0' : 'bottom-[104px] sm:bottom-[64px]'}`}
+                >
+                    <div className="flex items-center gap-4">
+                        <div className="min-w-0">
+                            <p className="text-[11px] tracking-[0.18em] text-[var(--color-muted)] uppercase">Total</p>
+                            <p className="truncate text-base font-medium">{formatMoney(total, currency, exchangeRate)}</p>
+                        </div>
+                        <Link
+                            href="/checkout"
+                            className="ml-auto inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-[var(--color-moss)] px-6 text-sm font-medium text-white"
+                        >
+                            Proceed to checkout
+                        </Link>
+                    </div>
+                </div>
+            )}
         </StoreLayout>
     );
 }

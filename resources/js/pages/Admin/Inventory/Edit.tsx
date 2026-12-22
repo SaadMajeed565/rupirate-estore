@@ -14,7 +14,7 @@ export default function Edit({ source, channels, channelIds }: { source: Invento
             <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <h2 className="font-serif text-2xl text-[var(--color-ink)]">Edit inventory source</h2>
                 <div className="flex gap-2">
-                    <Link href="/admin/inventory" className={secondaryButtonClass}>Back</Link>
+                    <Link href="/admin/inventory?tab=sources" className={secondaryButtonClass}>Back</Link>
                     {!source.is_default && (
                         <button type="button" onClick={destroy} className={dangerButtonClass}>Delete</button>
                     )}

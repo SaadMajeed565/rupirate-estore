@@ -166,3 +166,55 @@ async fn sitemap_route_is_served(app: Application) {
     // URLs is part of the SEO phase.
     app.get("/sitemap.xml").await.assert_ok();
 }
+
+#[laravel::test]
+async fn category_landing_renders_shop_with_category_preselected(app: Application) {
+    let shoes = create!(Category {
+        parent_id: None::<i64>,
+        name: "Shoes".to_string(),
+        slug: "shoes".to_string(),
+        description: Some("Footwear for every day.".to_string()),
+        image_url: None::<String>,
+        position: 0_i64,
+        is_active: true,
+    })
+    .await
+    .unwrap();
+    let other = make_category().await;
+    let _b = make_product(shoes.id, "b-runner", "simple").await;
+    let _a = make_product(shoes.id, "a-runner", "simple").await;
+    let _outside = make_product(other.id, "outside", "simple").await;
+
+    // The canonical category URL renders Shop (filters/sort/chips/drawer)
+    // with the category preselected; sort rides along as a query filter.
+    let response = app.get("/categories/shoes?sort=name").await;
+    response
+        .assert_ok()
+        .assert_inertia()
+        .component("Products/Index")
+        .equals("category.slug", "shoes")
+        .equals("category.description", "Footwear for every day.")
+        .equals("filters.category", "shoes")
+        .equals("filters.sort", "name")
+        .equals("filters.total", 2)
+        .equals("products.0.slug", "a-runner")
+        .equals("products.1.slug", "b-runner");
+    response
+        .assert_head()
+        .title("Shoes · Rupirate E-Store")
+        .meta("description", "Footwear for every day.")
+        .link("canonical", "http://localhost:8000/categories/shoes");
+
+    // The query form still works and canonicalizes to the category URL.
+    let response = app.get("/products?category=shoes").await;
+    response
+        .assert_ok()
+        .assert_inertia()
+        .component("Products/Index")
+        .equals("filters.category", "shoes")
+        .equals("filters.total", 2);
+    response
+        .assert_head()
+        .title("Shoes · Rupirate E-Store")
+        .link("canonical", "http://localhost:8000/categories/shoes");
+}

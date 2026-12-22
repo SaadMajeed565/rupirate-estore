@@ -19,7 +19,7 @@ export default function BarChart({
                     <span className="truncate text-[var(--color-muted)]" title={label}>
                         {label}
                     </span>
-                    <span className="h-4 overflow-hidden rounded-[2px] bg-[#f3efe8]">
+                    <span className="h-4 overflow-hidden rounded-[2px] bg-sand">
                         <span
                             className="block h-full bg-[var(--color-moss)]"
                             style={{ width: `${Math.max(2, (Math.abs(value) / max) * 100)}%` }}

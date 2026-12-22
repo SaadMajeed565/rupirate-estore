@@ -162,7 +162,7 @@ pub async fn store(
     })
     .await?;
     sync_options(attribute.id, options).await?;
-    Ok(Redirect::to("/admin/attributes").with("status", "Attribute created."))
+    Ok(Redirect::to("/admin/catalog-structure?tab=attributes").with("status", "Attribute created."))
 }
 
 pub async fn edit(
@@ -217,5 +217,5 @@ pub async fn destroy(
 ) -> laravel::Result<Redirect> {
     ensure_permission(&user, "catalog.manage").await?;
     catalog_attribute.delete().await?;
-    Ok(Redirect::to("/admin/attributes").with("status", "Attribute deleted."))
+    Ok(Redirect::to("/admin/catalog-structure?tab=attributes").with("status", "Attribute deleted."))
 }

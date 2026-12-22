@@ -2,7 +2,7 @@ import { Link, useForm } from '@inertiajs/react';
 import type { StoreLocale } from '../../types';
 import FormSection, { FormField, inputClass, primaryButtonClass, secondaryButtonClass } from './FormField';
 
-export default function LocaleForm({ locale }: { locale?: StoreLocale }) {
+export default function LocaleForm({ locale, onCancel}: { locale?: StoreLocale ; onCancel?: () => void }) {
     const isEdit = Boolean(locale);
     const form = useForm({
         code: locale?.code ?? '',
@@ -13,8 +13,8 @@ export default function LocaleForm({ locale }: { locale?: StoreLocale }) {
     });
     function submit(e: React.FormEvent) {
         e.preventDefault();
-        if (isEdit && locale) form.post(`/admin/locales/${locale.id}`);
-        else form.post('/admin/locales');
+        if (isEdit && locale) form.post(`/admin/locales/${locale.id}`, { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
+        else form.post('/admin/locales', { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
     }
     return (
         <form onSubmit={submit} className="max-w-4xl space-y-6">
@@ -37,7 +37,11 @@ export default function LocaleForm({ locale }: { locale?: StoreLocale }) {
             </FormSection>
             <div className="flex gap-3">
                 <button type="submit" disabled={form.processing} className={primaryButtonClass}>{isEdit ? 'Save locale' : 'Create locale'}</button>
-                <Link href="/admin/locales" className={secondaryButtonClass}>Cancel</Link>
+                {onCancel ? (
+                    <button type="button" onClick={onCancel} className={secondaryButtonClass}>Cancel</button>
+                ) : (
+                    <Link href="/admin/markets?tab=locales" className={secondaryButtonClass}>Cancel</Link>
+                )}
             </div>
         </form>
     );

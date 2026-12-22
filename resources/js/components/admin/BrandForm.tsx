@@ -11,9 +11,9 @@ function slugify(value: string): string {
         .replace(/^-+|-+$/g, '');
 }
 
-type Props = { brand?: Brand; productCount?: number };
+type Props = { brand?: Brand; productCount?: number; onCancel?: () => void; };
 
-export default function BrandForm({ brand, productCount }: Props) {
+export default function BrandForm({ brand, productCount, onCancel}: Props) {
     const isEdit = Boolean(brand);
     const form = useForm({
         name: brand?.name ?? '',
@@ -34,9 +34,9 @@ export default function BrandForm({ brand, productCount }: Props) {
     function submit(e: React.FormEvent) {
         e.preventDefault();
         if (isEdit && brand) {
-            form.post(`/admin/brands/${brand.slug}`);
+            form.post(`/admin/brands/${brand.slug}`, { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
         } else {
-            form.post('/admin/brands');
+            form.post('/admin/brands', { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
         }
     }
 
@@ -81,7 +81,7 @@ export default function BrandForm({ brand, productCount }: Props) {
                         </span>
                     </label>
                     {isEdit && productCount != null && (
-                        <p className="rounded-[2px] bg-[#faf8f4] px-4 py-3 text-xs leading-5 text-[var(--color-muted)]">
+                        <p className="rounded-[2px] bg-paper px-4 py-3 text-xs leading-5 text-[var(--color-muted)]">
                             This brand has <span className="font-medium text-[var(--color-ink)]">{productCount}</span>{' '}
                             {productCount === 1 ? 'product' : 'products'}. Deleting the brand keeps those products and clears their brand.
                         </p>
@@ -90,9 +90,15 @@ export default function BrandForm({ brand, productCount }: Props) {
             </FormSection>
 
             <div className={`${cardClass} flex flex-col-reverse gap-3 p-5 sm:flex-row sm:items-center sm:justify-between`}>
-                <Link href="/admin/brands" className={secondaryButtonClass}>
-                    Cancel
-                </Link>
+                {onCancel ? (
+                    <button type="button" onClick={onCancel} className={secondaryButtonClass}>
+                        Cancel
+                    </button>
+                ) : (
+                    <Link href="/admin/brands" className={secondaryButtonClass}>
+                        Cancel
+                    </Link>
+                )}
                 <button type="submit" disabled={form.processing} className={primaryButtonClass}>
                     {form.processing ? 'Saving...' : isEdit ? 'Save changes' : 'Create brand'}
                 </button>

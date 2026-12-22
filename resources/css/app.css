@@ -12,6 +12,11 @@
         'Segoe UI Symbol', 'Noto Color Emoji';
     --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
 
+    /* Semantic tokens (Slice 8). Layouts override the theme-varying
+       ones (ink/muted/paper/sand/line/moss/clay/surface/panel/canvas)
+       per theme; status tokens are shared so meaning never shifts.
+       Shape rule: pills for actions, badges and dots only; cards and
+       inputs use the theme radius (rounded-[2px], Harbor 10px). */
     --color-ink: #1c1a17;
     --color-muted: #6b6760;
     --color-paper: #faf8f4;
@@ -20,6 +25,21 @@
     --color-moss: #1f6f5c;
     --color-moss-dark: #185747;
     --color-clay: #c96b4f;
+    --color-surface: #fffdfa;
+    --color-panel: #fbf8f3;
+    --color-canvas: #f4f1eb;
+    --color-danger: #b45443;
+    --color-danger-dark: #8c3a2b;
+    --color-danger-soft: #fff7f5;
+    --color-danger-line: #e5c9c2;
+    --color-success: #1f5f4f;
+    --color-success-soft: #eef7f4;
+    --color-success-line: #d7e8e2;
+    --color-warning: #96661c;
+    --color-warning-soft: #fdf6e3;
+    --color-warning-line: #e8dcc3;
+    --color-info: #2f5d86;
+    --color-info-soft: #eaf1f7;
 }
 
 @layer base {
@@ -34,8 +54,14 @@
     }
 
     ::selection {
-        background: #d9ece6;
-        color: #123d33;
+        background: var(--color-success-line);
+        color: var(--color-success);
+    }
+
+    /* Visible keyboard focus everywhere (Slice 8 aria/focus pass). */
+    :focus-visible {
+        outline: 2px solid var(--color-moss);
+        outline-offset: 2px;
     }
 }
 
@@ -49,4 +75,18 @@
 
 [data-theme='harbor'] .rounded-\[2px\] {
     border-radius: var(--radius-theme, 10px);
+}
+
+/* Admin restraint (Slice 8): sans for data/UI, serif only for the
+   page title; slightly tighter main padding for operator density. */
+[data-admin] .font-serif {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+[data-admin] .admin-page-title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.01em;
 }

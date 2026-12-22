@@ -27,8 +27,47 @@ pub async fn index(
     Query(filters): Query<ProductFilters>,
     request: Request,
 ) -> laravel::Result<Response> {
-    let user = auth.user().await.ok().flatten();
     let context = store_context::resolve(&request).await;
+    shop(auth, filters, None, &context).await
+}
+
+/// Category landing: the Shop page with the category preselected, served
+/// at the canonical `/categories/{slug}` URL (audit merge 1) so existing
+/// links, rewrites, and the sitemap keep working unchanged.
+pub async fn category(
+    auth: Auth<User>,
+    category: Category,
+    Query(mut filters): Query<ProductFilters>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let context = store_context::resolve(&request).await;
+    let visible = store_context::channel_visible_categories(context.channel.as_ref(), vec![category]).await;
+    let Some(category) = visible.into_iter().next() else {
+        laravel::abort!(404);
+    };
+    let category = store_context::translate_categories(&context.locale_code, vec![category])
+        .await
+        .into_iter()
+        .next()
+        .expect("one category");
+
+    let mut head = Head::new().title(&category.name).canonical();
+    if let Some(description) = category.description.as_deref().filter(|value| !value.trim().is_empty()) {
+        head = head.description(description);
+    }
+    head::merge(head);
+
+    filters.category = Some(category.slug.clone());
+    shop(auth, filters, Some(category), &context).await
+}
+
+async fn shop(
+    auth: Auth<User>,
+    filters: ProductFilters,
+    category: Option<Category>,
+    context: &store_context::StoreContext,
+) -> laravel::Result<Response> {
+    let user = auth.user().await.ok().flatten();
     let mut query = Product::query()
         .filter(Product::is_active.eq(true) & Product::approval_status.eq("approved".to_string()))
         .with(Product::category);
@@ -40,7 +79,11 @@ pub async fn index(
     let page = filters.page.unwrap_or(1).max(1);
     let per_page: i64 = 12;
 
-    if let Some(category_slug) = filters.category.as_deref().filter(|value| !value.trim().is_empty()) {
+    if let Some(category) = &category {
+        // Category landing filters by id, preserving the old category
+        // page's behavior even for a category hidden from the shop rail.
+        query = query.filter(Product::category_id.eq(category.id));
+    } else if let Some(category_slug) = filters.category.as_deref().filter(|value| !value.trim().is_empty()) {
         let categories = Category::query()
             .filter(Category::slug.eq(category_slug.to_string()) & Category::is_active.eq(true))
             .get()
@@ -147,12 +190,28 @@ pub async fn index(
     let categories = store_context::channel_visible_categories(context.channel.as_ref(), categories).await;
     let categories = store_context::translate_categories(&context.locale_code, categories).await;
 
+    // `/products?category={slug}` is the same listing as the category
+    // landing; point its canonical at the category URL so the two do not
+    // compete. The landing itself already merged its head above.
+    if category.is_none()
+        && let Some(selected) = categories.iter().find(|c| c.slug == selected_category)
+    {
+        let mut head = Head::new()
+            .title(&selected.name)
+            .canonical_url(format!("/categories/{}", selected.slug));
+        if let Some(description) = selected.description.as_deref().filter(|value| !value.trim().is_empty()) {
+            head = head.description(description);
+        }
+        head::merge(head);
+    }
+
     Ok(Response::new(inertia::render(
         "Products/Index",
         props! {
             "products" => paged,
             ratings,
             categories,
+            category,
             filters => serde_json::json!({ "category": selected_category, "seller": selected_seller, "q": search, "sort": sort, "page": page, "totalPages": total_pages, "total": total }),
             sellers,
             sellerOptions => seller_options,
@@ -432,66 +491,6 @@ pub async fn show(auth: Auth<User>, product: Product, request: Request) -> larav
             bookingSlots => booking_slots,
             subscriptionPlans => subscription_plans,
             seller,
-        },
-    ))
-}
-
-pub async fn category(auth: Auth<User>, category: Category, request: Request) -> laravel::Result<Page> {
-    let user = auth.user().await.ok().flatten();
-    let context = store_context::resolve(&request).await;
-    let visible = store_context::channel_visible_categories(context.channel.as_ref(), vec![category]).await;
-    let Some(category) = visible.into_iter().next() else {
-        laravel::abort!(404);
-    };
-    let category = store_context::translate_categories(&context.locale_code, vec![category])
-        .await
-        .into_iter()
-        .next()
-        .expect("one category");
-    let products = Product::query()
-        .filter(
-            Product::is_active.eq(true)
-                & Product::approval_status.eq("approved".to_string())
-                & Product::category_id.eq(category.id),
-        )
-        .with(Product::category)
-        .order_by(Product::created_at.desc())
-        .get()
-        .await
-        .unwrap_or_default();
-    let products = crate::marketplace::filter_sellable(products).await;
-    let mut products = store_context::translate_products(
-        &context.locale_code,
-        store_context::channel_visible_products(context.channel.as_ref(), products).await,
-    )
-    .await;
-    {
-        let pricing = pricing::Pricing::for_user(user.as_ref()).await;
-        pricing.apply_to_products(&mut products);
-    }
-    let ratings = rating_props(&products).await;
-    let sellers = crate::marketplace::sellers_for_products(&products).await;
-
-    let categories = Category::query()
-        .filter(Category::is_active.eq(true))
-        .order_by(Category::name.asc())
-        .get()
-        .await
-        .unwrap_or_default();
-    let categories = store_context::translate_categories(
-        &context.locale_code,
-        store_context::channel_visible_categories(context.channel.as_ref(), categories).await,
-    )
-    .await;
-
-    Ok(inertia::render(
-        "Products/Category",
-        props! {
-            category,
-            products,
-            ratings,
-            sellers,
-            categories,
         },
     ))
 }

@@ -150,7 +150,7 @@ export default function ShippingMethodForm({
                             </div>
                         ))}
                         <button type="button" className={secondaryButtonClass} onClick={() => setTierRows([...tierRows, emptyTier])}>Add tier</button>
-                        {form.errors.tiers && <p className="text-sm text-[#b45443]">{form.errors.tiers}</p>}
+                        {form.errors.tiers && <p className="text-sm text-danger">{form.errors.tiers}</p>}
                     </div>
                 </FormSection>
             )}

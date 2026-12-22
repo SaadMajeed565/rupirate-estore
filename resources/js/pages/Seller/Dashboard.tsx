@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '../../components/admin/FormField';
 import AccountLayout from '../../layouts/AccountLayout';
 import { formatMoney } from '../../lib/money';
@@ -98,9 +98,18 @@ type Notification = {
     created_at?: string | null;
 };
 
-const card = 'rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-5';
+const card = 'rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-5';
+
+const sectionTitles: Record<string, string> = {
+    overview: 'Seller dashboard',
+    orders: 'Seller orders',
+    products: 'Seller products',
+    earnings: 'Earnings & payouts',
+    profile: 'Store profile',
+};
 
 export default function SellerDashboard({
+    section,
     seller,
     settings,
     products,
@@ -110,6 +119,7 @@ export default function SellerDashboard({
     payouts,
     notifications,
 }: {
+    section: string;
     seller: Seller;
     settings: Settings;
     products: SellerProduct[];
@@ -143,6 +153,32 @@ export default function SellerDashboard({
     const payoutForm = useForm({ amount_cents: 0, method: '' });
     const [tracking, setTracking] = useState<Record<number, { carrier: string; tracking_number: string }>>({});
 
+    const ordersToShip = orders.filter(
+        (order) =>
+            order.fulfillment_status !== 'shipped' &&
+            order.fulfillment_status !== 'delivered' &&
+            order.status !== 'cancelled',
+    ).length;
+    const pendingProducts = products.filter((product) => product.approval_status !== 'approved').length;
+    const unreadNotifications = notifications.filter((row) => !row.read_at).length;
+    const pendingPayouts = payouts.filter((payout) => payout.status === 'requested').length;
+
+    const activeNavRef = useRef<HTMLAnchorElement>(null);
+    useEffect(() => {
+        activeNavRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }, [section]);
+    useEffect(() => {
+        if (section !== 'overview') return;
+        const legacy: Record<string, string> = {
+            '#seller-orders': '/seller/orders',
+            '#seller-products': '/seller/products',
+            '#seller-earnings': '/seller/earnings',
+            '#seller-profile': '/seller/profile',
+        };
+        const target = legacy[window.location.hash];
+        if (target) router.visit(target);
+    }, [section]);
+
     function startEdit(product: SellerProduct) {
         setEditing(product);
         productForm.setData({
@@ -156,11 +192,75 @@ export default function SellerDashboard({
             image_url: product.image_url ?? '',
             is_active: product.is_active,
         });
+        document.getElementById('seller-product-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     return (
-        <AccountLayout title="Seller dashboard" active="seller">
-            <Head title="Seller dashboard" />
+        <AccountLayout title={sectionTitles[section] ?? 'Seller dashboard'} active="seller">
+            <Head title={sectionTitles[section] ?? 'Seller dashboard'} />
+            <nav
+                aria-label="Seller sections"
+                className="sticky top-4 z-20 -mx-1 mb-6 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+                {[
+                    { key: 'overview', href: '/seller', label: 'Overview', badge: unreadNotifications },
+                    { key: 'orders', href: '/seller/orders', label: 'Orders', badge: ordersToShip },
+                    { key: 'products', href: '/seller/products', label: 'Products', badge: pendingProducts },
+                    { key: 'earnings', href: '/seller/earnings', label: 'Earnings & payouts', badge: pendingPayouts },
+                    { key: 'profile', href: '/seller/profile', label: 'Store profile', badge: 0 },
+                ].map((item) => (
+                    <Link
+                        key={item.key}
+                        ref={section === item.key ? activeNavRef : undefined}
+                        href={item.href}
+                        aria-current={section === item.key ? 'page' : undefined}
+                        className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition ${
+                            section === item.key
+                                ? 'border-[var(--color-moss)] bg-[var(--color-moss)] text-white'
+                                : 'border-[var(--color-line)] bg-surface text-[var(--color-ink)] hover:border-[var(--color-moss)] hover:text-[var(--color-moss)]'
+                        }`}
+                    >
+                        {item.label}
+                        {item.badge > 0 && (
+                            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-clay)] px-1 text-[11px] font-medium text-white">
+                                {item.badge}
+                            </span>
+                        )}
+                    </Link>
+                ))}
+            </nav>
+
+            {section === 'overview' && (<>
+<section id="seller-overview" className="scroll-mt-24" aria-label="Overview">
+            {(ordersToShip > 0 || pendingProducts > 0 || unreadNotifications > 0) && (
+                <div className={`${card} mb-6`}>
+                    <h2 className="font-serif text-2xl tracking-tight">Needs attention</h2>
+                    <ul className="mt-3 grid gap-2 text-sm">
+                        {ordersToShip > 0 && (
+                            <li>
+                                <Link href="/seller/orders" className="inline-flex items-center gap-2 hover:text-[var(--color-moss)]">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-clay)]" />
+                                    {ordersToShip} order{ordersToShip === 1 ? '' : 's'} waiting to ship
+                                </Link>
+                            </li>
+                        )}
+                        {pendingProducts > 0 && (
+                            <li>
+                                <Link href="/seller/products" className="inline-flex items-center gap-2 hover:text-[var(--color-moss)]">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-clay)]" />
+                                    {pendingProducts} product{pendingProducts === 1 ? '' : 's'} awaiting approval
+                                </Link>
+                            </li>
+                        )}
+                        {unreadNotifications > 0 && (
+                            <li className="inline-flex items-center gap-2">
+                                <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-moss)]" />
+                                {unreadNotifications} unread notification{unreadNotifications === 1 ? '' : 's'}
+                            </li>
+                        )}
+                    </ul>
+                </div>
+            )}
             <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
                 <div className={card}>
                     <p className="text-[11px] tracking-[0.2em] text-[var(--color-muted)] uppercase">Balance</p>
@@ -193,37 +293,18 @@ export default function SellerDashboard({
                     </Link>
                 </div>
                 <div className={card}>
-                    <p className="text-[11px] tracking-[0.2em] text-[var(--color-muted)] uppercase">Request payout</p>
+                    <p className="text-[11px] tracking-[0.2em] text-[var(--color-muted)] uppercase">Payouts</p>
+                    <p className="mt-2 font-serif text-4xl tracking-tight">{formatMoney(seller.available_cents)}</p>
                     <p className="mt-1 text-sm text-[var(--color-muted)]">
-                        Minimum {formatMoney(settings.min_payout_cents)}
+                        Available to withdraw · minimum {formatMoney(settings.min_payout_cents)}
+                        {pendingPayouts > 0 && ` · ${pendingPayouts} request${pendingPayouts === 1 ? '' : 's'} pending`}
                     </p>
-                    <form
-                        className="mt-3 grid gap-2"
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            payoutForm.post('/seller/payouts');
-                        }}
+                    <Link
+                        href="/seller/earnings"
+                        className="mt-2 inline-block text-sm text-[var(--color-moss)] underline underline-offset-4"
                     >
-                        <input
-                            className={inputClass}
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            placeholder="Amount"
-                            onChange={(e) =>
-                                payoutForm.setData('amount_cents', Math.round(Number(e.target.value || 0) * 100))
-                            }
-                        />
-                        <input
-                            className={inputClass}
-                            placeholder="Method (e.g. bank transfer)"
-                            value={payoutForm.data.method}
-                            onChange={(e) => payoutForm.setData('method', e.target.value)}
-                        />
-                        <button className={primaryButtonClass} disabled={payoutForm.processing}>
-                            Request payout
-                        </button>
-                    </form>
+                        Request a payout
+                    </Link>
                 </div>
             </div>
 
@@ -249,7 +330,13 @@ export default function SellerDashboard({
                 </div>
             )}
 
-            <div className={`${card} mt-6`}>
+            </section>
+</>)}
+
+
+            {section === 'orders' && (<>
+<section id="seller-orders" className="scroll-mt-24" aria-label="Orders">
+            <div className={card}>
                 <h2 className="font-serif text-2xl tracking-tight">Your orders</h2>
                 <p className="mt-1 text-sm text-[var(--color-muted)]">
                     Only your items of each order are shown. Ship them here; the customer order status rolls up from
@@ -349,7 +436,13 @@ export default function SellerDashboard({
                 </div>
             </div>
 
-            <div className={`${card} mt-6`}>
+            </section>
+</>)}
+
+
+            {section === 'products' && (<>
+<section id="seller-products" className="scroll-mt-24" aria-label="Products">
+            <div className={card}>
                 <h2 className="font-serif text-2xl tracking-tight">Your products</h2>
                 {settings.product_approval_required && (
                     <p className="mt-1 text-sm text-[var(--color-muted)]">
@@ -386,7 +479,8 @@ export default function SellerDashboard({
                     {products.length === 0 && <li className="text-[var(--color-muted)]">No products yet.</li>}
                 </ul>
                 <form
-                    className="mt-6 grid gap-3 border-t border-[var(--color-line)] pt-6 sm:grid-cols-2"
+                    id="seller-product-form"
+                    className="mt-6 grid scroll-mt-24 gap-3 border-t border-[var(--color-line)] pt-6 sm:grid-cols-2"
                     onSubmit={(e) => {
                         e.preventDefault();
                         if (editing) {
@@ -478,7 +572,13 @@ export default function SellerDashboard({
                 </form>
             </div>
 
-            <div className="mt-6 grid gap-6 lg:grid-cols-2">
+            </section>
+</>)}
+
+
+            {section === 'earnings' && (<>
+<section id="seller-earnings" className="scroll-mt-24" aria-label="Earnings and payouts">
+            <div className="grid gap-6 lg:grid-cols-2">
                 <div className={card}>
                     <h2 className="font-serif text-2xl tracking-tight">Earnings ledger</h2>
                     <ul className="mt-3 grid gap-2 text-sm">
@@ -488,7 +588,7 @@ export default function SellerDashboard({
                                     <span className="font-medium capitalize">{row.kind}</span>
                                     {row.note && <span className="text-[var(--color-muted)]"> · {row.note}</span>}
                                 </span>
-                                <span className={row.amount_cents >= 0 ? 'text-[var(--color-moss)]' : 'text-[#b45443]'}>
+                                <span className={row.amount_cents >= 0 ? 'text-[var(--color-moss)]' : 'text-danger'}>
                                     {row.amount_cents >= 0 ? '+' : ''}
                                     {formatMoney(row.amount_cents)}
                                     <span className="block text-right text-xs text-[var(--color-muted)]">
@@ -524,11 +624,50 @@ export default function SellerDashboard({
                         ))}
                         {payouts.length === 0 && <li className="text-[var(--color-muted)]">No payouts yet.</li>}
                     </ul>
+                    <form
+                        className="mt-5 grid gap-2 border-t border-[var(--color-line)] pt-5"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            payoutForm.post('/seller/payouts');
+                        }}
+                    >
+                        <p className="text-sm font-medium">Request a payout</p>
+                        <p className="text-sm text-[var(--color-muted)]">
+                            Available {formatMoney(seller.available_cents)} · minimum{' '}
+                            {formatMoney(settings.min_payout_cents)}
+                        </p>
+                        <input
+                            className={inputClass}
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            placeholder="Amount"
+                            aria-label="Payout amount"
+                            onChange={(e) =>
+                                payoutForm.setData('amount_cents', Math.round(Number(e.target.value || 0) * 100))
+                            }
+                        />
+                        <input
+                            className={inputClass}
+                            placeholder="Method (e.g. bank transfer)"
+                            aria-label="Payout method"
+                            value={payoutForm.data.method}
+                            onChange={(e) => payoutForm.setData('method', e.target.value)}
+                        />
+                        <button className={primaryButtonClass} disabled={payoutForm.processing}>
+                            Request payout
+                        </button>
+                    </form>
                 </div>
             </div>
+            </section>
+</>)}
 
-            <form
-                className={`${card} mt-6 grid gap-3 sm:grid-cols-2`}
+
+            {section === 'profile' && (
+<form
+                id="seller-profile"
+                className={`${card} grid gap-3 sm:grid-cols-2`}
                 onSubmit={(e) => {
                     e.preventDefault();
                     profileForm.post('/seller/profile');
@@ -571,6 +710,8 @@ export default function SellerDashboard({
                     Save profile
                 </button>
             </form>
+)}
+
         </AccountLayout>
     );
 }

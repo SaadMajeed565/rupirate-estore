@@ -46,7 +46,7 @@ export default function AccountOrderShow({
                 </Link>
             </div>
             <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-                <div className="rounded-[2px] border border-[var(--color-line)] bg-white">
+                <div className="rounded-[2px] border border-[var(--color-line)] bg-surface">
                     <div className="border-b border-[var(--color-line)] px-6 py-5">
                         <h2 className="font-serif text-2xl tracking-tight">Items</h2>
                     </div>
@@ -91,7 +91,7 @@ export default function AccountOrderShow({
                     </div>
                 </div>
                 <div className="space-y-6">
-                    <div className="rounded-[2px] border border-[var(--color-line)] bg-white p-6">
+                    <div className="rounded-[2px] border border-[var(--color-line)] bg-surface p-6">
                         <h2 className="font-serif text-2xl tracking-tight">Order status</h2>
                         <div className="mt-4 space-y-3 text-sm">
                             <div className="flex justify-between">
@@ -121,7 +121,7 @@ export default function AccountOrderShow({
                         items={items as unknown as FullOrderItem[]}
                         workspace={workspace}
                     />
-                    <div className="rounded-[2px] border border-[var(--color-line)] bg-white p-6">
+                    <div className="rounded-[2px] border border-[var(--color-line)] bg-surface p-6">
                         <h2 className="font-serif text-2xl tracking-tight">Shipping address</h2>
                         <p className="mt-4 whitespace-pre-line text-sm leading-7 text-[var(--color-muted)]">
                             {order.shipping_address || 'No address provided.'}

@@ -97,7 +97,7 @@ export default function Thanks({
                     </div>
                 </div>
                 {!paid && !failed && paymentInstructions && (
-                    <div className="mx-auto mt-6 max-w-sm rounded-2xl border border-stone-200 bg-white p-5 text-left text-sm text-stone-600">
+                    <div className="mx-auto mt-6 max-w-sm rounded-2xl border border-stone-200 bg-surface p-5 text-left text-sm text-stone-600">
                         <p className="font-medium text-stone-900">How to pay</p>
                         <p className="mt-2 whitespace-pre-line">{paymentInstructions}</p>
                     </div>

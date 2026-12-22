@@ -1,5 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
-import AccountLayout from '../../layouts/AccountLayout';
+import { Link } from '@inertiajs/react';
 import type { DownloadEntitlement } from '../../types';
 
 type Props = {
@@ -7,12 +6,11 @@ type Props = {
     downloads: DownloadEntitlement[];
 };
 
-export default function AccountDownloads({ downloads }: Props) {
+export function DownloadsSection({ downloads }: Props) {
     return (
-        <AccountLayout title="My downloads" active="downloads">
-            <Head title="My downloads" />
+        <>
             {downloads.length === 0 ? (
-                <div className="rounded-[2px] border border-dashed border-[var(--color-line)] bg-white px-8 py-16 text-center">
+                <div className="rounded-[2px] border border-dashed border-[var(--color-line)] bg-surface px-8 py-16 text-center">
                     <p className="font-serif text-3xl tracking-tight">No downloads yet.</p>
                     <p className="mt-3 text-sm leading-7 text-[var(--color-muted)]">
                         Files from downloadable products appear here after payment.
@@ -25,7 +23,7 @@ export default function AccountDownloads({ downloads }: Props) {
                     </Link>
                 </div>
             ) : (
-                <div className="rounded-[2px] border border-[var(--color-line)] bg-white">
+                <div className="rounded-[2px] border border-[var(--color-line)] bg-surface">
                     <div className="border-b border-[var(--color-line)] px-6 py-5">
                         <h2 className="font-serif text-2xl tracking-tight">Your files</h2>
                         <p className="mt-1 text-sm text-[var(--color-muted)]">
@@ -49,7 +47,7 @@ export default function AccountDownloads({ downloads }: Props) {
                                         </p>
                                     </div>
                                     {exhausted ? (
-                                        <span className="rounded-full bg-[#f6e9e6] px-4 py-2 text-sm text-[var(--color-clay)]">
+                                        <span className="rounded-full bg-danger-soft px-4 py-2 text-sm text-[var(--color-clay)]">
                                             Limit reached
                                         </span>
                                     ) : (
@@ -66,6 +64,6 @@ export default function AccountDownloads({ downloads }: Props) {
                     </ul>
                 </div>
             )}
-        </AccountLayout>
+        </>
     );
 }

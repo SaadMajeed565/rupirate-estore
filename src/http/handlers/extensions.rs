@@ -1,7 +1,7 @@
 //! Account pages for Phase 6a: bookings, subscriptions, gift cards.
 
 use laravel::auth::Authenticated;
-use laravel::inertia::{self, Page, props};
+use laravel::inertia::Page;
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::validation::ValidRequest;
@@ -17,7 +17,7 @@ async fn product_name(product_id: i64) -> String {
         .unwrap_or_else(|| "Product".to_string())
 }
 
-pub async fn bookings_index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+pub(crate) async fn bookings_props(user: &User) -> serde_json::Value {
     let rows = Booking::query()
         .filter(Booking::user_id.eq(Some(user.id)) | Booking::customer_email.eq(user.email.clone()))
         .order_by(Booking::slot_date.desc())
@@ -39,7 +39,7 @@ pub async fn bookings_index(Authenticated(user): Authenticated<User>) -> laravel
             "order_id": booking.order_id,
         }));
     }
-    Ok(inertia::render("Account/Bookings", props! { bookings }))
+    serde_json::json!(bookings)
 }
 
 pub async fn bookings_cancel(
@@ -61,10 +61,10 @@ pub async fn bookings_cancel(
             session.flash("status", "Booking cancelled. The seats were released.");
         }
     }
-    Ok(Redirect::to("/account/bookings"))
+    Ok(Redirect::to("/account/wallet?tab=bookings"))
 }
 
-pub async fn subscriptions_index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+pub(crate) async fn subscriptions_props(user: &User) -> serde_json::Value {
     let rows = Subscription::query()
         .filter(Subscription::user_id.eq(user.id))
         .order_by(Subscription::created_at.desc())
@@ -91,7 +91,7 @@ pub async fn subscriptions_index(Authenticated(user): Authenticated<User>) -> la
             "last_order_id": subscription.last_order_id,
         }));
     }
-    Ok(inertia::render("Account/Subscriptions", props! { subscriptions }))
+    serde_json::json!(subscriptions)
 }
 
 #[laravel::input]
@@ -147,10 +147,10 @@ pub async fn subscriptions_update(
     if let Ok(session) = request.session() {
         session.flash("status", message);
     }
-    Ok(Redirect::to("/account/subscriptions"))
+    Ok(Redirect::to("/account/wallet?tab=subscriptions"))
 }
 
-pub async fn gift_cards_index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+pub(crate) async fn gift_cards_props(user: &User) -> serde_json::Value {
     let rows = GiftCard::query()
         .filter(GiftCard::purchaser_user_id.eq(Some(user.id)) | GiftCard::recipient_email.eq(Some(user.email.clone())))
         .order_by(GiftCard::created_at.desc())
@@ -176,13 +176,7 @@ pub async fn gift_cards_index(Authenticated(user): Authenticated<User>) -> larav
             })
         })
         .collect();
-    Ok(inertia::render(
-        "Account/GiftCards",
-        props! {
-            giftCards => gift_cards,
-            checkedCard => serde_json::Value::Null,
-        },
-    ))
+    serde_json::json!(gift_cards)
 }
 
 #[laravel::input]
@@ -196,7 +190,6 @@ pub async fn gift_cards_check(
     Authenticated(user): Authenticated<User>,
     input: ValidRequest<GiftCardCheck>,
 ) -> laravel::Result<Page> {
-    let _ = &user;
     let checked = match crate::extensions::find_gift_card(&input.code).await {
         Some(card) => serde_json::json!({
             "found": true,
@@ -207,18 +200,12 @@ pub async fn gift_cards_check(
         }),
         None => serde_json::json!({ "found": false }),
     };
-    Ok(inertia::render(
-        "Account/GiftCards",
-        props! {
-            giftCards => Vec::<serde_json::Value>::new(),
-            checkedCard => checked,
-        },
-    ))
+    Ok(crate::http::handlers::account::wallet_page(&user, "gift-cards", checked).await)
 }
 
 // ------------------------------------------------- Phase 6b: loyalty
 
-pub async fn loyalty_index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+pub(crate) async fn loyalty_props(user: &User) -> laravel::Result<serde_json::Value> {
     let settings = crate::b2b::loyalty_settings().await;
     let account = crate::b2b::loyalty_account(user.id).await?;
     let transactions = crate::models::LoyaltyTransaction::query()
@@ -238,16 +225,14 @@ pub async fn loyalty_index(Authenticated(user): Authenticated<User>) -> laravel:
         })
         .map(|row| row.remaining_points)
         .sum();
-    Ok(inertia::render(
-        "Account/Loyalty",
-        props! {
-            account => serde_json::json!({
+    Ok(serde_json::json!({
+        "account": serde_json::json!({
                 "points_balance": account.points_balance,
                 "lifetime_earned": account.lifetime_earned,
                 "lifetime_redeemed": account.lifetime_redeemed,
                 "expiring_soon": expiring,
             }),
-            settings => serde_json::json!({
+        "settings": serde_json::json!({
                 "enabled": settings.enabled,
                 "earn_points_per_100_cents": settings.earn_points_per_100_cents,
                 "point_value_cents": settings.point_value_cents,
@@ -255,7 +240,7 @@ pub async fn loyalty_index(Authenticated(user): Authenticated<User>) -> laravel:
                 "max_redeem_percent": settings.max_redeem_percent,
                 "expiry_days": settings.expiry_days,
             }),
-            transactions => transactions.iter().map(|row| serde_json::json!({
+        "transactions": transactions.iter().map(|row| serde_json::json!({
                 "id": row.id,
                 "kind": row.kind,
                 "points": row.points,
@@ -266,13 +251,12 @@ pub async fn loyalty_index(Authenticated(user): Authenticated<User>) -> laravel:
                 "note": row.note,
                 "created_at": row.created_at,
             })).collect::<Vec<_>>(),
-        },
-    ))
+    }))
 }
 
 // --------------------------------------------------- Phase 6b: company
 
-async fn company_page_props(user: &User) -> serde_json::Value {
+pub(crate) async fn company_page_props(user: &User) -> serde_json::Value {
     let Some(context) = crate::b2b::company_for_user(user.id).await else {
         return serde_json::json!({ "company": null, "members": [], "pending_approvals": [], "credit_orders": [] });
     };
@@ -336,11 +320,6 @@ async fn company_page_props(user: &User) -> serde_json::Value {
     })
 }
 
-pub async fn company_index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    let data = company_page_props(&user).await;
-    Ok(inertia::render("Account/Company", props! { data => data }))
-}
-
 #[laravel::input]
 #[validate(anyone)]
 pub struct CompanyForm {
@@ -377,11 +356,11 @@ pub async fn company_store(
     };
     if crate::b2b::company_for_user(user.id).await.is_some() {
         flash("You already belong to a company account.");
-        return Ok(Redirect::to("/account/company"));
+        return Ok(Redirect::to("/account/business?tab=team"));
     }
     if input.name.trim().is_empty() {
         flash("Give your company a name.");
-        return Ok(Redirect::to("/account/company"));
+        return Ok(Redirect::to("/account/business?tab=team"));
     }
     let code = format!(
         "CO-{}",
@@ -426,7 +405,7 @@ pub async fn company_store(
     )
     .await;
     flash("Company account created. Ask the store team to set your credit limit and terms.");
-    Ok(Redirect::to("/account/company"))
+    Ok(Redirect::to("/account/business?tab=team"))
 }
 
 #[laravel::input]
@@ -459,16 +438,16 @@ pub async fn company_members_store(
     }
     if !crate::models::COMPANY_ROLES.contains(&input.role.as_str()) {
         flash("Choose a valid role: buyer, approver or admin.");
-        return Ok(Redirect::to("/account/company"));
+        return Ok(Redirect::to("/account/business?tab=team"));
     }
     let email = input.email.trim().to_lowercase();
     let Some(member_user) = User::query().filter(User::email.eq(email.clone())).first().await? else {
         flash("No account with that email yet — ask them to register first, then add them.");
-        return Ok(Redirect::to("/account/company"));
+        return Ok(Redirect::to("/account/business?tab=team"));
     };
     if crate::b2b::company_for_user(member_user.id).await.is_some() {
         flash("That person already belongs to a company account.");
-        return Ok(Redirect::to("/account/company"));
+        return Ok(Redirect::to("/account/business?tab=team"));
     }
     let _ = laravel::model::create!(crate::models::CompanyMember {
         company_id: context.company.id,
@@ -478,7 +457,7 @@ pub async fn company_members_store(
     })
     .await?;
     flash("Member added.");
-    Ok(Redirect::to("/account/company"))
+    Ok(Redirect::to("/account/business?tab=team"))
 }
 
 #[laravel::input]
@@ -545,7 +524,7 @@ pub async fn company_members_update(
         }
         _ => flash("Unknown action."),
     }
-    Ok(Redirect::to("/account/company"))
+    Ok(Redirect::to("/account/business?tab=team"))
 }
 
 #[laravel::input]
@@ -576,7 +555,7 @@ pub async fn company_approval(
                 "You cannot approve your own order — another approver must decide.",
             );
         }
-        return Ok(Redirect::to("/account/company"));
+        return Ok(Redirect::to("/account/business?tab=team"));
     }
     let approve = input.action == "approve";
     let done = crate::b2b::decide_approval(&order, &user, approve).await?;
@@ -592,12 +571,12 @@ pub async fn company_approval(
             },
         );
     }
-    Ok(Redirect::to("/account/company"))
+    Ok(Redirect::to("/account/business?tab=team"))
 }
 
 // ---------------------------------------------------- Phase 6b: quotes
 
-pub async fn quotes_index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+pub(crate) async fn quotes_props(user: &User) -> serde_json::Value {
     let rows = crate::models::Quote::query()
         .filter(crate::models::Quote::user_id.eq(user.id))
         .order_by(crate::models::Quote::id.desc())
@@ -635,18 +614,15 @@ pub async fn quotes_index(Authenticated(user): Authenticated<User>) -> laravel::
         }));
     }
     let company = crate::b2b::company_for_user(user.id).await;
-    Ok(inertia::render(
-        "Account/Quotes",
-        props! {
-            quotes => quotes,
-            creditAvailableCents => match &company {
+    serde_json::json!({
+        "quotes": quotes,
+        "creditAvailableCents": match &company {
                 Some(context) if context.company.credit_enabled() => {
                     Some(crate::b2b::credit_available_cents(&context.company).await)
                 }
                 _ => None,
             },
-        },
-    ))
+    })
 }
 
 #[laravel::input]
@@ -718,7 +694,7 @@ pub async fn quotes_store(
         "Quote request {} sent. We will reply with priced terms.",
         quote.number
     ));
-    Ok(Redirect::to("/account/quotes"))
+    Ok(Redirect::to("/account/business?tab=quotes"))
 }
 
 #[laravel::input]
@@ -769,7 +745,7 @@ pub async fn quotes_accept(
             if let Ok(session) = request.session() {
                 session.flash("status", message);
             }
-            Ok(Redirect::to("/account/quotes"))
+            Ok(Redirect::to("/account/business?tab=quotes"))
         }
     }
 }
@@ -792,5 +768,5 @@ pub async fn quotes_reject(
     if let Ok(session) = request.session() {
         session.flash("status", "Quote declined.");
     }
-    Ok(Redirect::to("/account/quotes"))
+    Ok(Redirect::to("/account/business?tab=quotes"))
 }

@@ -42,7 +42,7 @@ export default function SellerApply({
                 </p>
 
                 {seller && seller.status !== 'rejected' ? (
-                    <div className="mt-8 rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-6">
+                    <div className="mt-8 rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-6">
                         <p className="text-sm text-[var(--color-muted)]">Your store</p>
                         <p className="mt-1 font-serif text-3xl tracking-tight">{seller.store_name}</p>
                         <p className="mt-2 text-sm text-[var(--color-muted)]">
@@ -58,19 +58,19 @@ export default function SellerApply({
                         )}
                     </div>
                 ) : !enabled ? (
-                    <p className="mt-8 rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-6 text-sm text-[var(--color-muted)]">
+                    <p className="mt-8 rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-6 text-sm text-[var(--color-muted)]">
                         Seller applications are currently closed.
                     </p>
                 ) : (
                     <form
-                        className="mt-8 grid gap-4 rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-6"
+                        className="mt-8 grid gap-4 rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-6"
                         onSubmit={(e) => {
                             e.preventDefault();
                             form.post('/seller/apply');
                         }}
                     >
                         {seller?.status === 'rejected' && (
-                            <p className="text-sm text-[#b45443]">
+                            <p className="text-sm text-danger">
                                 Your previous application was not approved. Update it and resubmit.
                             </p>
                         )}

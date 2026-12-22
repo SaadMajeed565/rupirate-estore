@@ -148,7 +148,7 @@ pub async fn update(
         }
     }
 
-    Ok(Redirect::to("/admin/themes").with(
+    Ok(Redirect::to("/admin/content?tab=themes").with(
         "status",
         "Theme saved. Cached public pages pick it up when their cache entry expires.",
     ))
@@ -171,7 +171,7 @@ pub async fn preview(
         session.put("theme_preview", code.clone());
     }
     if code.is_empty() {
-        Ok(Redirect::to("/admin/themes").with("status", "Theme preview cleared."))
+        Ok(Redirect::to("/admin/content?tab=themes").with("status", "Theme preview cleared."))
     } else {
         Ok(Redirect::to("/").with(
             "status",

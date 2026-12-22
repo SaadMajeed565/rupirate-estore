@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react';
+import { formatDateShort } from '../../../lib/date';
 import { useState } from 'react';
 import { inputClass, primaryButtonClass } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
@@ -60,14 +61,14 @@ function QuoteCard({ quote }: { quote: Quote }) {
         Math.round(Number(tax || 0) * 100);
 
     return (
-        <div className="rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-5">
+        <div className="rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-5">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <h3 className="font-serif text-2xl tracking-tight">{quote.number}</h3>
                 <p className="text-sm text-[var(--color-muted)]">
                     {quote.status}
                     {quote.company_name ? ` · ${quote.company_name}` : ''} · {quote.customer_name} (
                     {quote.customer_email})
-                    {quote.valid_until ? ` · valid until ${new Date(quote.valid_until).toLocaleDateString()}` : ''}
+                    {quote.valid_until ? ` · valid until ${formatDateShort(quote.valid_until)}` : ''}
                 </p>
             </div>
             {quote.message && <p className="mt-2 text-sm text-[var(--color-muted)]">“{quote.message}”</p>}
@@ -214,14 +215,14 @@ function QuoteCard({ quote }: { quote: Quote }) {
 
 export default function AdminQuotes({ quotes }: { quotes: Quote[] }) {
     return (
-        <AdminLayout title="Quotes" active="extensions-quotes">
+        <AdminLayout title="Quotes" active="quotes">
             <Head title="Admin Quotes" />
             <div className="space-y-6">
                 {quotes.map((quote) => (
                     <QuoteCard key={quote.id} quote={quote} />
                 ))}
                 {quotes.length === 0 && (
-                    <p className="rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-8 text-sm text-[var(--color-muted)]">
+                    <p className="rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-8 text-sm text-[var(--color-muted)]">
                         No quote requests yet.
                     </p>
                 )}

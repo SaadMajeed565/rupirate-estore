@@ -1,6 +1,6 @@
-import { Head, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
+import { formatDateShort } from '../../lib/date';
 import { useState } from 'react';
-import AccountLayout from '../../layouts/AccountLayout';
 import { formatMoney } from '../../lib/money';
 
 type GiftCard = {
@@ -19,13 +19,12 @@ type GiftCard = {
 
 type Checked = { found: boolean; balance_cents?: number; currency?: string; status?: string; expires_at?: string | null } | null;
 
-export default function AccountGiftCards({ giftCards, checkedCard }: { giftCards: GiftCard[]; checkedCard?: Checked }) {
+export function GiftCardsSection({ giftCards, checkedCard }: { giftCards: GiftCard[]; checkedCard?: Checked }) {
     const [code, setCode] = useState('');
 
     return (
-        <AccountLayout title="Gift cards" active="gift-cards">
-            <Head title="Gift cards" />
-            <div className="rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-5">
+        <>
+            <div className="rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-5">
                 <h2 className="font-serif text-2xl tracking-tight">Check a balance</h2>
                 <div className="mt-4 flex max-w-md gap-2">
                     <input
@@ -45,14 +44,14 @@ export default function AccountGiftCards({ giftCards, checkedCard }: { giftCards
                 {checkedCard && (
                     <p className="mt-3 text-sm text-[var(--color-muted)]">
                         {checkedCard.found
-                            ? `Balance ${formatMoney(checkedCard.balance_cents ?? 0, checkedCard.currency ?? 'USD')} · ${checkedCard.status}${checkedCard.expires_at ? ` · expires ${new Date(checkedCard.expires_at).toLocaleDateString()}` : ''}`
+                            ? `Balance ${formatMoney(checkedCard.balance_cents ?? 0, checkedCard.currency ?? 'USD')} · ${checkedCard.status}${checkedCard.expires_at ? ` · expires ${formatDateShort(checkedCard.expires_at)}` : ''}`
                             : 'That code was not found.'}
                     </p>
                 )}
             </div>
 
             {giftCards.length > 0 && (
-                <div className="mt-6 rounded-[2px] border border-[var(--color-line)] bg-white">
+                <div className="mt-6 rounded-[2px] border border-[var(--color-line)] bg-surface">
                     <div className="border-b border-[var(--color-line)] px-6 py-5">
                         <h2 className="font-serif text-2xl tracking-tight">Your gift cards</h2>
                     </div>
@@ -63,8 +62,8 @@ export default function AccountGiftCards({ giftCards, checkedCard }: { giftCards
                                     <p className="font-mono text-sm font-medium text-[var(--color-ink)]">{card.code}</p>
                                     <p className="mt-0.5 text-xs text-[var(--color-muted)]">
                                         {card.purchased_by_you ? `Sent to ${card.recipient_email ?? 'you'}` : 'Received'} · {card.status}
-                                        {card.expires_at ? ` · expires ${new Date(card.expires_at).toLocaleDateString()}` : ''}
-                                        {card.deliver_at && !card.delivered_at ? ` · delivers ${new Date(card.deliver_at).toLocaleDateString()}` : ''}
+                                        {card.expires_at ? ` · expires ${formatDateShort(card.expires_at)}` : ''}
+                                        {card.deliver_at && !card.delivered_at ? ` · delivers ${formatDateShort(card.deliver_at)}` : ''}
                                     </p>
                                 </div>
                                 <p className="text-sm">
@@ -76,6 +75,6 @@ export default function AccountGiftCards({ giftCards, checkedCard }: { giftCards
                     </ul>
                 </div>
             )}
-        </AccountLayout>
+        </>
     );
 }

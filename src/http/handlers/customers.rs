@@ -1,5 +1,6 @@
 use laravel::auth::{Auth, Authenticated};
 use laravel::cookie::Cookie;
+use laravel::http::Response;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -17,7 +18,7 @@ fn account_props(user: &User) -> serde_json::Value {
     serde_json::json!({ "name": user.name, "email": user.email, "role": user.role })
 }
 
-fn session_id(request: &Request) -> String {
+pub(crate) fn session_id(request: &Request) -> String {
     request
         .session()
         .ok()
@@ -35,14 +36,14 @@ pub struct WishlistForm {
     pub variant_id: Option<i64>,
 }
 
-pub async fn wishlist_index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+pub(crate) async fn wishlist_props(user: &User) -> serde_json::Value {
     let items = WishlistItem::query()
         .filter(WishlistItem::user_id.eq(user.id))
         .order_by(WishlistItem::created_at.desc())
         .get()
         .await
         .unwrap_or_default();
-    let pricing = pricing::Pricing::for_user(Some(&user)).await;
+    let pricing = pricing::Pricing::for_user(Some(user)).await;
     let mut payload = Vec::new();
     for item in &items {
         if let Ok(Some(mut product)) = Product::find(item.product_id).await {
@@ -63,15 +64,7 @@ pub async fn wishlist_index(Authenticated(user): Authenticated<User>) -> laravel
             }));
         }
     }
-    Ok(inertia::render(
-        "Account/Wishlist",
-        props! {
-            "account.name" => user.name,
-            "account.email" => user.email,
-            "account.role" => user.role,
-            items => payload,
-        },
-    ))
+    serde_json::json!(payload)
 }
 
 pub async fn wishlist_store(
@@ -157,10 +150,9 @@ async fn compare_items(user: Option<&User>, session: &str) -> Vec<CompareItem> {
     query.get().await.unwrap_or_default()
 }
 
-pub async fn compare_index(auth: Auth<User>, request: Request) -> laravel::Result<Page> {
-    let user = auth.user().await.ok().flatten();
-    let items = compare_items(user.as_ref(), &session_id(&request)).await;
-    let pricing = pricing::Pricing::for_user(user.as_ref()).await;
+pub(crate) async fn compare_props(user: Option<&User>, session: &str) -> serde_json::Value {
+    let items = compare_items(user, session).await;
+    let pricing = pricing::Pricing::for_user(user).await;
 
     let mut products: Vec<Product> = Vec::new();
     let mut entries: Vec<serde_json::Value> = Vec::new();
@@ -221,13 +213,24 @@ pub async fn compare_index(auth: Auth<User>, request: Request) -> laravel::Resul
         })
         .collect();
 
-    Ok(inertia::render(
+    serde_json::json!({ "entries": entries, "attributeRows": rows })
+}
+
+/// Guests keep the standalone compare page (session list); signed-in
+/// customers land on the Saved hub's Compare tab.
+pub async fn compare_index(auth: Auth<User>, request: Request) -> laravel::Result<Response> {
+    let user = auth.user().await.ok().flatten();
+    if user.is_some() {
+        return Ok(Response::new(Redirect::to("/account/saved?tab=compare")));
+    }
+    let props = compare_props(None, &session_id(&request)).await;
+    Ok(Response::new(inertia::render(
         "Products/Compare",
         props! {
-            entries,
-            attributeRows => rows,
+            entries => props["entries"].clone(),
+            attributeRows => props["attributeRows"].clone(),
         },
-    ))
+    )))
 }
 
 pub async fn compare_store(auth: Auth<User>, input: ValidRequest<CompareForm>) -> laravel::Result<Redirect> {
@@ -545,7 +548,7 @@ pub async fn addresses_default(
 
 // ---- Privacy / GDPR ----
 
-pub async fn privacy_index(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Page> {
+pub(crate) async fn privacy_props(user: &User) -> serde_json::Value {
     let deletion_request = AccountDeletionRequest::query()
         .filter(AccountDeletionRequest::user_id.eq(user.id) & AccountDeletionRequest::status.eq("pending".to_string()))
         .order_by(AccountDeletionRequest::id.desc())
@@ -553,17 +556,7 @@ pub async fn privacy_index(Authenticated(user): Authenticated<User>, request: Re
         .await
         .ok()
         .flatten();
-    let consent = consent_from_cookie(&request);
-    Ok(inertia::render(
-        "Account/Privacy",
-        props! {
-            "account.name" => user.name,
-            "account.email" => user.email,
-            "account.role" => user.role,
-            deletionRequest => deletion_request,
-            consent,
-        },
-    ))
+    serde_json::json!({ "deletionRequest": deletion_request })
 }
 
 pub async fn privacy_export(Authenticated(user): Authenticated<User>) -> laravel::Result<laravel::http::Response> {
@@ -650,7 +643,8 @@ pub async fn privacy_deletion_request(
         reviewed_at: None,
     })
     .await?;
-    Ok(Redirect::to("/account/privacy").with("status", "Deletion requested. We will review it and confirm by email."))
+    Ok(Redirect::to("/account/settings?tab=privacy")
+        .with("status", "Deletion requested. We will review it and confirm by email."))
 }
 
 // ---- Cookie consent ----

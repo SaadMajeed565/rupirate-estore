@@ -6,7 +6,11 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Valid, ValidRequest, invalid};
 
-use crate::models::{Address, DownloadEntitlement, Invoice, Order, OrderItem, User};
+use crate::http::handlers::{customers, extensions};
+use crate::models::{
+    Address, Booking, CompanyMember, DownloadEntitlement, Invoice, LoyaltyTransaction, Order, OrderItem, Quote,
+    Subscription, User,
+};
 use crate::sales::{self, ItemQuantity};
 use rupirate::fortify::{Fortify, FortifyError, StoredTwoFactor};
 
@@ -67,14 +71,15 @@ fn fortify_field_error(error: laravel::Error, field: &'static str) -> laravel::E
 }
 
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    let orders = Order::query()
+    let all_orders = Order::query()
         .filter(Order::user_id.eq(Some(user.id)) | Order::customer_email.eq(user.email.clone()))
         .order_by(Order::created_at.desc())
-        .limit(5)
         .get()
         .await
         .unwrap_or_default();
-    let order_count = orders.len();
+    let order_count = all_orders.len();
+    let orders: Vec<Order> = all_orders.iter().take(5).cloned().collect();
+    let attention = attention_cards(&user, &all_orders).await;
     Ok(inertia::render(
         "Account/Dashboard",
         props! {
@@ -83,8 +88,168 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
             "account.role" => user.role.clone(),
             orders,
             "stats.orderCount" => order_count,
+            attention,
         },
     ))
+}
+
+/// "What needs me" cards for the account overview, from real records.
+/// Zero-state cards are omitted entirely.
+async fn attention_cards(user: &User, orders: &[Order]) -> Vec<serde_json::Value> {
+    let mut cards = Vec::new();
+    let now = laravel::now().timestamp();
+
+    // Orders awaiting company approval (approver/admin, not their own).
+    if let Some(member) = CompanyMember::query()
+        .filter(CompanyMember::user_id.eq(user.id) & CompanyMember::is_active.eq(true))
+        .get()
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .next()
+        && member.can_approve()
+    {
+        let pending = Order::query()
+            .filter(Order::company_id.eq(Some(member.company_id)) & Order::approval_status.eq("pending".to_string()))
+            .get()
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|order| order.user_id != Some(user.id))
+            .count();
+        if pending > 0 {
+            cards.push(serde_json::json!({
+                "kind": "approvals",
+                "title": format!("{pending} order{} awaiting your approval", if pending == 1 { "" } else { "s" }),
+                "detail": "Company orders over the approval threshold need a decision.",
+                "href": "/account/business?tab=team",
+                "cta": "Review approvals",
+            }));
+        }
+    }
+
+    // Quotes priced and waiting on the customer.
+    let quoted: Vec<Quote> = Quote::query()
+        .filter(Quote::user_id.eq(user.id) & Quote::status.eq("quoted".to_string()))
+        .get()
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|quote| !quote.is_expired())
+        .collect();
+    if let Some(quote) = quoted.first() {
+        cards.push(serde_json::json!({
+            "kind": "quote",
+            "title": format!("Quote {} is ready", quote.number),
+            "detail": "Review the priced quote and accept it to place the order.",
+            "date": quote.valid_until.map(|until| until.format("%Y-%m-%d")),
+            "href": "/account/business?tab=quotes",
+            "cta": "View quote",
+        }));
+    }
+
+    // Unpaid orders (excluding cancelled / awaiting approval).
+    let unpaid: Vec<&Order> = orders
+        .iter()
+        .filter(|order| {
+            matches!(order.payment_status.as_str(), "unpaid" | "pending")
+                && order.status != "cancelled"
+                && order.approval_status != "pending"
+                && order.total_cents > 0
+        })
+        .collect();
+    if let Some(order) = unpaid.first() {
+        cards.push(serde_json::json!({
+            "kind": "unpaid",
+            "title": format!(
+                "{} unpaid order{}",
+                unpaid.len(),
+                if unpaid.len() == 1 { "" } else { "s" }
+            ),
+            "detail": format!("Latest is {} — payment is still outstanding.", order.number),
+            "href": format!("/account/orders/{}", order.id),
+            "cta": "View order",
+        }));
+    }
+
+    // Loyalty points expiring within 30 days.
+    let horizon = crate::b2b::days_from_now(30);
+    let expiring: Vec<LoyaltyTransaction> = LoyaltyTransaction::query()
+        .filter(LoyaltyTransaction::user_id.eq(user.id))
+        .get()
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|row| {
+            row.remaining_points > 0
+                && row
+                    .expires_at
+                    .as_ref()
+                    .is_some_and(|expires| *expires > now && *expires <= horizon)
+        })
+        .collect();
+    let expiring_points: i64 = expiring.iter().map(|row| row.remaining_points).sum();
+    if expiring_points > 0 {
+        let earliest = expiring.iter().filter_map(|row| row.expires_at).min();
+        cards.push(serde_json::json!({
+            "kind": "points",
+            "title": format!("{expiring_points} points expiring soon"),
+            "detail": "Use them at checkout before they lapse.",
+            "date": earliest.map(|expires| expires.format("%Y-%m-%d")),
+            "href": "/account/wallet?tab=loyalty",
+            "cta": "View points",
+        }));
+    }
+
+    // Next upcoming booking.
+    let today = laravel::now().format("%Y-%m-%d").to_string();
+    let next_booking = Booking::query()
+        .filter(Booking::user_id.eq(Some(user.id)))
+        .get()
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|booking| matches!(booking.status.as_str(), "reserved" | "confirmed") && booking.slot_date >= today)
+        .min_by(|a, b| a.slot_date.cmp(&b.slot_date).then(a.start_time.cmp(&b.start_time)));
+    if let Some(booking) = next_booking {
+        cards.push(serde_json::json!({
+            "kind": "booking",
+            "title": "Upcoming booking",
+            "date": booking.slot_date.clone(),
+            "detail": format!(
+                "{}–{} · {} seat{}",
+                booking.start_time,
+                booking.end_time,
+                booking.quantity,
+                if booking.quantity == 1 { "" } else { "s" }
+            ),
+            "href": "/account/wallet?tab=bookings",
+            "cta": "View bookings",
+        }));
+    }
+
+    // Next subscription renewal.
+    let next_renewal = Subscription::query()
+        .filter(Subscription::user_id.eq(user.id) & Subscription::status.eq("active".to_string()))
+        .get()
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|subscription| subscription.next_billing_at.map(|at| (at, subscription)))
+        .filter(|(at, _)| *at >= now)
+        .min_by_key(|(at, _)| *at);
+    if let Some((at, _)) = next_renewal {
+        cards.push(serde_json::json!({
+            "kind": "subscription",
+            "title": "Subscription renews soon",
+            "detail": "Pause or skip it any time before it renews.",
+            "date": at.format("%Y-%m-%d"),
+            "href": "/account/wallet?tab=subscriptions",
+            "cta": "Manage subscriptions",
+        }));
+    }
+
+    cards
 }
 
 pub async fn orders(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
@@ -140,20 +305,6 @@ async fn default_address(user_id: i64) -> Option<Address> {
         .flatten()
 }
 
-pub async fn profile(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    let address = default_address(user.id).await;
-    Ok(inertia::render(
-        "Account/Profile",
-        props! {
-            "account.name" => user.name.clone(),
-            "account.email" => user.email.clone(),
-            "account.role" => user.role.clone(),
-            "account.phone" => user.phone,
-            address,
-        },
-    ))
-}
-
 pub async fn update_profile(
     Authenticated(mut user): Authenticated<User>,
     input: ValidRequest<ProfileForm>,
@@ -205,19 +356,19 @@ pub async fn update_profile(
         .await?;
     }
 
-    Ok(Redirect::to("/account/profile").with("status", "Profile updated."))
+    Ok(Redirect::to("/account/settings?tab=profile").with("status", "Profile updated."))
 }
 
 pub async fn update_password(auth: Auth<User>, Valid(input): Valid<PasswordForm>) -> laravel::Result<Redirect> {
     auth.update_password(&input.password).await?;
-    Ok(Redirect::to("/account/profile").with("status", "Password updated."))
+    Ok(Redirect::to("/account/settings?tab=profile").with("status", "Password updated."))
 }
 
 pub async fn addresses() -> Redirect {
-    Redirect::to("/account/profile")
+    Redirect::to("/account/addresses")
 }
 
-pub async fn downloads(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+async fn downloads_props(user: &User) -> serde_json::Value {
     let entitlements = DownloadEntitlement::query()
         .filter(
             DownloadEntitlement::user_id.eq(Some(user.id)) | DownloadEntitlement::customer_email.eq(user.email.clone()),
@@ -245,15 +396,7 @@ pub async fn downloads(Authenticated(user): Authenticated<User>) -> laravel::Res
             })
         })
         .collect();
-    Ok(inertia::render(
-        "Account/Downloads",
-        props! {
-            "account.name" => user.name.clone(),
-            "account.email" => user.email.clone(),
-            "account.role" => user.role.clone(),
-            downloads,
-        },
-    ))
+    serde_json::json!(downloads)
 }
 
 /// Signed download proxy: the route carries `ValidateSignature`, so the
@@ -274,7 +417,7 @@ pub async fn download_file(
     }
     let affected = claim.increment(DownloadEntitlement::downloads_used, 1).await?;
     if affected != 1 {
-        return Ok(Redirect::to("/account/downloads").with("status", "This download has reached its limit."));
+        return Ok(Redirect::to("/account/wallet?tab=downloads").with("status", "This download has reached its limit."));
     }
     Ok(Redirect::to(entitlement.url.clone()))
 }
@@ -382,23 +525,6 @@ fn two_factor_state(user: &User) -> serde_json::Value {
     })
 }
 
-fn security_page(user: &User, enrollment: Option<serde_json::Value>) -> Page {
-    inertia::render(
-        "Account/Security",
-        props! {
-            "account.name" => user.name.clone(),
-            "account.email" => user.email.clone(),
-            "account.role" => user.role.clone(),
-            twoFactor => two_factor_state(user),
-            enrollment,
-        },
-    )
-}
-
-pub async fn security(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    Ok(security_page(&user, None))
-}
-
 #[laravel::input]
 #[validate(authenticated)]
 pub struct ConfirmPasswordForm {
@@ -414,7 +540,7 @@ pub async fn two_factor_begin(
     input: ValidRequest<ConfirmPasswordForm>,
 ) -> laravel::Result<Page> {
     if user.password.is_none() {
-        return Ok(security_page(&user, None));
+        return Ok(settings_page(&user, "security", None).await);
     }
     fortify
         .password_confirmation()
@@ -427,13 +553,15 @@ pub async fn two_factor_begin(
         .map_err(|error| fortify_field_error(error, "password"))?;
     let two_factor = Some(enrollment.stored.to_json()?);
     update!(user { two_factor }).await?;
-    Ok(security_page(
+    Ok(settings_page(
         &user,
+        "security",
         Some(serde_json::json!({
             "otpauthUri": enrollment.otpauth_uri,
             "recoveryCodes": enrollment.recovery_codes,
         })),
-    ))
+    )
+    .await)
 }
 
 #[laravel::input]
@@ -459,7 +587,7 @@ pub async fn two_factor_confirm(
         .map_err(|error| fortify_field_error(error, "code"))?;
     let two_factor = Some(confirmed.to_json()?);
     update!(user { two_factor }).await?;
-    Ok(Redirect::to("/account/security").with("status", "Two-factor authentication is on."))
+    Ok(Redirect::to("/account/settings?tab=security").with("status", "Two-factor authentication is on."))
 }
 
 pub async fn two_factor_disable(
@@ -479,7 +607,7 @@ pub async fn two_factor_disable(
     })
     .await?;
     fortify.two_factor().disabled(&user).await;
-    Ok(Redirect::to("/account/security").with("status", "Two-factor authentication is off."))
+    Ok(Redirect::to("/account/settings?tab=security").with("status", "Two-factor authentication is off."))
 }
 
 pub async fn two_factor_regenerate(
@@ -495,7 +623,7 @@ pub async fn two_factor_regenerate(
         .await
         .map_err(|error| fortify_field_error(error, "password"))?;
     let Some(stored_json) = user.two_factor.clone() else {
-        return Ok(security_page(&user, None));
+        return Ok(settings_page(&user, "security", None).await);
     };
     let stored = StoredTwoFactor::from_json(&stored_json)?;
     let (codes, updated) = fortify
@@ -504,8 +632,168 @@ pub async fn two_factor_regenerate(
         .map_err(|error| fortify_field_error(error.into_laravel_error(), "password"))?;
     let two_factor = Some(updated.to_json()?);
     update!(user { two_factor }).await?;
-    Ok(security_page(
-        &user,
-        Some(serde_json::json!({ "recoveryCodes": codes })),
+    Ok(settings_page(&user, "security", Some(serde_json::json!({ "recoveryCodes": codes }))).await)
+}
+
+// ---- Account hubs: Settings / Wallet & perks / Business / Saved ----
+// The old single-purpose account pages live on as tabs in these hubs;
+// their GET routes redirect here (see `redirect_*` below) and their
+// POST endpoints keep the original paths.
+
+#[laravel::query]
+pub struct TabQuery {
+    pub tab: Option<String>,
+}
+
+fn pick_tab(requested: Option<&str>, allowed: &[&str], fallback: &str) -> String {
+    match requested {
+        Some(tab) if allowed.contains(&tab) => tab.to_string(),
+        _ => fallback.to_string(),
+    }
+}
+
+async fn settings_page(user: &User, tab: &str, enrollment: Option<serde_json::Value>) -> Page {
+    let address = default_address(user.id).await;
+    let privacy = customers::privacy_props(user).await;
+    inertia::render(
+        "Account/Settings",
+        props! {
+            tab => tab.to_string(),
+            "account.name" => user.name.clone(),
+            "account.email" => user.email.clone(),
+            "account.role" => user.role.clone(),
+            "account.phone" => user.phone.clone(),
+            address,
+            twoFactor => two_factor_state(user),
+            enrollment,
+            deletionRequest => privacy["deletionRequest"].clone(),
+        },
+    )
+}
+
+pub async fn settings(
+    Authenticated(user): Authenticated<User>,
+    Query(query): Query<TabQuery>,
+) -> laravel::Result<Page> {
+    let tab = pick_tab(query.tab.as_deref(), &["profile", "security", "privacy"], "profile");
+    Ok(settings_page(&user, &tab, None).await)
+}
+
+pub(crate) async fn wallet_page(user: &User, tab: &str, checked_card: serde_json::Value) -> Page {
+    let loyalty = extensions::loyalty_props(user)
+        .await
+        .unwrap_or_else(|_| serde_json::json!({ "account": null, "settings": null, "transactions": [] }));
+    let gift_cards = extensions::gift_cards_props(user).await;
+    let downloads = downloads_props(user).await;
+    let bookings = extensions::bookings_props(user).await;
+    let subscriptions = extensions::subscriptions_props(user).await;
+    let has = |value: &serde_json::Value| value.as_array().is_some_and(|rows| !rows.is_empty());
+    // Conditional tabs (Slice 2 pattern): loyalty and gift-card balance
+    // checks are always useful; the rest appear only when the customer
+    // has that item — or when they deep-linked to the tab, so the old
+    // URL still lands on its empty state instead of vanishing.
+    let mut visible_tabs = vec!["loyalty".to_string(), "gift-cards".to_string()];
+    for (key, rows) in [
+        ("downloads", &downloads),
+        ("bookings", &bookings),
+        ("subscriptions", &subscriptions),
+    ] {
+        if has(rows) || tab == key {
+            visible_tabs.push(key.to_string());
+        }
+    }
+    inertia::render(
+        "Account/Wallet",
+        props! {
+            tab => tab.to_string(),
+            visibleTabs => visible_tabs,
+            "account.name" => user.name.clone(),
+            "account.email" => user.email.clone(),
+            "account.role" => user.role.clone(),
+            loyaltyAccount => loyalty["account"].clone(),
+            loyaltySettings => loyalty["settings"].clone(),
+            loyaltyTransactions => loyalty["transactions"].clone(),
+            giftCards => gift_cards,
+            checkedCard => checked_card,
+            downloads,
+            bookings,
+            subscriptions,
+        },
+    )
+}
+
+pub async fn wallet(Authenticated(user): Authenticated<User>, Query(query): Query<TabQuery>) -> laravel::Result<Page> {
+    let tab = pick_tab(
+        query.tab.as_deref(),
+        &["loyalty", "gift-cards", "downloads", "bookings", "subscriptions"],
+        "loyalty",
+    );
+    Ok(wallet_page(&user, &tab, serde_json::Value::Null).await)
+}
+
+pub async fn business(
+    Authenticated(user): Authenticated<User>,
+    Query(query): Query<TabQuery>,
+) -> laravel::Result<Page> {
+    let company_data = extensions::company_page_props(&user).await;
+    let has_company = !company_data["company"].is_null();
+    let mut tab = pick_tab(query.tab.as_deref(), &["team", "quotes", "credit"], "team");
+    if tab == "credit" && !has_company {
+        tab = "team".to_string();
+    }
+    let quotes = extensions::quotes_props(&user).await;
+    Ok(inertia::render(
+        "Account/Business",
+        props! {
+            tab,
+            "account.name" => user.name.clone(),
+            "account.email" => user.email.clone(),
+            "account.role" => user.role.clone(),
+            companyData => company_data,
+            quotes => quotes["quotes"].clone(),
+            creditAvailableCents => quotes["creditAvailableCents"].clone(),
+        },
     ))
 }
+
+pub async fn saved(
+    Authenticated(user): Authenticated<User>,
+    Query(query): Query<TabQuery>,
+    request: Request,
+) -> laravel::Result<Page> {
+    let tab = pick_tab(query.tab.as_deref(), &["wishlist", "compare"], "wishlist");
+    let wishlist_items = customers::wishlist_props(&user).await;
+    let compare = customers::compare_props(Some(&user), &customers::session_id(&request)).await;
+    Ok(inertia::render(
+        "Account/Saved",
+        props! {
+            tab,
+            "account.name" => user.name.clone(),
+            "account.email" => user.email.clone(),
+            "account.role" => user.role.clone(),
+            wishlistItems => wishlist_items,
+            compareEntries => compare["entries"].clone(),
+            attributeRows => compare["attributeRows"].clone(),
+        },
+    ))
+}
+
+// Old account page URLs redirect to their hub tab.
+macro_rules! hub_redirect {
+    ($name:ident, $target:expr) => {
+        pub async fn $name() -> Redirect {
+            Redirect::to($target)
+        }
+    };
+}
+hub_redirect!(redirect_profile, "/account/settings?tab=profile");
+hub_redirect!(redirect_security, "/account/settings?tab=security");
+hub_redirect!(redirect_privacy, "/account/settings?tab=privacy");
+hub_redirect!(redirect_wishlist, "/account/saved?tab=wishlist");
+hub_redirect!(redirect_downloads, "/account/wallet?tab=downloads");
+hub_redirect!(redirect_bookings, "/account/wallet?tab=bookings");
+hub_redirect!(redirect_subscriptions, "/account/wallet?tab=subscriptions");
+hub_redirect!(redirect_gift_cards, "/account/wallet?tab=gift-cards");
+hub_redirect!(redirect_loyalty, "/account/wallet?tab=loyalty");
+hub_redirect!(redirect_company, "/account/business?tab=team");
+hub_redirect!(redirect_quotes, "/account/business?tab=quotes");

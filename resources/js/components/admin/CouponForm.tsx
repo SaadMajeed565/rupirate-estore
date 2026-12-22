@@ -201,11 +201,11 @@ export default function CouponForm({ coupon }: { coupon?: Coupon }) {
             <div
                 className={`${cardClass} flex flex-col-reverse gap-3 p-5 sm:flex-row sm:items-center sm:justify-between`}
             >
-                <Link href="/admin/coupons" className={secondaryButtonClass}>
+                <Link href="/admin/promotions?tab=coupons" className={secondaryButtonClass}>
                     Cancel
                 </Link>
                 <div className="flex flex-wrap items-center justify-end gap-3">
-                    {form.hasErrors && <p className="text-xs text-[#b45443]">Please fix the highlighted fields.</p>}
+                    {form.hasErrors && <p className="text-xs text-danger">Please fix the highlighted fields.</p>}
                     <button type="submit" disabled={form.processing} className={primaryButtonClass}>
                         {form.processing ? 'Saving...' : isEdit ? 'Save changes' : 'Create coupon'}
                     </button>

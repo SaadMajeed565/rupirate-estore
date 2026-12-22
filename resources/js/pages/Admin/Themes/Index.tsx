@@ -9,6 +9,8 @@ import FormSection, {
     selectClass,
 } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
+import AdminTabs from '../../../components/admin/AdminTabs';
+import { contentTabs } from '../../../components/admin/hubs';
 
 type Tokens = { ink: string; muted: string; paper: string; sand: string; line: string; moss: string; mossDark: string; clay: string };
 type Theme = { code: string; name: string; description: string; headings: string; radius: string; tokens: Tokens };
@@ -65,7 +67,8 @@ export default function AdminThemes({ themes, channels, settings }: { themes: Th
     }
 
     return (
-        <AdminLayout title="Themes" active="themes">
+        <AdminLayout title="Content & appearance" active="content">
+            <AdminTabs tabs={contentTabs} active="themes" label="Content & appearance" />
             <Head title="Storefront themes" />
             <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -121,7 +124,7 @@ export default function AdminThemes({ themes, channels, settings }: { themes: Th
                         );
                     })}
                 </div>
-                {form.errors.theme_code && <p className="text-sm text-[#b45443]">{form.errors.theme_code}</p>}
+                {form.errors.theme_code && <p className="text-sm text-danger">{form.errors.theme_code}</p>}
 
                 <FormSection title="Customization" description="Applied over whichever theme a channel resolves to. Leave a color blank to keep the theme token.">
                     <div className="grid gap-5 sm:grid-cols-2">
@@ -148,7 +151,7 @@ export default function AdminThemes({ themes, channels, settings }: { themes: Th
                                     aria-label="Accent color picker"
                                     value={/^#[0-9a-fA-F]{6}$/.test(form.data.theme_accent) ? form.data.theme_accent : '#1f6f5c'}
                                     onChange={(e) => form.setData('theme_accent', e.target.value)}
-                                    className="h-10 w-12 shrink-0 rounded-[2px] border border-[var(--color-line)] bg-white p-1"
+                                    className="h-10 w-12 shrink-0 rounded-[2px] border border-[var(--color-line)] bg-surface p-1"
                                 />
                                 <input value={form.data.theme_accent} onChange={(e) => form.setData('theme_accent', e.target.value)} className={inputClass} placeholder="Theme default" />
                             </div>

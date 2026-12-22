@@ -1,5 +1,5 @@
-import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowRight, ArrowUpRight, Plus } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { ArrowRight, Plus } from 'lucide-react';
 import BarChart from '../../components/admin/BarChart';
 import StatusBadge from '../../components/admin/StatusBadge';
 import { primaryButtonClass, secondaryButtonClass } from '../../components/admin/FormField';
@@ -27,6 +27,7 @@ type Props = {
     stats: Stats;
     salesSeries: [string, number][];
     unreadNotifications: number;
+    attention: Record<string, number>;
 };
 
 function capitalize(value: string): string {
@@ -46,15 +47,15 @@ function StatCard({
 }) {
     const accentClass =
         accent === 'clay'
-            ? 'text-[#b45443]'
+            ? 'text-danger'
             : accent === 'amber'
-              ? 'text-[#96661c]'
+              ? 'text-warning'
               : accent === 'moss'
                 ? 'text-[var(--color-moss)]'
                 : 'text-[var(--color-ink)]';
 
     return (
-        <div className="rounded-[2px] border border-[var(--color-line)] bg-white p-6">
+        <div className="rounded-[2px] border border-[var(--color-line)] bg-surface p-6">
             <p className="text-[11px] tracking-[0.18em] text-[var(--color-muted)] uppercase">{label}</p>
             <p className={`mt-4 font-serif text-4xl tracking-tight ${accentClass}`}>{value}</p>
             <p className="mt-2 text-sm text-[var(--color-muted)]">{note}</p>
@@ -62,7 +63,7 @@ function StatCard({
     );
 }
 
-export default function AdminDashboard({ recentOrders, lowStockProducts, categories, recentCustomers, stats, salesSeries, unreadNotifications }: Props) {
+export default function AdminDashboard({ recentOrders, lowStockProducts, categories, recentCustomers, stats, salesSeries, unreadNotifications, attention }: Props) {
     const { name, baseCurrency: currency } = usePage<SharedProps>().props;
 
     return (
@@ -77,33 +78,54 @@ export default function AdminDashboard({ recentOrders, lowStockProducts, categor
                             New product
                         </span>
                     </Link>
-                    <Link href="/admin/orders" className={primaryButtonClass}>
-                        View orders
-                    </Link>
                 </>
             }
         >
             <Head title="Admin Dashboard" />
 
-            <div className="mb-8 flex flex-col gap-4 rounded-[2px] border border-[#d7e5df] bg-[#f3f8f6] p-6 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                    <p className="text-xs tracking-[0.2em] text-[var(--color-moss)] uppercase">Store overview</p>
-                    <h2 className="mt-2 font-serif text-3xl tracking-tight">Welcome to {name} admin</h2>
-                    <p className="mt-2 text-sm leading-7 text-[var(--color-muted)]">
-                        Monitor revenue, orders, inventory, and customers from one place.
-                    </p>
-                </div>
-                <div className="flex flex-wrap gap-3">
-                    <Link href="/admin/orders" className={secondaryButtonClass}>
-                        Review orders
-                    </Link>
-                    <Link href="/" className={primaryButtonClass}>
-                        <span className="inline-flex items-center gap-1.5">
-                            View storefront <ArrowUpRight size={14} strokeWidth={1.8} />
-                        </span>
-                    </Link>
-                </div>
-            </div>
+            {(() => {
+                const queue = [
+                    { count: attention.pendingOrders ?? 0, label: 'pending orders', href: '/admin/orders', cta: 'Review orders' },
+                    { count: attention.returns ?? 0, label: 'return requests', href: '/admin/orders', cta: 'Review returns' },
+                    { count: attention.products ?? 0, label: 'products awaiting approval', href: '/admin/marketplace/approvals', cta: 'Review products' },
+                    { count: attention.sellerApplications ?? 0, label: 'seller applications', href: '/admin/marketplace/sellers', cta: 'Review sellers' },
+                    { count: attention.payouts ?? 0, label: 'payout requests', href: '/admin/marketplace/payouts', cta: 'Review payouts' },
+                    { count: attention.quotes ?? 0, label: 'quote requests', href: '/admin/quotes', cta: 'Answer quotes' },
+                    { count: attention.reviews ?? 0, label: 'reviews awaiting moderation', href: '/admin/reviews', cta: 'Moderate reviews' },
+                    { count: attention['deletion-requests'] ?? 0, label: 'deletion requests', href: '/admin/customers?tab=deletion-requests', cta: 'Review requests' },
+                    { count: attention.inventory ?? 0, label: 'low-stock products', href: '/admin/inventory?tab=stock', cta: 'Check inventory' },
+                    { count: unreadNotifications, label: unreadNotifications === 1 ? 'unread notification' : 'unread notifications', href: '/admin', cta: 'Mark all read', action: () => router.post('/admin/notifications/read-all', {}, { preserveScroll: true }) },
+                ].filter((item) => item.count > 0);
+                if (queue.length === 0) return null;
+                return (
+                    <section aria-label="Needs attention" className="mb-8 rounded-[2px] border border-danger-line bg-danger-soft p-6">
+                        <p className="text-xs tracking-[0.2em] text-danger uppercase">Needs attention</p>
+                        <ul className="mt-4 divide-y divide-danger-line/60">
+                            {queue.map((item) => (
+                                <li key={item.label} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
+                                    <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-danger" />
+                                    <p className="flex-1 text-sm text-[var(--color-ink)]">
+                                        <span className="font-medium">{item.count}</span> {item.label}
+                                    </p>
+                                    {'action' in item && item.action ? (
+                                        <button
+                                            type="button"
+                                            onClick={item.action}
+                                            className="text-sm font-medium text-[var(--color-moss)] hover:underline"
+                                        >
+                                            {item.cta}
+                                        </button>
+                                    ) : (
+                                        <Link href={item.href} className="text-sm font-medium text-[var(--color-moss)] hover:underline">
+                                            {item.cta}
+                                        </Link>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                );
+            })()}
 
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard
@@ -131,16 +153,22 @@ export default function AdminDashboard({ recentOrders, lowStockProducts, categor
                 />
             </div>
 
-            <div className="mt-4 rounded-[2px] border border-[var(--color-line)] bg-white p-6">
+            <div className="mt-4 rounded-[2px] border border-[var(--color-line)] bg-surface p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <p className="text-[11px] tracking-[0.18em] text-[var(--color-muted)] uppercase">Revenue by day</p>
                         <p className="mt-1 text-sm text-[var(--color-muted)]">Last 14 days, non-cancelled orders</p>
                     </div>
                     <div className="flex gap-2">
-                        <Link href="/admin/notifications" className={secondaryButtonClass}>
-                            Notifications{unreadNotifications > 0 ? ` (${unreadNotifications} unread)` : ''}
-                        </Link>
+                        {unreadNotifications > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => router.post('/admin/notifications/read-all', {}, { preserveScroll: true })}
+                                className={secondaryButtonClass}
+                            >
+                                Mark notifications read ({unreadNotifications} unread)
+                            </button>
+                        )}
                         <Link href="/admin/reports" className={secondaryButtonClass}>
                             All reports
                         </Link>
@@ -151,61 +179,8 @@ export default function AdminDashboard({ recentOrders, lowStockProducts, categor
                 </div>
             </div>
 
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <Link
-                    href="/admin/products"
-                    className="rounded-[2px] border border-[var(--color-line)] bg-white p-5 transition hover:border-[var(--color-moss)]"
-                >
-                    <p className="text-xs tracking-[0.14em] text-[var(--color-muted)] uppercase">Catalog</p>
-                    <p className="mt-2 text-sm font-medium text-[var(--color-ink)]">
-                        {stats.productCount} products · {stats.categoryCount} categories
-                    </p>
-                    <p className="mt-1 text-xs text-[var(--color-muted)]">
-                        <span className="inline-flex items-center gap-1">
-                            Manage inventory <ArrowRight size={12} strokeWidth={1.8} />
-                        </span>
-                    </p>
-                </Link>
-                <Link
-                    href="/admin/coupons"
-                    className="rounded-[2px] border border-[var(--color-line)] bg-white p-5 transition hover:border-[var(--color-moss)]"
-                >
-                    <p className="text-xs tracking-[0.14em] text-[var(--color-muted)] uppercase">Promotions</p>
-                    <p className="mt-2 text-sm font-medium text-[var(--color-ink)]">Discount coupons</p>
-                    <p className="mt-1 text-xs text-[var(--color-muted)]">
-                        <span className="inline-flex items-center gap-1">
-                            Create and track codes <ArrowRight size={12} strokeWidth={1.8} />
-                        </span>
-                    </p>
-                </Link>
-                <Link
-                    href="/admin/customers"
-                    className="rounded-[2px] border border-[var(--color-line)] bg-white p-5 transition hover:border-[var(--color-moss)]"
-                >
-                    <p className="text-xs tracking-[0.14em] text-[var(--color-muted)] uppercase">Customers</p>
-                    <p className="mt-2 text-sm font-medium text-[var(--color-ink)]">{stats.customerCount} accounts</p>
-                    <p className="mt-1 text-xs text-[var(--color-muted)]">
-                        <span className="inline-flex items-center gap-1">
-                            Browse customer profiles <ArrowRight size={12} strokeWidth={1.8} />
-                        </span>
-                    </p>
-                </Link>
-                <Link
-                    href="/admin/settings"
-                    className="rounded-[2px] border border-[var(--color-line)] bg-white p-5 transition hover:border-[var(--color-moss)]"
-                >
-                    <p className="text-xs tracking-[0.14em] text-[var(--color-muted)] uppercase">Configuration</p>
-                    <p className="mt-2 text-sm font-medium text-[var(--color-ink)]">Store & shipping</p>
-                    <p className="mt-1 text-xs text-[var(--color-muted)]">
-                        <span className="inline-flex items-center gap-1">
-                            Adjust store settings <ArrowRight size={12} strokeWidth={1.8} />
-                        </span>
-                    </p>
-                </Link>
-            </div>
-
             <div className="mt-8 grid gap-6 xl:grid-cols-[1.35fr_0.65fr]">
-                <section className="rounded-[2px] border border-[var(--color-line)] bg-white">
+                <section className="rounded-[2px] border border-[var(--color-line)] bg-surface">
                     <div className="flex items-center justify-between border-b border-[var(--color-line)] px-6 py-5">
                         <div>
                             <h2 className="font-serif text-2xl tracking-tight">Recent orders</h2>
@@ -224,7 +199,7 @@ export default function AdminDashboard({ recentOrders, lowStockProducts, categor
                     </div>
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
-                            <thead className="bg-[#faf8f4] text-[var(--color-muted)]">
+                            <thead className="bg-paper text-[var(--color-muted)]">
                                 <tr>
                                     <th className="px-6 py-3 font-medium">Order</th>
                                     <th className="px-4 py-3 font-medium">Customer</th>
@@ -284,7 +259,7 @@ export default function AdminDashboard({ recentOrders, lowStockProducts, categor
                     </div>
                 </section>
 
-                <section className="rounded-[2px] border border-[var(--color-line)] bg-white">
+                <section className="rounded-[2px] border border-[var(--color-line)] bg-surface">
                     <div className="flex items-center justify-between border-b border-[var(--color-line)] px-6 py-5">
                         <div>
                             <h2 className="font-serif text-2xl tracking-tight">Low stock</h2>
@@ -301,7 +276,7 @@ export default function AdminDashboard({ recentOrders, lowStockProducts, categor
                     </div>
                     <div className="p-5">
                         {lowStockProducts.length === 0 ? (
-                            <p className="rounded-[2px] bg-[#f3f8f6] px-4 py-5 text-sm text-[#1f5f4f]">
+                            <p className="rounded-[2px] bg-success-soft px-4 py-5 text-sm text-success">
                                 Inventory looks healthy. No products are running low.
                             </p>
                         ) : (
@@ -311,7 +286,7 @@ export default function AdminDashboard({ recentOrders, lowStockProducts, categor
                                         key={product.id}
                                         className="flex items-center gap-3 rounded-[2px] border border-[var(--color-line)] px-4 py-3"
                                     >
-                                        <div className="h-10 w-10 shrink-0 overflow-hidden rounded-[2px] bg-[#ece7df]">
+                                        <div className="h-10 w-10 shrink-0 overflow-hidden rounded-[2px] bg-sand">
                                             {product.image_url ? (
                                                 <img
                                                     src={product.image_url}
@@ -348,7 +323,7 @@ export default function AdminDashboard({ recentOrders, lowStockProducts, categor
             </div>
 
             <div className="mt-6 grid gap-6 lg:grid-cols-2">
-                <section className="rounded-[2px] border border-[var(--color-line)] bg-white">
+                <section className="rounded-[2px] border border-[var(--color-line)] bg-surface">
                     <div className="flex items-center justify-between border-b border-[var(--color-line)] px-6 py-5">
                         <div>
                             <h2 className="font-serif text-2xl tracking-tight">New customers</h2>
@@ -399,7 +374,7 @@ export default function AdminDashboard({ recentOrders, lowStockProducts, categor
                     </div>
                 </section>
 
-                <section className="rounded-[2px] border border-[var(--color-line)] bg-white">
+                <section className="rounded-[2px] border border-[var(--color-line)] bg-surface">
                     <div className="flex items-center justify-between border-b border-[var(--color-line)] px-6 py-5">
                         <div>
                             <h2 className="font-serif text-2xl tracking-tight">Categories</h2>

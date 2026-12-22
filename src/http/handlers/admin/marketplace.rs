@@ -24,7 +24,32 @@ fn flash(request: &Request, message: &str) {
     }
 }
 
-pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+/// The old one-page marketplace URL lands on Sellers, after the
+/// same permission check the page itself made.
+pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Redirect> {
+    guard(&user).await?;
+    Ok(Redirect::to("/admin/marketplace/sellers"))
+}
+
+pub async fn sellers(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    section_page(user, "sellers").await
+}
+
+pub async fn approvals(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    section_page(user, "approvals").await
+}
+
+pub async fn payouts(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    section_page(user, "payouts").await
+}
+
+pub async fn settings(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    section_page(user, "settings").await
+}
+
+/// One handler behind the four marketplace sub-pages; same guard
+/// and queries, only the rendered section differs.
+async fn section_page(user: User, section: &str) -> laravel::Result<Page> {
     guard(&user).await?;
     let settings = marketplace::settings().await;
     let sellers = Seller::query()
@@ -129,6 +154,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     Ok(inertia::render(
         "Admin/Extensions/Marketplace",
         props! {
+            section => section,
             settings => serde_json::json!({
                 "enabled": settings.enabled,
                 "commission_basis_points": settings.commission_basis_points,
@@ -195,7 +221,7 @@ pub async fn settings_update(
     )
     .await?;
     flash(request, "Marketplace settings saved.");
-    Ok(Redirect::to("/admin/extensions/marketplace"))
+    Ok(Redirect::to("/admin/marketplace/settings"))
 }
 
 #[laravel::input]
@@ -278,7 +304,7 @@ pub async fn sellers_update(
         _ => "Unknown action.",
     };
     flash(request, message);
-    Ok(Redirect::to("/admin/extensions/marketplace"))
+    Ok(Redirect::to("/admin/marketplace/sellers"))
 }
 
 #[laravel::input]
@@ -337,7 +363,7 @@ pub async fn products_update(
         _ => "Unknown action.",
     };
     flash(request, message);
-    Ok(Redirect::to("/admin/extensions/marketplace"))
+    Ok(Redirect::to("/admin/marketplace/approvals"))
 }
 
 #[laravel::input]
@@ -358,7 +384,7 @@ pub async fn category_commissions_store(
     let request = input.request();
     if Category::find(input.category_id).await?.is_none() {
         flash(request, "Choose an existing category.");
-        return Ok(Redirect::to("/admin/extensions/marketplace"));
+        return Ok(Redirect::to("/admin/marketplace/settings"));
     }
     let existing = CategoryCommission::query()
         .filter(CategoryCommission::category_id.eq(input.category_id))
@@ -372,7 +398,7 @@ pub async fn category_commissions_store(
                 .await?;
         }
         flash(request, "Category commission cleared; the global rate applies.");
-        return Ok(Redirect::to("/admin/extensions/marketplace"));
+        return Ok(Redirect::to("/admin/marketplace/settings"));
     }
     let rate = input.commission_basis_points.unwrap_or(0).clamp(0, 10_000);
     match existing {
@@ -391,7 +417,7 @@ pub async fn category_commissions_store(
         }
     }
     flash(request, "Category commission saved.");
-    Ok(Redirect::to("/admin/extensions/marketplace"))
+    Ok(Redirect::to("/admin/marketplace/settings"))
 }
 
 #[laravel::input]
@@ -451,11 +477,11 @@ pub async fn payouts_update(
             Ok(_) => "Payout recorded as paid.",
             Err(error) => {
                 flash(request, &error);
-                return Ok(Redirect::to("/admin/extensions/marketplace"));
+                return Ok(Redirect::to("/admin/marketplace/payouts"));
             }
         },
         _ => "That action is not available for this payout.",
     };
     flash(request, message);
-    Ok(Redirect::to("/admin/extensions/marketplace"))
+    Ok(Redirect::to("/admin/marketplace/payouts"))
 }

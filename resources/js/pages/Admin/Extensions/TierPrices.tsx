@@ -1,6 +1,9 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import DataGrid, { exportSelectionCsv } from '../../../components/admin/DataGrid';
 import { inputClass, primaryButtonClass, selectClass } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
+import AdminTabs from '../../../components/admin/AdminTabs';
+import { promotionsTabs } from '../../../components/admin/hubs';
 import { formatMoney } from '../../../lib/money';
 
 type ProductOption = { id: number; name: string; price_cents: number };
@@ -38,9 +41,10 @@ export default function AdminTierPrices({
     });
 
     return (
-        <AdminLayout title="Tier prices" active="extensions-tier-prices">
+        <AdminLayout title="Promotions & pricing" active="promotions">
+            <AdminTabs tabs={promotionsTabs} active="tier-prices" label="Promotions & pricing" />
             <Head title="Admin Tier Prices" />
-            <div className="rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-5">
+            <div className="rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-5">
                 <h2 className="font-serif text-2xl tracking-tight">Add a quantity tier</h2>
                 <p className="mt-1 text-sm text-[var(--color-muted)]">
                     Tiers apply after group pricing and before catalog rules, when the cart quantity reaches the
@@ -166,46 +170,85 @@ export default function AdminTierPrices({
                 </form>
             </div>
 
-            <div className="mt-6 rounded-[2px] border border-[var(--color-line)] bg-white">
+            <div className="mt-6 rounded-[2px] border border-[var(--color-line)] bg-surface">
                 <div className="border-b border-[var(--color-line)] px-6 py-5">
                     <h2 className="font-serif text-2xl tracking-tight">All tiers</h2>
                 </div>
-                <ul>
-                    {tiers.map((tier) => (
-                        <li
-                            key={tier.id}
-                            className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-line)] px-6 py-3 text-sm first:border-t-0"
-                        >
-                            <span>
-                                <span className="font-medium">{tier.product_name}</span>
+                <DataGrid
+                    id="admin-extensions-tier-prices"
+                    rows={tiers}
+                    rowId={(tier) => tier.id}
+                    pageSize={15}
+                    searchText={(tier) => `${tier.product_name ?? ''} ${tier.group_name ?? ''} ${tier.company_name ?? ''}`}
+                    searchPlaceholder="Search tier prices..."
+                    emptyTitle="No tier prices yet"
+                    massActions={[
+                        {
+                            value: 'export',
+                            label: 'Export selected CSV',
+                            run: (ids) =>
+                                exportSelectionCsv('tier-prices.csv', tiers.filter((tier) => ids.includes(tier.id)), [
+                                    { label: 'Product', value: (tier) => tier.product_name ?? '' },
+                                    { label: 'Min quantity', value: (tier) => tier.min_quantity },
+                                    { label: 'Price', value: (tier) => (tier.price_cents != null ? (tier.price_cents / 100).toFixed(2) : '') },
+                                    { label: 'Percent off', value: (tier) => (tier.percent_basis_points != null ? tier.percent_basis_points / 100 : '') },
+                                    { label: 'Group', value: (tier) => tier.group_name ?? '' },
+                                    { label: 'Company', value: (tier) => tier.company_name ?? '' },
+                                    { label: 'Active', value: (tier) => (tier.is_active ? 'yes' : 'no') },
+                                ]),
+                        },
+                    ]}
+                    columns={[
+                        {
+                            key: 'product',
+                            label: 'Product',
+                            sortValue: (tier) => tier.product_name ?? '',
+                            render: (tier) => <span className="font-medium">{tier.product_name}</span>,
+                        },
+                        {
+                            key: 'min',
+                            label: 'Minimum',
+                            sortValue: (tier) => tier.min_quantity,
+                            render: (tier) => `${tier.min_quantity}+ units`,
+                        },
+                        {
+                            key: 'price',
+                            label: 'Tier price',
+                            sortValue: (tier) => tier.price_cents ?? tier.percent_basis_points ?? 0,
+                            render: (tier) => (tier.price_cents != null ? formatMoney(tier.price_cents) : `${(tier.percent_basis_points ?? 0) / 100}% off`),
+                        },
+                        {
+                            key: 'scope',
+                            label: 'Scope',
+                            hideOnMobile: true,
+                            sortValue: (tier) => tier.group_name ?? tier.company_name ?? '',
+                            render: (tier) => (
                                 <span className="text-[var(--color-muted)]">
-                                    {' '}
-                                    · {tier.min_quantity}+ units ·{' '}
-                                    {tier.price_cents != null
-                                        ? formatMoney(tier.price_cents)
-                                        : `${(tier.percent_basis_points ?? 0) / 100}% off`}
-                                    {tier.group_name ? ` · group ${tier.group_name}` : ''}
-                                    {tier.company_name ? ` · ${tier.company_name}` : ''}
-                                    {!tier.group_name && !tier.company_name ? ' · everyone' : ''}
+                                    {[tier.group_name ? `group ${tier.group_name}` : null, tier.company_name ?? null].filter(Boolean).join(' · ') ||
+                                        'everyone'}
                                 </span>
-                            </span>
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    router.delete(`/admin/extensions/tier-prices/${tier.id}`, {
-                                        preserveScroll: true,
-                                    })
-                                }
-                                className="text-[var(--color-clay)] underline underline-offset-4"
-                            >
-                                Remove
-                            </button>
-                        </li>
-                    ))}
-                    {tiers.length === 0 && (
-                        <li className="px-6 py-8 text-sm text-[var(--color-muted)]">No tier prices yet.</li>
-                    )}
-                </ul>
+                            ),
+                        },
+                        {
+                            key: 'actions',
+                            label: 'Actions',
+                            align: 'right',
+                            render: (tier) => (
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        router.delete(`/admin/extensions/tier-prices/${tier.id}`, {
+                                            preserveScroll: true,
+                                        })
+                                    }
+                                    className="text-[var(--color-clay)] underline underline-offset-4"
+                                >
+                                    Remove
+                                </button>
+                            ),
+                        },
+                    ]}
+                />
             </div>
         </AdminLayout>
     );

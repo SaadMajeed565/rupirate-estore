@@ -233,7 +233,16 @@ async fn wishlist_and_compare_flows(app: Application) {
         .assert_not_found();
     assert_eq!(WishlistItem::query().count().await.unwrap(), 1);
 
-    app.get("/account/wishlist").acting_as(&customer).await.assert_ok();
+    app.get("/account/wishlist")
+        .acting_as(&customer)
+        .await
+        .assert_redirect_to("/account/saved?tab=wishlist");
+    app.get("/account/saved?tab=wishlist")
+        .acting_as(&customer)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Account/Saved");
 
     // Move to cart removes the wishlist row and adds a cart line.
     app.post(format!("/wishlist/{}/move-to-cart", item.id))
@@ -542,7 +551,10 @@ async fn privacy_export_deletion_anonymizes_and_cookie_consent(app: Application)
     assert_eq!(AccountDeletionRequest::query().count().await.unwrap(), 1);
     let request = AccountDeletionRequest::query().first().await.unwrap().unwrap();
 
-    app.get("/admin/deletion-requests").acting_as(&admin).await.assert_ok();
+    app.get("/admin/customers?tab=deletion-requests")
+        .acting_as(&admin)
+        .await
+        .assert_ok();
     app.post(format!("/admin/deletion-requests/{}", request.id))
         .acting_as(&admin)
         .json(json!({ "status": "approved" }))
@@ -707,7 +719,7 @@ async fn two_factor_enrollment_challenge_replay_and_recovery(app: Application) {
         .acting_as(&customer)
         .json(json!({ "code": code }))
         .await
-        .assert_redirect_contains("/account/security");
+        .assert_redirect_contains("/account/settings?tab=security");
     let confirmed = User::find(customer.id).await.unwrap().unwrap();
     assert!(
         StoredTwoFactor::from_json(confirmed.two_factor.as_deref().unwrap())
@@ -791,4 +803,41 @@ async fn two_factor_enrollment_challenge_replay_and_recovery(app: Application) {
         .with_cookies_from(&reused)
         .await
         .assert_redirect_contains("/login");
+}
+
+#[laravel::test]
+async fn account_overview_attention_and_conditional_nav(app: Application) {
+    let customer = make_user("customer").await;
+
+    // Retail customer: no company/seller nav entries, no attention cards.
+    let response = app.get("/account").acting_as(&customer).await;
+    response.assert_ok();
+    let inertia = response.assert_inertia();
+    inertia.component("Account/Dashboard");
+    assert_eq!(inertia.prop("accountNav.company"), Some(&serde_json::json!(false)));
+    assert_eq!(inertia.prop("accountNav.sellerStatus"), Some(&serde_json::Value::Null));
+    assert_eq!(inertia.prop("attention"), Some(&serde_json::json!([])));
+
+    // An unpaid order surfaces an attention card from real data.
+    let _order = create!(Order {
+        number: "RS-TEST-1".to_string(),
+        user_id: Some(customer.id),
+        customer_name: customer.name.clone(),
+        customer_email: customer.email.clone(),
+        status: "pending".to_string(),
+        payment_status: "unpaid".to_string(),
+        currency: "USD".to_string(),
+        subtotal_cents: 5000_i64,
+        total_cents: 5000_i64,
+        shipping_address: None::<String>,
+        stripe_checkout_session_id: None::<String>,
+        stripe_payment_intent_id: None::<String>,
+        coupon_code: None::<String>,
+    })
+    .await
+    .unwrap();
+    let response = app.get("/account").acting_as(&customer).await;
+    response.assert_ok();
+    let inertia = response.assert_inertia();
+    assert_eq!(inertia.prop("attention.0.kind"), Some(&serde_json::json!("unpaid")));
 }

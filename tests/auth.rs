@@ -239,7 +239,7 @@ async fn account_password_change_requires_current_password_and_confirmation(app:
             ("password_confirmation", "new-password-123"),
         ])
         .await
-        .assert_redirect_to("/account/profile")
+        .assert_redirect_to("/account/settings?tab=profile")
         .assert_session_has("status", "Password updated.");
 
     app.post("/login")

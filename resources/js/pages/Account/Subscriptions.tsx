@@ -1,5 +1,5 @@
-import { Head, Link, router } from '@inertiajs/react';
-import AccountLayout from '../../layouts/AccountLayout';
+import { Link, router } from '@inertiajs/react';
+import { formatDateShort } from '../../lib/date';
 import { formatMoney } from '../../lib/money';
 
 type Subscription = {
@@ -18,16 +18,15 @@ type Subscription = {
     last_order_id?: number | null;
 };
 
-export default function AccountSubscriptions({ subscriptions }: { subscriptions: Subscription[] }) {
+export function SubscriptionsSection({ subscriptions }: { subscriptions: Subscription[] }) {
     function act(id: number, action: string) {
         router.post(`/account/subscriptions/${id}`, { action }, { preserveScroll: true });
     }
 
     return (
-        <AccountLayout title="Subscriptions" active="subscriptions">
-            <Head title="Subscriptions" />
+        <>
             {subscriptions.length === 0 ? (
-                <div className="rounded-[2px] border border-dashed border-[var(--color-line)] bg-white px-8 py-16 text-center">
+                <div className="rounded-[2px] border border-dashed border-[var(--color-line)] bg-surface px-8 py-16 text-center">
                     <p className="font-serif text-3xl tracking-tight">No subscriptions yet.</p>
                     <p className="mt-3 text-sm leading-7 text-[var(--color-muted)]">
                         Products with a subscription plan can be renewed automatically.
@@ -39,7 +38,7 @@ export default function AccountSubscriptions({ subscriptions }: { subscriptions:
             ) : (
                 <div className="space-y-4">
                     {subscriptions.map((subscription) => (
-                        <div key={subscription.id} className="rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-5">
+                        <div key={subscription.id} className="rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-5">
                             <div className="flex flex-wrap items-start justify-between gap-4">
                                 <div>
                                     <p className="font-medium text-[var(--color-ink)]">{subscription.product_name}</p>
@@ -50,8 +49,8 @@ export default function AccountSubscriptions({ subscriptions }: { subscriptions:
                                     </p>
                                     {subscription.next_billing_at && subscription.status !== 'cancelled' && (
                                         <p className="mt-1 text-xs text-[var(--color-muted)]">
-                                            Next billing {new Date(subscription.next_billing_at).toLocaleDateString()}
-                                            {subscription.trial_ends_at ? ` · trial ends ${new Date(subscription.trial_ends_at).toLocaleDateString()}` : ''}
+                                            Next billing {formatDateShort(subscription.next_billing_at)}
+                                            {subscription.trial_ends_at ? ` · trial ends ${formatDateShort(subscription.trial_ends_at)}` : ''}
                                         </p>
                                     )}
                                     {subscription.status === 'past_due' && (
@@ -87,6 +86,6 @@ export default function AccountSubscriptions({ subscriptions }: { subscriptions:
                     ))}
                 </div>
             )}
-        </AccountLayout>
+        </>
     );
 }

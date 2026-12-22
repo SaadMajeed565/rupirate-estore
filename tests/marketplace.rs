@@ -154,7 +154,7 @@ async fn seller_application_approval_and_product_approval_flow(app: Application)
         .acting_as(&admin)
         .form([("action", "approve")])
         .await
-        .assert_redirect_to("/admin/extensions/marketplace");
+        .assert_redirect_to("/admin/marketplace/sellers");
     assert_eq!(Seller::find(seller.id).await.unwrap().unwrap().status, "approved");
 
     // Seller product starts pending: hidden from shop, page and cart.
@@ -167,7 +167,7 @@ async fn seller_application_approval_and_product_approval_flow(app: Application)
             ("stock", "10"),
         ])
         .await
-        .assert_redirect_to("/seller");
+        .assert_redirect_to("/seller/products");
     let product = Product::query().first().await.unwrap().unwrap();
     assert_eq!(product.seller_id, Some(seller.id));
     assert_eq!(product.approval_status, "pending");
@@ -186,7 +186,7 @@ async fn seller_application_approval_and_product_approval_flow(app: Application)
         .acting_as(&admin)
         .form([("action", "approve")])
         .await
-        .assert_redirect_to("/admin/extensions/marketplace");
+        .assert_redirect_to("/admin/marketplace/approvals");
     app.get(format!("/products/{}", product.slug)).await.assert_ok();
     app.get("/products?seller=craft-corner").await.assert_ok();
     let order = buy(&app, &customer, &[(&product, 1)]).await;
@@ -202,7 +202,7 @@ async fn seller_application_approval_and_product_approval_flow(app: Application)
             ("stock", "9"),
         ])
         .await
-        .assert_redirect_to("/seller");
+        .assert_redirect_to("/seller/products");
     assert_eq!(
         Product::find(product.id).await.unwrap().unwrap().approval_status,
         "pending"
@@ -219,7 +219,7 @@ async fn seller_application_approval_and_product_approval_flow(app: Application)
             ("stock", "3"),
         ])
         .await
-        .assert_redirect_to("/seller");
+        .assert_redirect_to("/seller/products");
     let instant = Product::query()
         .filter(Product::slug.eq("instant-hat".to_string()))
         .first()
@@ -349,7 +349,7 @@ async fn split_order_seller_isolation_and_fulfillment_rollup(app: Application) {
             ("items[0][quantity]", "1"),
         ])
         .await
-        .assert_redirect_to("/seller");
+        .assert_redirect_to("/seller/orders");
     assert!(Shipment::query().get().await.unwrap().is_empty());
 
     // A ships own items with tracking; order rolls to partially shipped.
@@ -357,7 +357,7 @@ async fn split_order_seller_isolation_and_fulfillment_rollup(app: Application) {
         .acting_as(&user_a)
         .form([("carrier", "DHL"), ("tracking_number", "A-TRACK")])
         .await
-        .assert_redirect_to("/seller");
+        .assert_redirect_to("/seller/orders");
     let shipments = Shipment::query().get().await.unwrap();
     assert_eq!(shipments.len(), 1);
     assert_eq!(shipments[0].seller_id, Some(seller_a.id));
@@ -378,7 +378,7 @@ async fn split_order_seller_isolation_and_fulfillment_rollup(app: Application) {
         .acting_as(&user_b)
         .form([("carrier", "UPS"), ("tracking_number", "B-TRACK")])
         .await
-        .assert_redirect_to("/seller");
+        .assert_redirect_to("/seller/orders");
     assert_eq!(Order::find(order.id).await.unwrap().unwrap().status, "shipped");
     let shipments = Shipment::query().order_by(Shipment::id.asc()).get().await.unwrap();
     assert_eq!(shipments.len(), 2);
@@ -386,12 +386,12 @@ async fn split_order_seller_isolation_and_fulfillment_rollup(app: Application) {
         .acting_as(&user_a)
         .form([("status", "delivered")])
         .await
-        .assert_redirect_to("/seller");
+        .assert_redirect_to("/seller/orders");
     app.post(format!("/seller/shipments/{}", shipments[1].id))
         .acting_as(&user_b)
         .form([("status", "delivered")])
         .await
-        .assert_redirect_to("/seller");
+        .assert_redirect_to("/seller/orders");
     assert_eq!(Order::find(order.id).await.unwrap().unwrap().status, "completed");
 }
 
@@ -418,12 +418,12 @@ async fn refund_reverses_earnings_and_payout_lifecycle(app: Application) {
         .acting_as(&seller_user)
         .form([("amount_cents", "500"), ("method", "bank")])
         .await
-        .assert_redirect_to("/seller");
+        .assert_redirect_to("/seller/earnings");
     app.post("/seller/payouts")
         .acting_as(&seller_user)
         .form([("amount_cents", "99999"), ("method", "bank")])
         .await
-        .assert_redirect_to("/seller");
+        .assert_redirect_to("/seller/earnings");
     assert!(SellerPayout::query().get().await.unwrap().is_empty());
 
     // Request holds the amount; a second request cannot double-spend.
@@ -431,12 +431,12 @@ async fn refund_reverses_earnings_and_payout_lifecycle(app: Application) {
         .acting_as(&seller_user)
         .form([("amount_cents", "15000"), ("method", "bank")])
         .await
-        .assert_redirect_to("/seller");
+        .assert_redirect_to("/seller/earnings");
     app.post("/seller/payouts")
         .acting_as(&seller_user)
         .form([("amount_cents", "10000"), ("method", "bank")])
         .await
-        .assert_redirect_to("/seller");
+        .assert_redirect_to("/seller/earnings");
     let payouts = SellerPayout::query().get().await.unwrap();
     assert_eq!(payouts.len(), 1);
     let payout = payouts[0].clone();
@@ -482,7 +482,7 @@ async fn refund_reverses_earnings_and_payout_lifecycle(app: Application) {
         .acting_as(&admin)
         .form([("action", "pay"), ("reference", "REF-1")])
         .await
-        .assert_redirect_to("/admin/extensions/marketplace");
+        .assert_redirect_to("/admin/marketplace/payouts");
     assert_eq!(
         SellerPayout::find(payout.id).await.unwrap().unwrap().status,
         "requested"
@@ -494,12 +494,12 @@ async fn refund_reverses_earnings_and_payout_lifecycle(app: Application) {
         .acting_as(&admin)
         .form([("action", "reject")])
         .await
-        .assert_redirect_to("/admin/extensions/marketplace");
+        .assert_redirect_to("/admin/marketplace/payouts");
     app.post("/seller/payouts")
         .acting_as(&seller_user)
         .form([("amount_cents", "9000"), ("method", "bank")])
         .await
-        .assert_redirect_to("/seller");
+        .assert_redirect_to("/seller/earnings");
     let payout2 = SellerPayout::query()
         .order_by(SellerPayout::id.desc())
         .first()
@@ -510,12 +510,12 @@ async fn refund_reverses_earnings_and_payout_lifecycle(app: Application) {
         .acting_as(&admin)
         .form([("action", "approve")])
         .await
-        .assert_redirect_to("/admin/extensions/marketplace");
+        .assert_redirect_to("/admin/marketplace/payouts");
     app.post(format!("/admin/extensions/marketplace/payouts/{}", payout2.id))
         .acting_as(&admin)
         .form([("action", "pay"), ("reference", "BANK-42")])
         .await
-        .assert_redirect_to("/admin/extensions/marketplace");
+        .assert_redirect_to("/admin/marketplace/payouts");
     let paid = SellerPayout::find(payout2.id).await.unwrap().unwrap();
     assert_eq!(paid.status, "paid");
     assert_eq!(paid.reference.as_deref(), Some("BANK-42"));
@@ -581,7 +581,7 @@ async fn suspended_seller_hidden_and_rating_from_reviews(app: Application) {
         .acting_as(&admin)
         .form([("action", "suspend")])
         .await
-        .assert_redirect_to("/admin/extensions/marketplace");
+        .assert_redirect_to("/admin/marketplace/sellers");
     app.get("/sellers/rated").await.assert_not_found();
     app.get(format!("/products/{}", product.slug)).await.assert_not_found();
     let customer = make_user("customer").await;
@@ -596,6 +596,6 @@ async fn suspended_seller_hidden_and_rating_from_reviews(app: Application) {
         .acting_as(&admin)
         .form([("action", "approve")])
         .await
-        .assert_redirect_to("/admin/extensions/marketplace");
+        .assert_redirect_to("/admin/marketplace/sellers");
     app.get(format!("/products/{}", product.slug)).await.assert_ok();
 }

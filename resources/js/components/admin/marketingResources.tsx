@@ -3,6 +3,7 @@ import { formatMoney } from '../../lib/money';
 import { ActiveBadge } from './MarketingCrud';
 import type { MarketingResource } from './MarketingCrud';
 import StatusBadge from './StatusBadge';
+import { contentTabs, emailTabs, promotionsTabs, searchSeoTabs } from './hubs';
 
 const channelField = { name: 'channel_id', label: 'Channel', lookup: 'channels' as const, hint: 'Leave as Any to show on every channel.' };
 const localeField = {
@@ -19,6 +20,7 @@ export const rulesResource: MarketingResource = {
     title: 'Price rules',
     singular: 'price rule',
     active: 'marketing-rules',
+    hub: { title: 'Promotions & pricing', active: 'promotions', tab: 'rules', tabs: promotionsTabs },
     basePath: '/admin/marketing/rules',
     description:
         'Stacking order: group price, then catalog rules on the unit price, then cart rules, then a coupon on what remains. Lower priority runs first.',
@@ -91,6 +93,7 @@ export const pagesResource: MarketingResource = {
     title: 'CMS pages',
     singular: 'page',
     active: 'marketing-pages',
+    hub: { title: 'Content & appearance', active: 'content', tab: 'pages', tabs: contentTabs },
     basePath: '/admin/marketing/pages',
     description: 'Pages render at /pages/{slug}. A page with slug "about", "contact" or "shipping-returns" replaces the built-in copy.',
     fields: [
@@ -120,6 +123,7 @@ export const blocksResource: MarketingResource = {
     title: 'CMS blocks',
     singular: 'block',
     active: 'marketing-blocks',
+    hub: { title: 'Content & appearance', active: 'content', tab: 'blocks', tabs: contentTabs },
     basePath: '/admin/marketing/blocks',
     description: 'Static content blocks shown on the homepage.',
     fields: [
@@ -143,6 +147,7 @@ export const bannersResource: MarketingResource = {
     title: 'Banners',
     singular: 'banner',
     active: 'marketing-banners',
+    hub: { title: 'Content & appearance', active: 'content', tab: 'banners', tabs: contentTabs },
     basePath: '/admin/marketing/banners',
     description: 'Homepage banners, shown in position order while inside their schedule.',
     fields: [
@@ -170,6 +175,7 @@ export const subscribersResource: MarketingResource = {
     title: 'Newsletter subscribers',
     singular: 'subscriber',
     active: 'marketing-subscribers',
+    hub: { title: 'Email', active: 'email', tab: 'audience', tabs: emailTabs },
     basePath: '/admin/marketing/subscribers',
     description: 'Storefront signups confirm by email (double opt-in) before any campaign is sent to them.',
     fields: [
@@ -209,6 +215,7 @@ export const campaignsResource: MarketingResource = {
     title: 'Newsletter campaigns',
     singular: 'campaign',
     active: 'marketing-campaigns',
+    hub: { title: 'Email', active: 'email', tab: 'campaigns', tabs: emailTabs },
     basePath: '/admin/marketing/campaigns',
     description: 'Campaigns send through the queue to subscribed addresses, with open and click tracking per delivery.',
     fields: [
@@ -251,6 +258,7 @@ export const synonymsResource: MarketingResource = {
     title: 'Search synonyms',
     singular: 'synonym',
     active: 'marketing-search',
+    hub: { title: 'Search & SEO', active: 'search-seo', tab: 'search', tabs: searchSeoTabs },
     basePath: '/admin/marketing/search',
     description: 'Expand a search term with synonyms, or redirect it straight to a page.',
     fields: [
@@ -272,6 +280,7 @@ export const rewritesResource: MarketingResource = {
     title: 'URL rewrites',
     singular: 'rewrite',
     active: 'marketing-rewrites',
+    hub: { title: 'Search & SEO', active: 'search-seo', tab: 'rewrites', tabs: searchSeoTabs },
     basePath: '/admin/marketing/rewrites',
     description: 'Redirects apply when the source path would otherwise 404, so they never shadow a live page. Product and category slug changes add their own history automatically.',
     fields: [

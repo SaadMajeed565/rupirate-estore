@@ -9,7 +9,7 @@ export default function Create({ channels }: { channels: Channel[] }) {
         <AdminLayout title="New inventory source" active="inventory">
             <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <h2 className="font-serif text-2xl text-[var(--color-ink)]">New warehouse</h2>
-                <Link href="/admin/inventory" className={secondaryButtonClass}>Back</Link>
+                <Link href="/admin/inventory?tab=sources" className={secondaryButtonClass}>Back</Link>
             </div>
             <InventorySourceForm channels={channels} />
         </AdminLayout>

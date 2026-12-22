@@ -51,11 +51,6 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     Ok(inertia::render("Admin/Payments/Index", props! { methods }))
 }
 
-pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    ensure_permission(&user, "settings.manage").await?;
-    Ok(inertia::render("Admin/Payments/Create", props! {}))
-}
-
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(input): Valid<PaymentMethodForm>,
@@ -84,11 +79,6 @@ pub async fn store(
     Ok(Redirect::to("/admin/payments").with("status", "Payment method created."))
 }
 
-pub async fn edit(Authenticated(user): Authenticated<User>, method: PaymentMethod) -> laravel::Result<Page> {
-    ensure_permission(&user, "settings.manage").await?;
-    Ok(inertia::render("Admin/Payments/Edit", props! { method }))
-}
-
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     mut method: PaymentMethod,
@@ -112,7 +102,6 @@ pub async fn update(
     let kind = input.kind;
     let is_enabled = input.is_enabled;
     let position = input.position;
-    let method_id = method.id;
     laravel::model::update!(method {
         code,
         title,
@@ -123,7 +112,7 @@ pub async fn update(
         position
     })
     .await?;
-    Ok(Redirect::to(format!("/admin/payments/{method_id}/edit")).with("status", "Payment method updated."))
+    Ok(Redirect::to("/admin/payments").with("status", "Payment method updated."))
 }
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, method: PaymentMethod) -> laravel::Result<Redirect> {

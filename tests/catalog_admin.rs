@@ -67,8 +67,14 @@ async fn non_admins_cannot_manage_catalog_setup(app: Application) {
 async fn admin_manages_attributes_families_and_brands(app: Application) {
     let admin = make_user("admin").await;
 
-    app.get("/admin/attributes").acting_as(&admin).await.assert_ok();
-    app.get("/admin/families").acting_as(&admin).await.assert_ok();
+    app.get("/admin/catalog-structure?tab=attributes")
+        .acting_as(&admin)
+        .await
+        .assert_ok();
+    app.get("/admin/catalog-structure?tab=families")
+        .acting_as(&admin)
+        .await
+        .assert_ok();
     app.get("/admin/brands").acting_as(&admin).await.assert_ok();
 
     // Create an attribute with options.
@@ -90,7 +96,7 @@ async fn admin_manages_attributes_families_and_brands(app: Application) {
             ]
         }))
         .await;
-    created.assert_redirect_to("/admin/attributes");
+    created.assert_redirect_to("/admin/catalog-structure?tab=attributes");
 
     let color = CatalogAttribute::query()
         .filter(CatalogAttribute::code.eq("color".to_string()))
@@ -141,7 +147,7 @@ async fn admin_manages_attributes_families_and_brands(app: Application) {
             "attribute_ids": [color.id]
         }))
         .await;
-    family_created.assert_redirect_to("/admin/families");
+    family_created.assert_redirect_to("/admin/catalog-structure?tab=families");
     let family = AttributeFamily::query().first().await.unwrap().unwrap();
     assert_eq!(
         AttributeFamilyAttribute::query()
@@ -162,7 +168,7 @@ async fn admin_manages_attributes_families_and_brands(app: Application) {
             "attribute_ids": []
         }))
         .await;
-    family_updated.assert_redirect_contains("/edit");
+    family_updated.assert_redirect_to("/admin/catalog-structure?tab=families");
     assert_eq!(
         AttributeFamilyAttribute::query()
             .filter(AttributeFamilyAttribute::attribute_family_id.eq(family.id))
@@ -197,7 +203,7 @@ async fn admin_manages_attributes_families_and_brands(app: Application) {
             "is_active": false
         }))
         .await;
-    brand_updated.assert_redirect_contains("/edit");
+    brand_updated.assert_redirect_to("/admin/brands");
     let brand = Brand::find(brand.id).await.unwrap().unwrap();
     assert_eq!(brand.name, "Northwind Co");
     assert!(!brand.is_active);
@@ -212,11 +218,11 @@ async fn admin_manages_attributes_families_and_brands(app: Application) {
     app.delete(format!("/admin/families/{}", family.id))
         .acting_as(&admin)
         .await
-        .assert_redirect_to("/admin/families");
+        .assert_redirect_to("/admin/catalog-structure?tab=families");
     app.delete(format!("/admin/attributes/{}", color.id))
         .acting_as(&admin)
         .await
-        .assert_redirect_to("/admin/attributes");
+        .assert_redirect_to("/admin/catalog-structure?tab=attributes");
     assert_eq!(CatalogAttribute::query().count().await.unwrap(), 0);
     assert_eq!(AttributeOption::query().count().await.unwrap(), 0);
 }

@@ -5,7 +5,7 @@ import FormSection, { FormField, inputClass, primaryButtonClass, secondaryButton
 type RegionRow = { country: string; state: string; postcode_from: string; postcode_to: string };
 const emptyRegion: RegionRow = { country: '', state: '', postcode_from: '', postcode_to: '' };
 
-export default function ShippingZoneForm({ zone, regions = [] }: { zone?: ShippingZone; regions?: ShippingZoneRegion[] }) {
+export default function ShippingZoneForm({ zone, regions = [], onCancel}: { zone?: ShippingZone; regions?: ShippingZoneRegion[] ; onCancel?: () => void }) {
     const isEdit = Boolean(zone);
     const form = useForm({
         name: zone?.name ?? '',
@@ -26,8 +26,8 @@ export default function ShippingZoneForm({ zone, regions = [] }: { zone?: Shippi
     }
     function submit(e: React.FormEvent) {
         e.preventDefault();
-        if (isEdit && zone) form.post(`/admin/shipping-zones/${zone.id}`);
-        else form.post('/admin/shipping-zones');
+        if (isEdit && zone) form.post(`/admin/shipping-zones/${zone.id}`, { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
+        else form.post('/admin/shipping-zones', { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
     }
     return (
         <form onSubmit={submit} className="max-w-4xl space-y-6">
@@ -64,7 +64,11 @@ export default function ShippingZoneForm({ zone, regions = [] }: { zone?: Shippi
             </FormSection>
             <div className="flex gap-3">
                 <button type="submit" disabled={form.processing} className={primaryButtonClass}>{isEdit ? 'Save zone' : 'Create zone'}</button>
-                <Link href="/admin/shipping-zones" className={secondaryButtonClass}>Cancel</Link>
+                {onCancel ? (
+                    <button type="button" onClick={onCancel} className={secondaryButtonClass}>Cancel</button>
+                ) : (
+                    <Link href="/admin/shipping?tab=zones" className={secondaryButtonClass}>Cancel</Link>
+                )}
             </div>
         </form>
     );

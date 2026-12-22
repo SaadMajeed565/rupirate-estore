@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AttributeFamily, Brand, Category, Channel, ConfigurableAttribute, Product, ProductAttribute, ProductComponent, ProductDownload, ProductImage, ProductOption, ProductRelation, ProductVariant, StoreLocale, TaxCategory, Translation } from '../../types';
 import PlatformFields from './PlatformFields';
 import FormSection, { FormField, cardClass, inputClass, primaryButtonClass, secondaryButtonClass } from './FormField';
@@ -208,12 +208,107 @@ export default function ProductForm({ categories, brands = [], families = [], pr
               )
             : null;
 
+    const initialLocal = useRef(
+        JSON.stringify({ variantRows, relationRows, componentRows, downloadRows, channelIds, translations }),
+    );
+    const localDirty =
+        JSON.stringify({ variantRows, relationRows, componentRows, downloadRows, channelIds, translations }) !==
+        initialLocal.current;
+    const isDirty = form.isDirty || localDirty;
+
+    const typeSection =
+        form.data.product_type === 'configurable'
+            ? { id: 'variants', label: 'Variants' }
+            : form.data.product_type === 'grouped' || form.data.product_type === 'bundle'
+              ? { id: 'components', label: 'Components' }
+              : form.data.product_type === 'downloadable'
+                ? { id: 'downloads', label: 'Downloads' }
+                : form.data.product_type === 'booking'
+                  ? { id: 'booking', label: 'Booking' }
+                  : null;
+    const sections = [
+        { id: 'basics', label: 'Basics' },
+        { id: 'pricing', label: 'Pricing' },
+        { id: 'inventory', label: 'Inventory' },
+        ...(typeSection ? [typeSection] : []),
+        { id: 'organization', label: 'Organization' },
+        { id: 'visibility', label: 'Visibility' },
+        { id: 'relations', label: 'Relations' },
+        { id: 'seo', label: 'SEO' },
+        { id: 'channels', label: 'Channels' },
+        ...(locales.some((locale) => !locale.is_default) ? [{ id: 'translations', label: 'Translations' }] : []),
+    ];
+
+    const fieldSection: Record<string, string> = {
+        name: 'basics', slug: 'basics', description: 'basics',
+        price_cents: 'pricing', compare_at_price_cents: 'pricing', tax_category_id: 'organization',
+        stock: 'inventory', low_stock_threshold: 'inventory', backorder_policy: 'inventory', sku: 'inventory', weight_grams: 'inventory',
+        category_id: 'organization', brand_id: 'organization', product_type: 'organization',
+        attribute_family_id: 'organization', image_url: 'organization', gallery_urls: 'organization', attributes: 'organization',
+        is_active: 'visibility', is_featured: 'visibility',
+        variants: 'variants', components: 'components', downloads: 'downloads', relations: 'relations',
+        meta_title: 'seo', meta_description: 'seo', meta_keywords: 'seo',
+        channel_ids: 'channels', translations: 'translations',
+    };
+    const errorEntries = Object.entries(form.errors).filter(([, message]) => Boolean(message)) as [string, string][];
+    const sectionFor = (field: string) => fieldSection[field] ?? fieldSection[field.split('.')[0]] ?? 'basics';
+    const sectionsWithErrors = new Set(errorEntries.map(([field]) => sectionFor(field)));
+
+    const [activeSection, setActiveSection] = useState('basics');
+    useEffect(() => {
+        const observer = new IntersectionObserver(
+            (entries) => {
+                for (const entry of entries) {
+                    if (entry.isIntersecting) setActiveSection(entry.target.id);
+                }
+            },
+            { rootMargin: '-25% 0px -65% 0px' },
+        );
+        for (const section of sections) {
+            const el = document.getElementById(section.id);
+            if (el) observer.observe(el);
+        }
+        return () => observer.disconnect();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [form.data.product_type, locales.length]);
+
+    function jumpTo(id: string) {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setActiveSection(id);
+    }
+
     return (
         <form onSubmit={submit} className="space-y-6">
+            <nav
+                aria-label="Product form sections"
+                className="sticky top-0 z-20 -mx-1 overflow-x-auto bg-[var(--color-paper)]/95 px-1 py-2 backdrop-blur"
+            >
+                <div className="flex min-w-max gap-1.5">
+                    {sections.map((section) => (
+                        <button
+                            key={section.id}
+                            type="button"
+                            onClick={() => jumpTo(section.id)}
+                            aria-current={activeSection === section.id ? 'true' : undefined}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm transition ${
+                                activeSection === section.id
+                                    ? 'border-[var(--color-moss)] bg-[var(--color-moss)] text-white'
+                                    : 'border-[var(--color-line)] bg-surface text-[var(--color-ink)] hover:bg-paper'
+                            }`}
+                        >
+                            {sectionsWithErrors.has(section.id) && (
+                                <span aria-label="has errors" className="h-2 w-2 rounded-full bg-danger" />
+                            )}
+                            {section.label}
+                        </button>
+                    ))}
+                </div>
+            </nav>
             <div className="grid gap-6 xl:grid-cols-[1.35fr_0.85fr]">
                 <div className="space-y-6">
                     <FormSection
-                        title="Product details"
+                        id="basics"
+                        title="Basics"
                         description="The name and story customers see on the storefront."
                     >
                         <div className="grid gap-5">
@@ -254,7 +349,7 @@ export default function ProductForm({ categories, brands = [], families = [], pr
                         </div>
                     </FormSection>
 
-                    <FormSection title="Pricing & inventory" description="Prices are entered in your store currency.">
+                    <FormSection id="pricing" title="Pricing" description="Prices are entered in your store currency.">
                         <div className="grid gap-5 sm:grid-cols-2">
                             <FormField label="Price" required error={form.errors.price_cents}>
                                 <input
@@ -282,6 +377,11 @@ export default function ProductForm({ categories, brands = [], families = [], pr
                                     placeholder="0.00"
                                 />
                             </FormField>
+                        </div>
+                    </FormSection>
+
+                    <FormSection id="inventory" title="Inventory" description="Stock, thresholds, backorders and shipping weight.">
+                        <div className="grid gap-5 sm:grid-cols-2">
                             <FormField label="Stock quantity" required error={form.errors.stock}>
                                 <input
                                     type="number"
@@ -295,7 +395,7 @@ export default function ProductForm({ categories, brands = [], families = [], pr
                                 <input type="number" min={0} value={form.data.low_stock_threshold} onChange={(e) => form.setData('low_stock_threshold', Number(e.target.value))} className={inputClass} />
                             </FormField>
                             <FormField label="Backorders" error={form.errors.backorder_policy} hint="Allow orders past zero stock, optionally notifying the customer.">
-                                <select value={form.data.backorder_policy} onChange={(e) => form.setData('backorder_policy', e.target.value)} className={`${inputClass} bg-white`}>
+                                <select value={form.data.backorder_policy} onChange={(e) => form.setData('backorder_policy', e.target.value)} className={`${inputClass} bg-surface`}>
                                     <option value="deny">Do not allow</option>
                                     <option value="allow">Allow</option>
                                     <option value="notify">Allow and notify customer</option>
@@ -322,7 +422,7 @@ export default function ProductForm({ categories, brands = [], families = [], pr
                         </div>
                     </FormSection>
 
-                    <FormSection title="Search & sharing" description="Optional metadata for search engines and social previews.">
+                    <FormSection id="seo" title="SEO & sharing" description="Optional metadata for search engines and social previews.">
                         <div className="grid gap-5">
                             <FormField label="Meta title" error={form.errors.meta_title}>
                                 <input value={form.data.meta_title} onChange={(e) => form.setData('meta_title', e.target.value)} className={inputClass} placeholder="Defaults to the product name" />
@@ -338,33 +438,33 @@ export default function ProductForm({ categories, brands = [], families = [], pr
                 </div>
 
                 <div className="space-y-6">
-                    <FormSection title="Organization" description="Group the product and add a cover image.">
+                    <FormSection id="organization" title="Organization & media" description="Group the product and add a cover image.">
                         <div className="grid gap-5">
                             <FormField label="Category" required error={form.errors.category_id}>
-                                <select value={form.data.category_id} onChange={(e) => form.setData('category_id', Number(e.target.value))} className={`${inputClass} bg-white`}>
+                                <select value={form.data.category_id} onChange={(e) => form.setData('category_id', Number(e.target.value))} className={`${inputClass} bg-surface`}>
                                     {categories.length === 0 && <option value={0}>No categories yet</option>}
                                     {categories.map((category) => (<option key={category.id} value={category.id}>{category.name}</option>))}
                                 </select>
                             </FormField>
                             <FormField label="Brand" error={form.errors.brand_id}>
-                                <select value={form.data.brand_id} onChange={(e) => form.setData('brand_id', e.target.value ? Number(e.target.value) : '')} className={`${inputClass} bg-white`}>
+                                <select value={form.data.brand_id} onChange={(e) => form.setData('brand_id', e.target.value ? Number(e.target.value) : '')} className={`${inputClass} bg-surface`}>
                                     <option value="">No brand</option>
                                     {brands.map((brand) => (<option key={brand.id} value={brand.id}>{brand.name}</option>))}
                                 </select>
                             </FormField>
                             <FormField label="Product type" required error={form.errors.product_type}>
-                                <select value={form.data.product_type} onChange={(e) => form.setData('product_type', e.target.value)} className={`${inputClass} bg-white`}>
+                                <select value={form.data.product_type} onChange={(e) => form.setData('product_type', e.target.value)} className={`${inputClass} bg-surface`}>
                                     {productTypes.map((type) => (<option key={type.value} value={type.value}>{type.label}</option>))}
                                 </select>
                             </FormField>
                             <FormField label="Attribute family" error={form.errors.attribute_family_id}>
-                                <select value={form.data.attribute_family_id} onChange={(e) => form.setData('attribute_family_id', e.target.value ? Number(e.target.value) : '')} className={`${inputClass} bg-white`}>
+                                <select value={form.data.attribute_family_id} onChange={(e) => form.setData('attribute_family_id', e.target.value ? Number(e.target.value) : '')} className={`${inputClass} bg-surface`}>
                                     <option value="">No family</option>
                                     {families.map((family) => (<option key={family.id} value={family.id}>{family.name}</option>))}
                                 </select>
                             </FormField>
                             <FormField label="Tax category" error={form.errors.tax_category_id}>
-                                <select value={form.data.tax_category_id} onChange={(e) => form.setData('tax_category_id', e.target.value ? Number(e.target.value) : '')} className={`${inputClass} bg-white`}>
+                                <select value={form.data.tax_category_id} onChange={(e) => form.setData('tax_category_id', e.target.value ? Number(e.target.value) : '')} className={`${inputClass} bg-surface`}>
                                     <option value="">No tax</option>
                                     {taxCategories.map((taxCategory) => (
                                         <option key={taxCategory.id} value={taxCategory.id}>{taxCategory.name}</option>
@@ -384,7 +484,7 @@ export default function ProductForm({ categories, brands = [], families = [], pr
                                 />
                             </FormField>
                             <div className="flex items-center gap-4 rounded-[2px] border border-dashed border-[var(--color-line)] bg-[var(--color-paper)] p-3">
-                                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-[2px] bg-[#ece7df]">
+                                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-[2px] bg-sand">
                                     {form.data.image_url ? (
                                         <img
                                             src={form.data.image_url}
@@ -427,7 +527,7 @@ export default function ProductForm({ categories, brands = [], families = [], pr
                         </div>
                     </FormSection>
 
-                    <FormSection title="Visibility" description="Control where this product appears.">
+                    <FormSection id="visibility" title="Visibility" description="Control where this product appears.">
                         <div className="grid gap-3">
                             <label className="flex cursor-pointer items-start gap-3 rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 text-sm">
                                 <input
@@ -463,7 +563,7 @@ export default function ProductForm({ categories, brands = [], families = [], pr
             </div>
 
             {form.data.product_type === 'configurable' && (
-                <FormSection title="Variants" description="Each variant has its own price, stock and SKU. Options is a JSON object of attribute codes and values.">
+                <FormSection id="variants" title="Variants" description="Each variant has its own price, stock and SKU. Options is a JSON object of attribute codes and values.">
                     <div className="space-y-4">
                         {variantRows.map((row, idx) => (
                             <div key={idx} className="grid gap-3 rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] p-4 md:grid-cols-2 xl:grid-cols-4">
@@ -500,10 +600,10 @@ export default function ProductForm({ categories, brands = [], families = [], pr
                             </div>
                         ))}
                         {(form.errors as Record<string, string | undefined>).variants && (
-                            <p className="text-xs text-[#b45443]">{(form.errors as Record<string, string | undefined>).variants}</p>
+                            <p className="text-xs text-danger">{(form.errors as Record<string, string | undefined>).variants}</p>
                         )}
                         {isEdit && configurableAttributes.length > 0 && (
-                            <div className="rounded-[2px] border border-dashed border-[var(--color-line)] bg-white p-4">
+                            <div className="rounded-[2px] border border-dashed border-[var(--color-line)] bg-surface p-4">
                                 <p className="text-sm font-medium">Generate from attributes</p>
                                 <p className="mt-1 text-xs text-[var(--color-muted)]">
                                     Creates every combination of the selected attributes' options. Existing
@@ -557,6 +657,7 @@ export default function ProductForm({ categories, brands = [], families = [], pr
 
             {(form.data.product_type === 'grouped' || form.data.product_type === 'bundle') && (
                 <FormSection
+                    id="components"
                     title={form.data.product_type === 'grouped' ? 'Grouped items' : 'Bundle contents'}
                     description={
                         form.data.product_type === 'grouped'
@@ -575,7 +676,7 @@ export default function ProductForm({ categories, brands = [], families = [], pr
                                                 rows.map((r, i) => (i === idx ? { ...r, component_product_id: Number(e.target.value) } : r)),
                                             )
                                         }
-                                        className={`${inputClass} bg-white`}
+                                        className={`${inputClass} bg-surface`}
                                     >
                                         <option value={0}>Choose a product</option>
                                         {allProducts.map((option) => (
@@ -621,7 +722,7 @@ export default function ProductForm({ categories, brands = [], families = [], pr
                             </div>
                         ))}
                         {(form.errors as Record<string, string | undefined>).components && (
-                            <p className="text-xs text-[#b45443]">{(form.errors as Record<string, string | undefined>).components}</p>
+                            <p className="text-xs text-danger">{(form.errors as Record<string, string | undefined>).components}</p>
                         )}
                         <button
                             type="button"
@@ -635,7 +736,7 @@ export default function ProductForm({ categories, brands = [], families = [], pr
             )}
 
             {form.data.product_type === 'downloadable' && (
-                <FormSection title="Downloadable files" description="Customers get access after payment or manual confirmation, up to the download limit.">
+                <FormSection id="downloads" title="Downloadable files" description="Customers get access after payment or manual confirmation, up to the download limit.">
                     <div className="space-y-3">
                         {downloadRows.map((row, idx) => (
                             <div key={idx} className="grid gap-3 md:grid-cols-[1fr_1.4fr_140px_auto] md:items-end">
@@ -694,8 +795,21 @@ export default function ProductForm({ categories, brands = [], families = [], pr
                 </FormSection>
             )}
 
+            {form.data.product_type === 'booking' && (
+                <FormSection id="booking" title="Booking schedule" description="Slots, capacity and blackout dates are managed with the other bookings.">
+                    <p className="text-sm leading-6 text-[var(--color-muted)]">
+                        Save this product first, then set its weekly schedule, slot length, capacity and blackout
+                        dates under{' '}
+                        <Link href="/admin/bookings?tab=schedules" className="text-[var(--color-moss)] underline underline-offset-4">
+                            Bookings → Schedules & blackouts
+                        </Link>
+                        . Customers pick a slot on the product page; seats are reserved at checkout.
+                    </p>
+                </FormSection>
+            )}
+
             <PlatformFields channels={channels} locales={locales} channelIds={channelIds} translations={translations} onChannelIds={setChannelIds} onTranslations={setTranslations} />
-            <FormSection title="Related products" description="Related and up-sell show on the product page; cross-sell shows in the cart.">
+            <FormSection id="relations" title="Related products" description="Related and up-sell show on the product page; cross-sell shows in the cart.">
                 <div className="space-y-3">
                     {relationRows.map((row, idx) => (
                         <div key={idx} className="grid gap-3 md:grid-cols-[1fr_180px_auto] md:items-end">
@@ -707,7 +821,7 @@ export default function ProductForm({ categories, brands = [], families = [], pr
                                             rows.map((r, i) => (i === idx ? { ...r, related_product_id: Number(e.target.value) } : r)),
                                         )
                                     }
-                                    className={`${inputClass} bg-white`}
+                                    className={`${inputClass} bg-surface`}
                                 >
                                     <option value={0}>Choose a product</option>
                                     {allProducts.map((option) => (
@@ -723,7 +837,7 @@ export default function ProductForm({ categories, brands = [], families = [], pr
                                     onChange={(e) =>
                                         setRelationRows((rows) => rows.map((r, i) => (i === idx ? { ...r, kind: e.target.value } : r)))
                                     }
-                                    className={`${inputClass} bg-white`}
+                                    className={`${inputClass} bg-surface`}
                                 >
                                     <option value="related">Related</option>
                                     <option value="up_sell">Up-sell</option>
@@ -740,7 +854,7 @@ export default function ProductForm({ categories, brands = [], families = [], pr
                         </div>
                     ))}
                     {(form.errors as Record<string, string | undefined>).relations && (
-                        <p className="text-xs text-[#b45443]">{(form.errors as Record<string, string | undefined>).relations}</p>
+                        <p className="text-xs text-danger">{(form.errors as Record<string, string | undefined>).relations}</p>
                     )}
                     <button
                         type="button"
@@ -752,15 +866,36 @@ export default function ProductForm({ categories, brands = [], families = [], pr
                 </div>
             </FormSection>
 
-            <div
-                className={`${cardClass} flex flex-col-reverse gap-3 p-5 sm:flex-row sm:items-center sm:justify-between`}
-            >
-                <Link href="/admin/products" className={secondaryButtonClass}>
-                    Cancel
-                </Link>
-                <div className="flex flex-wrap items-center justify-end gap-3">
-                    {form.hasErrors && <p className="text-xs text-[#b45443]">Please fix the highlighted fields.</p>}
-                    <button type="submit" disabled={form.processing} className={primaryButtonClass}>
+            <div className="sticky bottom-3 z-20 space-y-2">
+                {errorEntries.length > 0 && (
+                    <div role="alert" className="rounded-[2px] border border-danger-line bg-danger-soft px-4 py-3 text-sm">
+                        <p className="font-medium text-danger">
+                            {errorEntries.length} {errorEntries.length === 1 ? 'field needs' : 'fields need'} attention
+                        </p>
+                        <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+                            {errorEntries.map(([field, message]) => (
+                                <button
+                                    key={field}
+                                    type="button"
+                                    onClick={() => jumpTo(sectionFor(field))}
+                                    className="text-left text-danger underline underline-offset-4"
+                                >
+                                    {field.replace(/_/g, ' ')}: {message}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
+                <div className={`${cardClass} flex flex-nowrap items-center gap-2 p-3 shadow-lg sm:gap-3 sm:p-4`}>
+                    <span className="inline-flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap text-[var(--color-muted)] sm:gap-2 sm:text-sm">
+                        <span className={`h-2 w-2 rounded-full ${isDirty ? 'bg-warning' : 'bg-[var(--color-moss)]'}`} />
+                        {form.processing ? 'Saving…' : isDirty ? 'Unsaved changes' : 'No changes yet'}
+                    </span>
+                    <span className="flex-1" />
+                    <Link href="/admin/products" className={`${secondaryButtonClass} shrink-0 px-3 sm:px-4`}>
+                        Cancel
+                    </Link>
+                    <button type="submit" disabled={form.processing} className={`${primaryButtonClass} shrink-0 px-3 whitespace-nowrap sm:px-5`}>
                         {form.processing ? 'Saving...' : isEdit ? 'Save changes' : 'Create product'}
                     </button>
                 </div>

@@ -63,26 +63,6 @@ fn normalize_hostname(value: Option<String>) -> Option<String> {
     })
 }
 
-async fn channel_form_props(channel: Option<Channel>) -> laravel::Result<Page> {
-    store_context::ensure_defaults().await;
-    let categories = Category::query()
-        .order_by(Category::name.asc())
-        .get()
-        .await
-        .unwrap_or_default();
-    let locales = store_context::active_locales().await;
-    let currencies = store_context::active_currencies().await;
-    let page = if channel.is_some() {
-        "Admin/Channels/Edit"
-    } else {
-        "Admin/Channels/Create"
-    };
-    Ok(inertia::render(
-        page,
-        props! { channel, categories, locales, currencies },
-    ))
-}
-
 pub async fn channels_index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     ensure_permission(&user, "settings.manage").await?;
     store_context::ensure_defaults().await;
@@ -92,12 +72,18 @@ pub async fn channels_index(Authenticated(user): Authenticated<User>) -> laravel
         .paginate(15)
         .await?
         .with_query_string();
-    Ok(inertia::render("Admin/Channels/Index", props! { channels }))
-}
-
-pub async fn channels_create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    ensure_permission(&user, "settings.manage").await?;
-    channel_form_props(None).await
+    // Drawer form lookups.
+    let categories = Category::query()
+        .order_by(Category::name.asc())
+        .get()
+        .await
+        .unwrap_or_default();
+    let locales = store_context::active_locales().await;
+    let currencies = store_context::active_currencies().await;
+    Ok(inertia::render(
+        "Admin/Channels/Index",
+        props! { channels, categories, locales, currencies },
+    ))
 }
 
 async fn clear_default_channel(except_id: Option<i64>) -> laravel::Result<()> {
@@ -135,12 +121,7 @@ pub async fn channels_store(
         is_active: input.is_active,
     })
     .await?;
-    Ok(Redirect::to("/admin/channels").with("status", "Channel created."))
-}
-
-pub async fn channels_edit(Authenticated(user): Authenticated<User>, channel: Channel) -> laravel::Result<Page> {
-    ensure_permission(&user, "settings.manage").await?;
-    channel_form_props(Some(channel)).await
+    Ok(Redirect::to("/admin/markets?tab=channels").with("status", "Channel created."))
 }
 
 pub async fn channels_update(
@@ -178,17 +159,17 @@ pub async fn channels_update(
         is_active
     })
     .await?;
-    Ok(Redirect::to(format!("/admin/channels/{}/edit", channel.id)).with("status", "Channel updated."))
+    Ok(Redirect::to("/admin/markets?tab=channels").with("status", "Channel updated."))
 }
 
 pub async fn channels_destroy(Authenticated(user): Authenticated<User>, channel: Channel) -> laravel::Result<Redirect> {
     ensure_permission(&user, "settings.manage").await?;
     if channel.is_default {
-        return Ok(Redirect::to("/admin/channels")
+        return Ok(Redirect::to("/admin/markets?tab=channels")
             .with("status", "Make another channel the default before deleting this one."));
     }
     channel.delete().await?;
-    Ok(Redirect::to("/admin/channels").with("status", "Channel deleted."))
+    Ok(Redirect::to("/admin/markets?tab=channels").with("status", "Channel deleted."))
 }
 
 // ---------- Locales ----------
@@ -227,11 +208,6 @@ pub async fn locales_index(Authenticated(user): Authenticated<User>) -> laravel:
     Ok(inertia::render("Admin/Locales/Index", props! { locales }))
 }
 
-pub async fn locales_create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    ensure_permission(&user, "settings.manage").await?;
-    Ok(inertia::render("Admin/Locales/Create", props! {}))
-}
-
 async fn clear_default_locale(except_id: Option<i64>) -> laravel::Result<()> {
     let mut query = StoreLocale::query().filter(StoreLocale::is_default.eq(true));
     if let Some(id) = except_id {
@@ -267,12 +243,7 @@ pub async fn locales_store(
         position: input.position,
     })
     .await?;
-    Ok(Redirect::to("/admin/locales").with("status", "Locale created."))
-}
-
-pub async fn locales_edit(Authenticated(user): Authenticated<User>, locale: StoreLocale) -> laravel::Result<Page> {
-    ensure_permission(&user, "settings.manage").await?;
-    Ok(inertia::render("Admin/Locales/Edit", props! { locale }))
+    Ok(Redirect::to("/admin/markets?tab=locales").with("status", "Locale created."))
 }
 
 pub async fn locales_update(
@@ -307,7 +278,7 @@ pub async fn locales_update(
         position
     })
     .await?;
-    Ok(Redirect::to(format!("/admin/locales/{}/edit", locale.id)).with("status", "Locale updated."))
+    Ok(Redirect::to("/admin/markets?tab=locales").with("status", "Locale updated."))
 }
 
 pub async fn locales_destroy(
@@ -316,9 +287,8 @@ pub async fn locales_destroy(
 ) -> laravel::Result<Redirect> {
     ensure_permission(&user, "settings.manage").await?;
     if locale.is_default {
-        return Ok(
-            Redirect::to("/admin/locales").with("status", "Make another locale the default before deleting this one.")
-        );
+        return Ok(Redirect::to("/admin/markets?tab=locales")
+            .with("status", "Make another locale the default before deleting this one."));
     }
     ProductTranslation::query()
         .filter(ProductTranslation::locale_code.eq(locale.code.clone()))
@@ -329,7 +299,7 @@ pub async fn locales_destroy(
         .delete()
         .await?;
     locale.delete().await?;
-    Ok(Redirect::to("/admin/locales").with("status", "Locale deleted."))
+    Ok(Redirect::to("/admin/markets?tab=locales").with("status", "Locale deleted."))
 }
 
 // ---------- Currencies ----------
@@ -376,11 +346,6 @@ pub async fn currencies_index(Authenticated(user): Authenticated<User>) -> larav
     Ok(inertia::render("Admin/Currencies/Index", props! { currencies }))
 }
 
-pub async fn currencies_create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    ensure_permission(&user, "settings.manage").await?;
-    Ok(inertia::render("Admin/Currencies/Create", props! {}))
-}
-
 async fn clear_base_currency(except_id: Option<i64>) -> laravel::Result<()> {
     let mut query = StoreCurrency::query().filter(StoreCurrency::is_base.eq(true));
     if let Some(id) = except_id {
@@ -417,15 +382,7 @@ pub async fn currencies_store(
         position: input.position,
     })
     .await?;
-    Ok(Redirect::to("/admin/currencies").with("status", "Currency created."))
-}
-
-pub async fn currencies_edit(
-    Authenticated(user): Authenticated<User>,
-    currency: StoreCurrency,
-) -> laravel::Result<Page> {
-    ensure_permission(&user, "settings.manage").await?;
-    Ok(inertia::render("Admin/Currencies/Edit", props! { currency }))
+    Ok(Redirect::to("/admin/markets?tab=currencies").with("status", "Currency created."))
 }
 
 pub async fn currencies_update(
@@ -461,7 +418,7 @@ pub async fn currencies_update(
         position
     })
     .await?;
-    Ok(Redirect::to(format!("/admin/currencies/{}/edit", currency.id)).with("status", "Currency updated."))
+    Ok(Redirect::to("/admin/markets?tab=currencies").with("status", "Currency updated."))
 }
 
 pub async fn currencies_destroy(
@@ -470,11 +427,11 @@ pub async fn currencies_destroy(
 ) -> laravel::Result<Redirect> {
     ensure_permission(&user, "settings.manage").await?;
     if currency.is_base {
-        return Ok(Redirect::to("/admin/currencies")
+        return Ok(Redirect::to("/admin/markets?tab=currencies")
             .with("status", "Make another currency the base before deleting this one."));
     }
     currency.delete().await?;
-    Ok(Redirect::to("/admin/currencies").with("status", "Currency deleted."))
+    Ok(Redirect::to("/admin/markets?tab=currencies").with("status", "Currency deleted."))
 }
 
 // ---------- Tax categories & rates ----------
@@ -567,15 +524,25 @@ pub async fn tax_index(Authenticated(user): Authenticated<User>) -> laravel::Res
         .paginate(15)
         .await?
         .with_query_string();
+    let rates = TaxRate::query()
+        .order_by(TaxRate::position.asc())
+        .get()
+        .await
+        .unwrap_or_default();
+    let mut rates_by_category: std::collections::HashMap<String, Vec<TaxRate>> = std::collections::HashMap::new();
+    for rate in rates {
+        rates_by_category
+            .entry(rate.tax_category_id.to_string())
+            .or_default()
+            .push(rate);
+    }
     Ok(inertia::render(
         "Admin/Tax/Index",
-        props! { taxCategories => tax_categories },
+        props! {
+            taxCategories => tax_categories,
+            "ratesByCategory" => rates_by_category,
+        },
     ))
-}
-
-pub async fn tax_create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    ensure_permission(&user, "settings.manage").await?;
-    Ok(inertia::render("Admin/Tax/Create", props! {}))
 }
 
 pub async fn tax_store(
@@ -598,20 +565,6 @@ pub async fn tax_store(
     .await?;
     sync_tax_rates(category.id, input.rates).await?;
     Ok(Redirect::to("/admin/tax").with("status", "Tax category created."))
-}
-
-pub async fn tax_edit(Authenticated(user): Authenticated<User>, tax_category: TaxCategory) -> laravel::Result<Page> {
-    ensure_permission(&user, "settings.manage").await?;
-    let rates = TaxRate::query()
-        .filter(TaxRate::tax_category_id.eq(tax_category.id))
-        .order_by(TaxRate::position.asc())
-        .get()
-        .await
-        .unwrap_or_default();
-    Ok(inertia::render(
-        "Admin/Tax/Edit",
-        props! { taxCategory => tax_category, rates },
-    ))
 }
 
 pub async fn tax_update(
@@ -637,7 +590,7 @@ pub async fn tax_update(
     })
     .await?;
     sync_tax_rates(tax_category.id, input.rates).await?;
-    Ok(Redirect::to(format!("/admin/tax/{}/edit", tax_category.id)).with("status", "Tax category updated."))
+    Ok(Redirect::to("/admin/tax").with("status", "Tax category updated."))
 }
 
 pub async fn tax_destroy(

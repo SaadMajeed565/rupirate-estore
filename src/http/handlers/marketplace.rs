@@ -276,6 +276,29 @@ async fn seller_order_rows(seller: &Seller) -> Vec<serde_json::Value> {
 }
 
 pub async fn dashboard(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    dashboard_section(user, "overview").await
+}
+
+pub async fn orders(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    dashboard_section(user, "orders").await
+}
+
+pub async fn products(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    dashboard_section(user, "products").await
+}
+
+pub async fn earnings(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    dashboard_section(user, "earnings").await
+}
+
+pub async fn profile(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    dashboard_section(user, "profile").await
+}
+
+/// One handler behind the five seller sub-pages: the same seller
+/// isolation queries run for every section, only the rendered
+/// section differs.
+async fn dashboard_section(user: User, section: &str) -> laravel::Result<Page> {
     let Some(seller) = marketplace::seller_for_user(user.id).await else {
         return Ok(inertia::render(
             "Seller/Apply",
@@ -344,6 +367,7 @@ pub async fn dashboard(Authenticated(user): Authenticated<User>) -> laravel::Res
     Ok(inertia::render(
         "Seller/Dashboard",
         props! {
+            section => section,
             seller => serde_json::json!({
                 "id": seller.id,
                 "store_name": seller.store_name,
@@ -444,7 +468,7 @@ pub async fn profile_update(
     let request = input.request();
     if input.store_name.trim().is_empty() {
         flash(request, "Give your store a name.");
-        return Ok(Redirect::to("/seller"));
+        return Ok(Redirect::to("/seller/profile"));
     }
     let slug = marketplace::unique_seller_slug(input.store_name.trim(), Some(seller.id)).await;
     update!(seller {
@@ -458,7 +482,7 @@ pub async fn profile_update(
     })
     .await?;
     flash(request, "Store profile updated.");
-    Ok(Redirect::to("/seller"))
+    Ok(Redirect::to("/seller/profile"))
 }
 
 // ------------------------------------------------------- seller products
@@ -527,7 +551,7 @@ pub async fn products_store(
             request,
             "Check the product: name, category, price and stock are required.",
         );
-        return Ok(Redirect::to("/seller"));
+        return Ok(Redirect::to("/seller/products"));
     }
     let settings = marketplace::settings().await;
     let slug = unique_product_slug(input.name.trim(), None).await;
@@ -566,7 +590,7 @@ pub async fn products_store(
             "Product published."
         },
     );
-    Ok(Redirect::to("/seller"))
+    Ok(Redirect::to("/seller/products"))
 }
 
 pub async fn products_update(
@@ -584,7 +608,7 @@ pub async fn products_update(
             request,
             "Check the product: name, category, price and stock are required.",
         );
-        return Ok(Redirect::to("/seller"));
+        return Ok(Redirect::to("/seller/products"));
     }
     let settings = marketplace::settings().await;
     // Editing an approved product re-enters approval when required;
@@ -617,7 +641,7 @@ pub async fn products_update(
     )
     .await;
     flash(request, "Product updated.");
-    Ok(Redirect::to("/seller"))
+    Ok(Redirect::to("/seller/products"))
 }
 
 pub async fn products_destroy(
@@ -637,7 +661,7 @@ pub async fn products_destroy(
     })
     .await?;
     flash(&request, "Product removed from the storefront.");
-    Ok(Redirect::to("/seller"))
+    Ok(Redirect::to("/seller/products"))
 }
 
 // --------------------------------------------------------- seller orders
@@ -685,7 +709,7 @@ pub async fn orders_ship(
         }
         if !own_items.iter().any(|item| item.id == requested.order_item_id) {
             flash(request, "You can only ship your own items.");
-            return Ok(Redirect::to("/seller"));
+            return Ok(Redirect::to("/seller/orders"));
         }
         lines.push(crate::sales::ItemQuantity {
             order_item_id: requested.order_item_id,
@@ -726,7 +750,7 @@ pub async fn orders_ship(
         Ok(shipment) => flash(request, &format!("Shipment {} created.", shipment.number)),
         Err(message) => flash(request, &message),
     }
-    Ok(Redirect::to("/seller"))
+    Ok(Redirect::to("/seller/orders"))
 }
 
 #[laravel::input]
@@ -765,7 +789,7 @@ pub async fn shipments_update(
         Ok(_) => flash(request, "Shipment updated."),
         Err(message) => flash(request, &message),
     }
-    Ok(Redirect::to("/seller"))
+    Ok(Redirect::to("/seller/orders"))
 }
 
 // --------------------------------------------------------------- payouts
@@ -799,7 +823,7 @@ pub async fn payouts_store(
         }
         Err(message) => flash(request, &message),
     }
-    Ok(Redirect::to("/seller"))
+    Ok(Redirect::to("/seller/earnings"))
 }
 
 pub async fn payouts_cancel(
@@ -819,7 +843,7 @@ pub async fn payouts_cancel(
         .await?;
         flash(&request, "Payout request cancelled; the hold was released.");
     }
-    Ok(Redirect::to("/seller"))
+    Ok(Redirect::to("/seller/earnings"))
 }
 
 pub async fn notifications_read_all(

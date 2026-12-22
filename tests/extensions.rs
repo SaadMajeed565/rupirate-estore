@@ -158,13 +158,17 @@ async fn booking_slots_respect_blackouts_capacity_and_lifecycle(app: Application
     app.get("/account/bookings")
         .acting_as(&customer)
         .await
+        .assert_redirect_to("/account/wallet?tab=bookings");
+    app.get("/account/wallet?tab=bookings")
+        .acting_as(&customer)
+        .await
         .assert_ok()
         .assert_inertia()
-        .component("Account/Bookings");
+        .component("Account/Wallet");
     app.post(format!("/account/bookings/{}/cancel", booking.id))
         .acting_as(&customer)
         .await
-        .assert_redirect_to("/account/bookings");
+        .assert_redirect_to("/account/wallet?tab=bookings");
     assert_eq!(
         app::extensions::slot_remaining(product.id, &date, "10:00").await,
         Some(2)
@@ -277,7 +281,7 @@ async fn subscription_checkout_trial_discount_and_account_actions(app: Applicati
             .acting_as(&customer)
             .form([("action", action)])
             .await
-            .assert_redirect_to("/account/subscriptions");
+            .assert_redirect_to("/account/wallet?tab=subscriptions");
         let updated = Subscription::find(subscription.id).await.unwrap().unwrap();
         assert_eq!(updated.status, status, "after {action}");
         assert_eq!(updated.skip_next, skip, "after {action}");
@@ -556,6 +560,8 @@ async fn admin_extensions_manage_and_guard(app: Application) {
         "/admin/extensions/gift-cards",
     ] {
         app.get(path).acting_as(&customer).await.assert_forbidden();
+    }
+    for path in ["/admin/bookings", "/admin/subscriptions", "/admin/gift-cards"] {
         app.get(path).acting_as(&admin).await.assert_ok();
     }
 
@@ -570,7 +576,7 @@ async fn admin_extensions_manage_and_guard(app: Application) {
             ("capacity", "4".to_string()),
         ])
         .await
-        .assert_redirect_to("/admin/extensions/bookings");
+        .assert_redirect_to("/admin/bookings?tab=schedules");
     app.post("/admin/extensions/blackouts")
         .acting_as(&admin)
         .form([
@@ -579,7 +585,7 @@ async fn admin_extensions_manage_and_guard(app: Application) {
             ("reason", "Holiday".to_string()),
         ])
         .await
-        .assert_redirect_to("/admin/extensions/bookings");
+        .assert_redirect_to("/admin/bookings?tab=schedules");
     assert_eq!(BookingBlackout::query().count().await.unwrap(), 1);
 
     app.post("/admin/extensions/plans")
@@ -593,7 +599,7 @@ async fn admin_extensions_manage_and_guard(app: Application) {
             ("discount_percent", "15".to_string()),
         ])
         .await
-        .assert_redirect_to("/admin/extensions/subscriptions");
+        .assert_redirect_to("/admin/subscriptions?tab=plans");
     let plan = SubscriptionPlan::query().first().await.unwrap().unwrap();
     assert_eq!(plan.discount_basis_points, 1500);
     assert_eq!(plan.trial_days, 7);
@@ -607,7 +613,7 @@ async fn admin_extensions_manage_and_guard(app: Application) {
             ("recipient_email", "vip@example.com".to_string()),
         ])
         .await
-        .assert_redirect_to("/admin/extensions/gift-cards");
+        .assert_redirect_to("/admin/gift-cards");
     let card = GiftCard::query().first().await.unwrap().unwrap();
     assert!(card.created_by_admin);
     assert_eq!(card.balance_cents, 2500);
@@ -616,7 +622,7 @@ async fn admin_extensions_manage_and_guard(app: Application) {
         .acting_as(&admin)
         .form([("action", "adjust"), ("amount_cents", "500")])
         .await
-        .assert_redirect_to("/admin/extensions/gift-cards");
+        .assert_redirect_to("/admin/gift-cards");
     let card = GiftCard::find(card.id).await.unwrap().unwrap();
     assert_eq!(card.balance_cents, 3000);
 
@@ -624,7 +630,7 @@ async fn admin_extensions_manage_and_guard(app: Application) {
         .acting_as(&admin)
         .form([("action", "void")])
         .await
-        .assert_redirect_to("/admin/extensions/gift-cards");
+        .assert_redirect_to("/admin/gift-cards");
     let card = GiftCard::find(card.id).await.unwrap().unwrap();
     assert_eq!(card.status, "void");
     assert_eq!(card.balance_cents, 0);

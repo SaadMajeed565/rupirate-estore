@@ -1,55 +1,92 @@
 import { Link, router } from '@inertiajs/react';
 import Pagination from '../../../components/Pagination';
+import DataGrid, { exportSelectionCsv } from '../../../components/admin/DataGrid';
 import StatusBadge from '../../../components/admin/StatusBadge';
 import { cardClass, primaryButtonClass, secondaryButtonClass } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
-import type { Paginator, ShippingZone } from '../../../types';
+import AdminDrawer from '../../../components/admin/AdminDrawer';
+import ShippingZoneForm from '../../../components/admin/ShippingZoneForm';
+import { useDrawer } from '../../../components/admin/useDrawer';
+import AdminTabs from '../../../components/admin/AdminTabs';
+import { shippingTabs } from '../../../components/admin/hubs';
+import type { Paginator, ShippingZone , ShippingZoneRegion } from '../../../types';
 
-export default function Index({ zones }: { zones: Paginator<ShippingZone> }) {
+export default function Index({ zones, regionsByZone }: { zones: Paginator<ShippingZone>; regionsByZone: Record<string, ShippingZoneRegion[]> }) {
+    const [drawer, setDrawer] = useDrawer(zones.data, (z) => String(z.id));
     function destroy(item: ShippingZone) {
         if (!confirm(`Delete shipping zone "${item.name}"? Methods limited to it become available everywhere.`)) return;
         router.delete(`/admin/shipping-zones/${item.id}`, { preserveScroll: true });
     }
+    const bulk = (action: string) => (ids: number[]) =>
+        router.post('/admin/bulk/shipping-zones', { action, ids }, { preserveScroll: true });
     return (
-        <AdminLayout title="Shipping zones" active="shipping-zones">
+        <AdminLayout title="Shipping" active="shipping">
+            <AdminTabs tabs={shippingTabs} active="zones" label="Shipping" />
             <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <h2 className="font-serif text-2xl text-[var(--color-ink)]">Shipping zones</h2>
                     <p className="mt-1 text-sm text-[var(--color-muted)]">Country, state and postcode regions that shipping methods can be limited to.</p>
                 </div>
-                <Link href="/admin/shipping-zones/create" className={primaryButtonClass}>New shipping zone</Link>
+                <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>New shipping zone</button>
             </div>
             <div className={`${cardClass} overflow-hidden`}>
-                {zones.data.length === 0 ? (
-                    <div className="px-6 py-14 text-center">
-                        <p className="font-serif text-xl">Nothing here yet</p>
-                        <p className="mt-2 text-sm text-[var(--color-muted)]">Without zones, every shipping method is available everywhere.</p>
-                        <Link href="/admin/shipping-zones/create" className={`${primaryButtonClass} mt-6`}>New shipping zone</Link>
-                    </div>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full min-w-[640px] text-left text-sm">
-                            <thead className="bg-[#faf8f4] text-xs uppercase tracking-wide text-[var(--color-muted)]">
-                                <tr><th className="px-5 py-3 font-medium">Zone</th><th className="px-5 py-3 font-medium">Code</th><th className="px-5 py-3 font-medium">Status</th><th className="px-5 py-3 text-right font-medium">Actions</th></tr>
-                            </thead>
-                            <tbody>
-                                {zones.data.map((item) => (
-                                    <tr key={item.id} className="border-t border-[var(--color-line)] hover:bg-[#fbfaf7]">
-                                        <td className="px-5 py-4 font-medium">{item.name}</td>
-                                        <td className="px-5 py-4">{item.code}</td>
-                                        <td className="px-5 py-4"><StatusBadge tone={item.is_active ? 'moss' : 'slate'}>{item.is_active ? 'Active' : 'Inactive'}</StatusBadge></td>
-                                        <td className="px-5 py-4"><div className="flex justify-end gap-2">
-                                            <Link href={`/admin/shipping-zones/${item.id}/edit`} className={secondaryButtonClass}>Edit</Link>
-                                            <button type="button" className="inline-flex items-center justify-center rounded-[2px] border border-[#e5c9c2] bg-white px-3 py-2 text-sm font-medium text-[#b45443] hover:bg-[#fff7f5]" onClick={() => destroy(item)}>Delete</button>
-                                        </div></td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                <DataGrid
+                    id="admin-shipping-zones"
+                    rows={zones.data}
+                    rowId={(item) => item.id}
+                    emptyTitle="Nothing here yet"
+                    emptyHint="Without zones, every shipping method is available everywhere."
+                    massActions={[
+                        { value: 'activate', label: 'Activate', run: bulk('activate') },
+                        { value: 'deactivate', label: 'Deactivate', run: bulk('deactivate') },
+                        {
+                            value: 'export',
+                            label: 'Export selected CSV',
+                            run: (ids) =>
+                                exportSelectionCsv('shipping-zones.csv', zones.data.filter((z) => ids.includes(z.id)), [
+                                    { label: 'Name', value: (z) => z.name },
+                                    { label: 'Code', value: (z) => z.code },
+                                    { label: 'Status', value: (z) => (z.is_active ? 'Active' : 'Inactive') },
+                                ]),
+                        },
+                        { value: 'delete', label: 'Delete', confirm: 'Delete {count} selected shipping zones? Methods limited to them become available everywhere.', run: bulk('delete') },
+                    ]}
+                    columns={[
+                        { key: 'zone', label: 'Zone', sortValue: (z) => z.name, render: (z) => <span className="font-medium">{z.name}</span> },
+                        { key: 'code', label: 'Code', hideOnMobile: true, sortValue: (z) => z.code, render: (z) => z.code },
+                        {
+                            key: 'status',
+                            label: 'Status',
+                            sortValue: (z) => (z.is_active ? 'active' : 'inactive'),
+                            render: (z) => <StatusBadge tone={z.is_active ? 'moss' : 'slate'}>{z.is_active ? 'Active' : 'Inactive'}</StatusBadge>,
+                        },
+                        {
+                            key: 'actions',
+                            label: 'Actions',
+                            align: 'right',
+                            render: (z) => (
+                                <div className="flex justify-end gap-2">
+                                    <button type="button" onClick={() => setDrawer(z)} className={secondaryButtonClass}>Edit</button>
+                                    <button type="button" className="inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft" onClick={() => destroy(z)}>Delete</button>
+                                </div>
+                            ),
+                        },
+                    ]}
+                />
+                {zones.data.length === 0 && (
+                    <div className="flex justify-center border-t border-[var(--color-line)] px-6 py-4">
+                        <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>New shipping zone</button>
                     </div>
                 )}
+                <Pagination paginator={zones} />
             </div>
-            <Pagination paginator={zones} />
+            <AdminDrawer
+                title={drawer === 'new' || drawer === null ? 'New shipping zone' : `Edit ${drawer.name}`}
+                open={drawer !== null}
+                onClose={() => setDrawer(null)}
+            >
+                {drawer && <ShippingZoneForm key={drawer === 'new' ? 'new' : drawer.id} zone={drawer === 'new' ? undefined : drawer} regions={drawer === 'new' ? [] : (regionsByZone[String(drawer.id)] ?? [])} onCancel={() => setDrawer(null)} />}
+            </AdminDrawer>
         </AdminLayout>
     );
 }

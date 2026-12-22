@@ -6,6 +6,8 @@ import DataGrid from '../../../components/admin/DataGrid';
 import StatusBadge from '../../../components/admin/StatusBadge';
 import { inputClass, selectClass } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
+import AdminTabs from '../../../components/admin/AdminTabs';
+import { customersTabs } from '../../../components/admin/hubs';
 import { formatDateShort } from '../../../lib/date';
 import type { Customer, Paginator } from '../../../types';
 
@@ -44,9 +46,10 @@ export default function AdminCustomers({ customers, filters }: Props) {
 
     return (
         <AdminLayout title="Customers" active="customers">
+            <AdminTabs tabs={customersTabs} active="customers" label="Customers" />
             <Head title="Admin Customers" />
 
-            <div className="rounded-[2px] border border-[var(--color-line)] bg-white">
+            <div className="rounded-[2px] border border-[var(--color-line)] bg-surface">
                 <div className="border-b border-[var(--color-line)] px-6 py-5">
                     <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                         <form onSubmit={submitSearch} className="flex w-full max-w-md gap-2">
@@ -128,7 +131,7 @@ export default function AdminCustomers({ customers, filters }: Props) {
                             sortValue: (c) => c.name,
                             render: (c) => (
                                 <div className="flex items-center gap-3">
-                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#ece7df] text-xs font-medium text-[var(--color-muted)]">{initials(c.name)}</span>
+                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sand text-xs font-medium text-[var(--color-muted)]">{initials(c.name)}</span>
                                     <div className="min-w-0">
                                         <Link href={`/admin/customers/${c.id}`} className="font-medium text-[var(--color-ink)] underline-offset-4 hover:text-[var(--color-moss)] hover:underline">
                                             {c.name}

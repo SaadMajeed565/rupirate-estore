@@ -164,7 +164,7 @@ pub async fn rules_store(
         get_product_id: input.get_product_id,
     })
     .await?;
-    Ok(Redirect::to("/admin/marketing/rules").with("status", "Price rule created."))
+    Ok(Redirect::to("/admin/promotions?tab=rules").with("status", "Price rule created."))
 }
 
 pub async fn rules_edit(Authenticated(user): Authenticated<User>, rule: PriceRule) -> laravel::Result<Page> {
@@ -201,13 +201,13 @@ pub async fn rules_update(
         get_product_id: input.get_product_id,
     })
     .await?;
-    Ok(Redirect::to("/admin/marketing/rules").with("status", "Price rule updated."))
+    Ok(Redirect::to("/admin/promotions?tab=rules").with("status", "Price rule updated."))
 }
 
 pub async fn rules_destroy(Authenticated(user): Authenticated<User>, rule: PriceRule) -> laravel::Result<Redirect> {
     ensure_permission(&user, "marketing.manage").await?;
     rule.delete().await?;
-    Ok(Redirect::to("/admin/marketing/rules").with("status", "Price rule deleted."))
+    Ok(Redirect::to("/admin/promotions?tab=rules").with("status", "Price rule deleted."))
 }
 
 // ---------------------------------------------------------------- CMS pages
@@ -303,7 +303,7 @@ pub async fn pages_store(
         position: input.position,
     })
     .await?;
-    Ok(Redirect::to("/admin/marketing/pages").with("status", "Page created."))
+    Ok(Redirect::to("/admin/content?tab=pages").with("status", "Page created."))
 }
 
 pub async fn pages_edit(Authenticated(user): Authenticated<User>, page: CmsPage) -> laravel::Result<Page> {
@@ -343,13 +343,13 @@ pub async fn pages_update(
     if old_slug != page.slug {
         marketing::record_slug_redirect(&format!("/pages/{old_slug}"), &format!("/pages/{}", page.slug)).await;
     }
-    Ok(Redirect::to("/admin/marketing/pages").with("status", "Page updated."))
+    Ok(Redirect::to("/admin/content?tab=pages").with("status", "Page updated."))
 }
 
 pub async fn pages_destroy(Authenticated(user): Authenticated<User>, page: CmsPage) -> laravel::Result<Redirect> {
     ensure_permission(&user, "marketing.manage").await?;
     page.delete().await?;
-    Ok(Redirect::to("/admin/marketing/pages").with("status", "Page deleted."))
+    Ok(Redirect::to("/admin/content?tab=pages").with("status", "Page deleted."))
 }
 
 // ---------------------------------------------------------------- CMS blocks
@@ -404,7 +404,7 @@ pub async fn blocks_store(
         position: input.position,
     })
     .await?;
-    Ok(Redirect::to("/admin/marketing/blocks").with("status", "Block created."))
+    Ok(Redirect::to("/admin/content?tab=blocks").with("status", "Block created."))
 }
 
 pub async fn blocks_edit(Authenticated(user): Authenticated<User>, block: CmsBlock) -> laravel::Result<Page> {
@@ -432,13 +432,13 @@ pub async fn blocks_update(
         position: input.position,
     })
     .await?;
-    Ok(Redirect::to("/admin/marketing/blocks").with("status", "Block updated."))
+    Ok(Redirect::to("/admin/content?tab=blocks").with("status", "Block updated."))
 }
 
 pub async fn blocks_destroy(Authenticated(user): Authenticated<User>, block: CmsBlock) -> laravel::Result<Redirect> {
     ensure_permission(&user, "marketing.manage").await?;
     block.delete().await?;
-    Ok(Redirect::to("/admin/marketing/blocks").with("status", "Block deleted."))
+    Ok(Redirect::to("/admin/content?tab=blocks").with("status", "Block deleted."))
 }
 
 // ---------------------------------------------------------------- banners
@@ -503,7 +503,7 @@ pub async fn banners_store(
         position: input.position,
     })
     .await?;
-    Ok(Redirect::to("/admin/marketing/banners").with("status", "Banner created."))
+    Ok(Redirect::to("/admin/content?tab=banners").with("status", "Banner created."))
 }
 
 pub async fn banners_edit(Authenticated(user): Authenticated<User>, banner: Banner) -> laravel::Result<Page> {
@@ -535,13 +535,13 @@ pub async fn banners_update(
         position: input.position,
     })
     .await?;
-    Ok(Redirect::to("/admin/marketing/banners").with("status", "Banner updated."))
+    Ok(Redirect::to("/admin/content?tab=banners").with("status", "Banner updated."))
 }
 
 pub async fn banners_destroy(Authenticated(user): Authenticated<User>, banner: Banner) -> laravel::Result<Redirect> {
     ensure_permission(&user, "marketing.manage").await?;
     banner.delete().await?;
-    Ok(Redirect::to("/admin/marketing/banners").with("status", "Banner deleted."))
+    Ok(Redirect::to("/admin/content?tab=banners").with("status", "Banner deleted."))
 }
 
 // ---------------------------------------------------------------- subscribers
@@ -603,7 +603,7 @@ pub async fn subscribers_store(
         subscribed_at,
     })
     .await?;
-    Ok(Redirect::to("/admin/marketing/subscribers").with("status", "Subscriber added."))
+    Ok(Redirect::to("/admin/email?tab=audience").with("status", "Subscriber added."))
 }
 
 pub async fn subscribers_edit(
@@ -651,7 +651,7 @@ pub async fn subscribers_update(
         unsubscribed_at,
     })
     .await?;
-    Ok(Redirect::to("/admin/marketing/subscribers").with("status", "Subscriber updated."))
+    Ok(Redirect::to("/admin/email?tab=audience").with("status", "Subscriber updated."))
 }
 
 pub async fn subscribers_destroy(
@@ -660,7 +660,7 @@ pub async fn subscribers_destroy(
 ) -> laravel::Result<Redirect> {
     ensure_permission(&user, "marketing.manage").await?;
     subscriber.delete().await?;
-    Ok(Redirect::to("/admin/marketing/subscribers").with("status", "Subscriber deleted."))
+    Ok(Redirect::to("/admin/email?tab=audience").with("status", "Subscriber deleted."))
 }
 
 // ---------------------------------------------------------------- campaigns
@@ -715,7 +715,7 @@ pub async fn campaigns_store(
         scheduled_at: input.scheduled_at,
     })
     .await?;
-    Ok(Redirect::to("/admin/marketing/campaigns").with("status", "Campaign saved."))
+    Ok(Redirect::to("/admin/email?tab=campaigns").with("status", "Campaign saved."))
 }
 
 pub async fn campaigns_edit(
@@ -747,7 +747,7 @@ pub async fn campaigns_update(
         scheduled_at: input.scheduled_at,
     })
     .await?;
-    Ok(Redirect::to("/admin/marketing/campaigns").with("status", "Campaign updated."))
+    Ok(Redirect::to("/admin/email?tab=campaigns").with("status", "Campaign updated."))
 }
 
 pub async fn campaigns_destroy(
@@ -756,7 +756,7 @@ pub async fn campaigns_destroy(
 ) -> laravel::Result<Redirect> {
     ensure_permission(&user, "marketing.manage").await?;
     campaign.delete().await?;
-    Ok(Redirect::to("/admin/marketing/campaigns").with("status", "Campaign deleted."))
+    Ok(Redirect::to("/admin/email?tab=campaigns").with("status", "Campaign deleted."))
 }
 
 /// Queue the campaign for every currently subscribed address. Sending runs
@@ -767,7 +767,7 @@ pub async fn campaigns_send(
 ) -> laravel::Result<Redirect> {
     ensure_permission(&user, "marketing.manage").await?;
     if campaign.status == "sent" || campaign.status == "sending" {
-        return Ok(Redirect::to("/admin/marketing/campaigns").with("status", "That campaign was already sent."));
+        return Ok(Redirect::to("/admin/email?tab=campaigns").with("status", "That campaign was already sent."));
     }
     update!(campaign {
         status: "queued".to_string(),
@@ -779,7 +779,7 @@ pub async fn campaigns_send(
     }
     .dispatch()
     .await?;
-    Ok(Redirect::to("/admin/marketing/campaigns").with("status", "Campaign queued for sending."))
+    Ok(Redirect::to("/admin/email?tab=campaigns").with("status", "Campaign queued for sending."))
 }
 
 // ---------------------------------------------------------------- search
@@ -860,7 +860,7 @@ pub async fn synonyms_store(
         is_active: input.is_active,
     })
     .await?;
-    Ok(Redirect::to("/admin/marketing/search").with("status", "Search synonym saved."))
+    Ok(Redirect::to("/admin/search-seo?tab=search").with("status", "Search synonym saved."))
 }
 
 pub async fn synonyms_edit(Authenticated(user): Authenticated<User>, synonym: SearchSynonym) -> laravel::Result<Page> {
@@ -890,7 +890,7 @@ pub async fn synonyms_update(
         is_active: input.is_active,
     })
     .await?;
-    Ok(Redirect::to("/admin/marketing/search").with("status", "Search synonym updated."))
+    Ok(Redirect::to("/admin/search-seo?tab=search").with("status", "Search synonym updated."))
 }
 
 pub async fn synonyms_destroy(
@@ -899,7 +899,7 @@ pub async fn synonyms_destroy(
 ) -> laravel::Result<Redirect> {
     ensure_permission(&user, "marketing.manage").await?;
     synonym.delete().await?;
-    Ok(Redirect::to("/admin/marketing/search").with("status", "Search synonym deleted."))
+    Ok(Redirect::to("/admin/search-seo?tab=search").with("status", "Search synonym deleted."))
 }
 
 // ---------------------------------------------------------------- url rewrites
@@ -972,7 +972,7 @@ pub async fn rewrites_store(
         is_active: input.is_active,
     })
     .await?;
-    Ok(Redirect::to("/admin/marketing/rewrites").with("status", "URL rewrite created."))
+    Ok(Redirect::to("/admin/search-seo?tab=rewrites").with("status", "URL rewrite created."))
 }
 
 pub async fn rewrites_edit(Authenticated(user): Authenticated<User>, rewrite: UrlRewrite) -> laravel::Result<Page> {
@@ -1002,7 +1002,7 @@ pub async fn rewrites_update(
         is_active: input.is_active,
     })
     .await?;
-    Ok(Redirect::to("/admin/marketing/rewrites").with("status", "URL rewrite updated."))
+    Ok(Redirect::to("/admin/search-seo?tab=rewrites").with("status", "URL rewrite updated."))
 }
 
 pub async fn rewrites_destroy(
@@ -1011,7 +1011,7 @@ pub async fn rewrites_destroy(
 ) -> laravel::Result<Redirect> {
     ensure_permission(&user, "marketing.manage").await?;
     rewrite.delete().await?;
-    Ok(Redirect::to("/admin/marketing/rewrites").with("status", "URL rewrite deleted."))
+    Ok(Redirect::to("/admin/search-seo?tab=rewrites").with("status", "URL rewrite deleted."))
 }
 
 #[laravel::input]

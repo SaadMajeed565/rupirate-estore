@@ -302,6 +302,9 @@ export type StoreTheme = {
         moss: string;
         mossDark: string;
         clay: string;
+        surface: string;
+        panel: string;
+        canvas: string;
     };
 };
 
@@ -322,6 +325,15 @@ export type SharedProps = {
     compareCount: number;
     cookieConsent: { set: boolean; analytics: boolean; marketing: boolean };
     footerPages?: { slug: string; title: string }[];
+    navCategories?: { name: string; slug: string }[];
+    giftCardSlug?: string | null;
+    accountNav?: {
+        company: boolean;
+        companyRole: string | null;
+        sellerStatus: string | null;
+        quoteCount: number;
+    } | null;
+    adminBadges?: Record<string, number> | null;
     theme?: StoreTheme;
 };
 

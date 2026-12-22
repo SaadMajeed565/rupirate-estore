@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import AccountLayout from '../../layouts/AccountLayout';
+import { formatDateShort } from '../../lib/date';
 import { formatMoney } from '../../lib/money';
 
 type Order = {
@@ -10,30 +11,69 @@ type Order = {
     payment_status: string;
     created_at?: string;
 };
-type Props = { account: { name: string; email: string; role: string }; orders: Order[]; stats: { orderCount: number } };
+type AttentionCard = { kind: string; title: string; detail: string; date?: string | null; href: string; cta: string };
+type Props = {
+    account: { name: string; email: string; role: string };
+    orders: Order[];
+    stats: { orderCount: number };
+    attention?: AttentionCard[];
+};
 
-export default function AccountDashboard({ account, orders, stats }: Props) {
+export default function AccountDashboard({ account, orders, stats, attention = [] }: Props) {
     const firstName = account.name.split(' ')[0] || account.name;
     return (
         <AccountLayout title={`Hello, ${firstName}`} active="dashboard">
             <Head title="My account" />
+            {attention.length > 0 && (
+                <section aria-label="Needs your attention" className="mb-8">
+                    <h2 className="text-xs font-medium tracking-[0.18em] text-[var(--color-muted)] uppercase">
+                        Needs your attention
+                    </h2>
+                    <div className="mt-3 grid gap-4 md:grid-cols-2">
+                        {attention.map((card) => (
+                            <div
+                                key={card.kind}
+                                className="rounded-[2px] border border-[var(--color-line)] bg-surface p-5"
+                            >
+                                <p className="flex items-center gap-2 font-medium text-[var(--color-ink)]">
+                                    <span
+                                        aria-hidden="true"
+                                        className="inline-block h-2 w-2 shrink-0 rounded-full bg-[var(--color-clay)]"
+                                    />
+                                    {card.title}
+                                </p>
+                                <p className="mt-2 text-sm text-[var(--color-muted)]">
+                                    {card.detail}
+                                    {card.date ? ` (${formatDateShort(card.date)})` : ''}
+                                </p>
+                                <Link
+                                    href={card.href}
+                                    className="mt-3 inline-block text-sm font-medium text-[var(--color-moss)] underline underline-offset-4"
+                                >
+                                    {card.cta}
+                                </Link>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            )}
             <div className="grid gap-6 md:grid-cols-3">
-                <div className="rounded-[2px] border border-[var(--color-line)] bg-white p-6">
+                <div className="rounded-[2px] border border-[var(--color-line)] bg-surface p-6">
                     <p className="text-xs tracking-[0.18em] text-[var(--color-muted)] uppercase">Total orders</p>
                     <p className="mt-3 font-serif text-4xl tracking-tight">{stats.orderCount}</p>
                 </div>
-                <div className="rounded-[2px] border border-[var(--color-line)] bg-white p-6">
+                <div className="rounded-[2px] border border-[var(--color-line)] bg-surface p-6">
                     <p className="text-xs tracking-[0.18em] text-[var(--color-muted)] uppercase">Profile</p>
                     <p className="mt-3 text-lg font-medium">{account.name}</p>
                     <p className="mt-1 text-sm text-[var(--color-muted)] capitalize">{account.role} account</p>
                     <Link
-                        href="/account/profile"
+                        href="/account/settings?tab=profile"
                         className="mt-4 inline-block text-sm font-medium text-[var(--color-moss)] underline underline-offset-4"
                     >
                         View profile
                     </Link>
                 </div>
-                <div className="rounded-[2px] border border-[var(--color-line)] bg-white p-6">
+                <div className="rounded-[2px] border border-[var(--color-line)] bg-surface p-6">
                     <p className="text-xs tracking-[0.18em] text-[var(--color-muted)] uppercase">Quick action</p>
                     <Link
                         href="/products"
@@ -44,7 +84,7 @@ export default function AccountDashboard({ account, orders, stats }: Props) {
                 </div>
             </div>
 
-            <div className="mt-8 rounded-[2px] border border-[var(--color-line)] bg-white">
+            <div className="mt-8 rounded-[2px] border border-[var(--color-line)] bg-surface">
                 <div className="flex items-center justify-between border-b border-[var(--color-line)] px-6 py-5">
                     <div>
                         <h2 className="font-serif text-2xl tracking-tight">Recent orders</h2>
@@ -59,7 +99,7 @@ export default function AccountDashboard({ account, orders, stats }: Props) {
                 </div>
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
-                        <thead className="bg-[#faf8f4] text-[var(--color-muted)]">
+                        <thead className="bg-paper text-[var(--color-muted)]">
                             <tr>
                                 <th className="px-6 py-3 font-medium">Order</th>
                                 <th className="px-6 py-3 font-medium">Total</th>
@@ -92,7 +132,7 @@ export default function AccountDashboard({ account, orders, stats }: Props) {
                                             {o.payment_status}
                                         </td>
                                         <td className="px-6 py-4">
-                                            <span className="rounded-full bg-[#f3efe8] px-2.5 py-1 text-xs capitalize text-[var(--color-muted)]">
+                                            <span className="rounded-full bg-sand px-2.5 py-1 text-xs capitalize text-[var(--color-muted)]">
                                                 {o.status}
                                             </span>
                                         </td>
@@ -105,7 +145,7 @@ export default function AccountDashboard({ account, orders, stats }: Props) {
             </div>
 
             {account.role === 'admin' && (
-                <div className="mt-6 rounded-[2px] border border-[#d7e5df] bg-[#f3f8f6] p-6">
+                <div className="mt-6 rounded-[2px] border border-success-line bg-success-soft p-6">
                     <p className="text-xs tracking-[0.18em] text-[var(--color-moss)] uppercase">Admin access</p>
                     <div className="mt-2 flex items-center justify-between gap-4">
                         <p className="text-sm text-[var(--color-muted)]">

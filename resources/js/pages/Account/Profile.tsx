@@ -1,5 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
-import AccountLayout from '../../layouts/AccountLayout';
+import { router, useForm } from '@inertiajs/react';
 
 type Address = {
     id: number;
@@ -19,7 +18,7 @@ type Props = {
 };
 
 const inputClass =
-    'w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-moss)]';
+    'w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 text-sm text-[var(--color-ink)] transition focus:border-[var(--color-moss)]';
 
 function Field({
     label,
@@ -40,16 +39,16 @@ function Field({
         <label className={`block text-sm ${className}`}>
             <span className="mb-2 flex items-center gap-1 text-[var(--color-muted)]">
                 {label}
-                {required && <span className="text-[#b45443]">*</span>}
+                {required && <span className="text-danger">*</span>}
             </span>
             {children}
             {hint && <span className="mt-1.5 block text-xs text-[var(--color-muted)]">{hint}</span>}
-            {error && <span className="mt-1.5 block text-xs text-[#b45443]">{error}</span>}
+            {error && <span className="mt-1.5 block text-xs text-danger">{error}</span>}
         </label>
     );
 }
 
-export default function AccountProfile({ account, address }: Props) {
+export function ProfileSection({ account, address }: Props) {
     const form = useForm({
         name: account.name,
         phone: account.phone ?? '',
@@ -72,10 +71,9 @@ export default function AccountProfile({ account, address }: Props) {
     }
 
     return (
-        <AccountLayout title="Profile" active="profile">
-            <Head title="Profile" />
+        <>
             <div className="grid gap-6 xl:grid-cols-[1.25fr_0.75fr]">
-                <form onSubmit={submit} className="rounded-[2px] border border-[var(--color-line)] bg-white p-6 sm:p-7">
+                <form onSubmit={submit} className="rounded-[2px] border border-[var(--color-line)] bg-surface p-6 sm:p-7">
                     <div className="border-b border-[var(--color-line)] pb-5">
                         <h2 className="font-serif text-2xl tracking-tight">Profile & shipping address</h2>
                         <p className="mt-1 text-sm text-[var(--color-muted)]">
@@ -97,7 +95,7 @@ export default function AccountProfile({ account, address }: Props) {
                             <input
                                 value={account.email}
                                 disabled
-                                className={`${inputClass} bg-[#f7f5f1] text-[var(--color-muted)]`}
+                                className={`${inputClass} bg-paper text-[var(--color-muted)]`}
                             />
                         </Field>
                         <Field label="Phone" error={form.errors.phone} hint="Optional. Used for delivery updates.">
@@ -174,12 +172,12 @@ export default function AccountProfile({ account, address }: Props) {
                         >
                             {form.processing ? 'Saving...' : 'Save profile'}
                         </button>
-                        {form.hasErrors && <p className="text-xs text-[#b45443]">Please fix the highlighted fields.</p>}
+                        {form.hasErrors && <p className="text-xs text-danger">Please fix the highlighted fields.</p>}
                     </div>
                 </form>
 
                 <div className="space-y-6">
-                    <div className="rounded-[2px] border border-[var(--color-line)] bg-white p-6">
+                    <div className="rounded-[2px] border border-[var(--color-line)] bg-surface p-6">
                         <h2 className="font-serif text-2xl tracking-tight">Account security</h2>
                         <p className="mt-2 text-sm leading-7 text-[var(--color-muted)]">
                             Update the password used to sign in to your account.
@@ -237,7 +235,7 @@ export default function AccountProfile({ account, address }: Props) {
                         </form>
                     </div>
 
-                    <div className="rounded-[2px] border border-[var(--color-line)] bg-white p-6">
+                    <div className="rounded-[2px] border border-[var(--color-line)] bg-surface p-6">
                         <h2 className="font-serif text-xl tracking-tight">Signed in</h2>
                         <p className="mt-2 text-sm text-[var(--color-muted)]">{account.email}</p>
                         <div className="mt-5 border-t border-[var(--color-line)] pt-5">
@@ -246,7 +244,7 @@ export default function AccountProfile({ account, address }: Props) {
                             <button
                                 type="button"
                                 onClick={() => router.post('/logout')}
-                                className="mt-4 inline-flex rounded-full border border-[#e7c9c3] px-5 py-2.5 text-sm text-[#b45443] transition hover:bg-[#fbf4f2]"
+                                className="mt-4 inline-flex rounded-full border border-danger-line px-5 py-2.5 text-sm text-danger transition hover:bg-danger-soft"
                             >
                                 Sign out
                             </button>
@@ -254,6 +252,6 @@ export default function AccountProfile({ account, address }: Props) {
                     </div>
                 </div>
             </div>
-        </AccountLayout>
+        </>
     );
 }

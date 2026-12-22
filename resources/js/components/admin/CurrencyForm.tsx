@@ -2,7 +2,7 @@ import { Link, useForm } from '@inertiajs/react';
 import type { StoreCurrency } from '../../types';
 import FormSection, { FormField, inputClass, primaryButtonClass, secondaryButtonClass } from './FormField';
 
-export default function CurrencyForm({ currency }: { currency?: StoreCurrency }) {
+export default function CurrencyForm({ currency, onCancel}: { currency?: StoreCurrency ; onCancel?: () => void }) {
     const isEdit = Boolean(currency);
     const form = useForm({
         code: currency?.code ?? '',
@@ -15,8 +15,8 @@ export default function CurrencyForm({ currency }: { currency?: StoreCurrency })
     });
     function submit(e: React.FormEvent) {
         e.preventDefault();
-        if (isEdit && currency) form.post(`/admin/currencies/${currency.id}`);
-        else form.post('/admin/currencies');
+        if (isEdit && currency) form.post(`/admin/currencies/${currency.id}`, { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
+        else form.post('/admin/currencies', { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
     }
     return (
         <form onSubmit={submit} className="max-w-4xl space-y-6">
@@ -45,7 +45,11 @@ export default function CurrencyForm({ currency }: { currency?: StoreCurrency })
             </FormSection>
             <div className="flex gap-3">
                 <button type="submit" disabled={form.processing} className={primaryButtonClass}>{isEdit ? 'Save currency' : 'Create currency'}</button>
-                <Link href="/admin/currencies" className={secondaryButtonClass}>Cancel</Link>
+                {onCancel ? (
+                    <button type="button" onClick={onCancel} className={secondaryButtonClass}>Cancel</button>
+                ) : (
+                    <Link href="/admin/markets?tab=currencies" className={secondaryButtonClass}>Cancel</Link>
+                )}
             </div>
         </form>
     );

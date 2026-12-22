@@ -1,5 +1,7 @@
 import { cardClass } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
+import AdminTabs from '../../../components/admin/AdminTabs';
+import { developersTabs } from '../../../components/admin/hubs';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
     return (
@@ -12,7 +14,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function Code({ children }: { children: string }) {
     return (
-        <pre className="overflow-x-auto rounded-[2px] bg-[#faf8f4] px-4 py-3 font-mono text-[13px] leading-6 text-[var(--color-ink)]">
+        <pre className="overflow-x-auto rounded-[2px] bg-paper px-4 py-3 font-mono text-[13px] leading-6 text-[var(--color-ink)]">
             {children}
         </pre>
     );
@@ -45,7 +47,8 @@ function Endpoints({ rows }: { rows: [string, string, string][] }) {
 
 export default function Docs({ abilities, events }: { abilities: string[]; events: string[] }) {
     return (
-        <AdminLayout title="API reference" active="api-docs">
+        <AdminLayout title="Developers" active="developers">
+            <AdminTabs tabs={developersTabs} active="docs" label="Developers" />
             <div className="mb-6">
                 <h2 className="font-serif text-2xl text-[var(--color-ink)]">REST API v1</h2>
                 <p className="mt-1 text-sm text-[var(--color-muted)]">

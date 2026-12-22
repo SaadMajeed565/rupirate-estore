@@ -3,12 +3,12 @@ import type { PropsWithChildren } from 'react';
 export type BadgeTone = 'moss' | 'amber' | 'sky' | 'indigo' | 'clay' | 'slate' | 'ink';
 
 const tones: Record<BadgeTone, string> = {
-    moss: 'bg-[#eef7f4] text-[#1f6f5c]',
-    amber: 'bg-[#fbf3e2] text-[#96661c]',
-    sky: 'bg-[#eaf1f7] text-[#2f5d86]',
-    indigo: 'bg-[#eef0f8] text-[#4a4f8c]',
-    clay: 'bg-[#f8efed] text-[#b45443]',
-    slate: 'bg-[#f3efe8] text-[var(--color-muted)]',
+    moss: 'bg-success-soft text-moss',
+    amber: 'bg-warning-soft text-warning',
+    sky: 'bg-info-soft text-info',
+    indigo: 'bg-info-soft text-info',
+    clay: 'bg-danger-soft text-danger',
+    slate: 'bg-sand text-[var(--color-muted)]',
     ink: 'bg-[var(--color-ink)] text-white',
 };
 

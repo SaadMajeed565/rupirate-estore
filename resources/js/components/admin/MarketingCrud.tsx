@@ -2,8 +2,12 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import AdminLayout from '../../layouts/AdminLayout';
+import AdminTabs from './AdminTabs';
+import type { AdminTab } from './AdminTabs';
 import type { MarketingLookups, Paginator } from '../../types';
 import Pagination from '../Pagination';
+import DataGrid, { exportSelectionCsv } from './DataGrid';
+import type { GridColumn, GridMassAction } from './DataGrid';
 import FormSection, {
     FormField,
     cardClass,
@@ -43,6 +47,8 @@ export type MarketingResource = {
     columns: MarketingColumn[];
     rowLabel: (row: any) => string;
     extraActions?: (row: any) => ReactNode;
+    /** Merged hub this resource now lives in as a tab, if any. */
+    hub?: { title: string; active: string; tab: string; tabs: AdminTab[] };
 };
 
 function fieldOptions(field: MarketingField, lookups?: MarketingLookups) {
@@ -69,6 +75,79 @@ function initialValue(field: MarketingField, record?: any) {
     return '';
 }
 
+/** Bulk endpoint resource per basePath; unmapped resources get CSV export only. */
+const bulkResources: Record<string, string> = {
+    '/admin/marketing/rules': 'price-rules',
+    '/admin/marketing/pages': 'cms-pages',
+    '/admin/marketing/blocks': 'cms-blocks',
+    '/admin/marketing/banners': 'banners',
+    '/admin/marketing/rewrites': 'url-rewrites',
+    '/admin/marketing/search': 'search-synonyms',
+};
+
+/** Row field behind a config column label, for sorting and CSV export. */
+const columnFields: Record<string, string[]> = {
+    Name: ['name'],
+    Title: ['title'],
+    Subject: ['subject'],
+    Email: ['email'],
+    Term: ['term'],
+    Synonyms: ['synonyms'],
+    Redirect: ['redirect_url'],
+    Slug: ['slug'],
+    Code: ['code'],
+    Source: ['source', 'source_path'],
+    Target: ['target_path'],
+    Type: ['kind', 'status_code'],
+    Priority: ['priority'],
+    Position: ['position'],
+    Footer: ['show_in_footer'],
+    Hits: ['hits'],
+    Recipients: ['recipient_count'],
+    Opens: ['open_count'],
+    Clicks: ['click_count'],
+    Status: ['status', 'is_active'],
+};
+
+function columnValue(column: MarketingColumn, row: any): string | number | undefined {
+    for (const field of columnFields[column.label] ?? []) {
+        const value = row[field];
+        if (typeof value === 'string' || typeof value === 'number') return value;
+        if (typeof value === 'boolean') return value ? 1 : 0;
+    }
+    return undefined;
+}
+
+function exportRows(resource: MarketingResource, rows: any[]) {
+    const fieldColumns = resource.fields
+        .filter((field) => field.type !== 'textarea' && rows.some((row) => row[field.name] !== undefined))
+        .map((field) => ({
+            label: field.label,
+            value: (row: any) => {
+                const value = row[field.name];
+                return value === null || value === undefined ? '' : typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value;
+            },
+        }));
+    const covered = new Set(['id', ...resource.fields.map((field) => field.name)]);
+    const extraKeys = [...new Set(rows.flatMap((row) => Object.keys(row)))].filter(
+        (key) =>
+            !covered.has(key) &&
+            !key.endsWith('_at') &&
+            rows.some((row) => ['string', 'number', 'boolean'].includes(typeof row[key])),
+    );
+    exportSelectionCsv(`${resource.active}.csv`, rows, [
+        { label: 'ID', value: (row) => row.id },
+        ...fieldColumns,
+        ...extraKeys.map((key) => ({
+            label: key,
+            value: (row: any) => {
+                const value = row[key];
+                return value === null || value === undefined ? '' : typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value;
+            },
+        })),
+    ]);
+}
+
 export function MarketingIndex({
     resource,
     paginator,
@@ -80,10 +159,72 @@ export function MarketingIndex({
     intro?: ReactNode;
     children?: ReactNode;
 }) {
+    const bulkResource = bulkResources[resource.basePath];
+    const bulk = (action: string) => (ids: number[]) =>
+        router.post(`/admin/bulk/${bulkResource}`, { action, ids }, { preserveScroll: true });
+
+    const massActions: GridMassAction[] = [
+        ...(bulkResource
+            ? [
+                  { value: 'activate', label: 'Activate', run: bulk('activate') },
+                  { value: 'deactivate', label: 'Deactivate', run: bulk('deactivate') },
+              ]
+            : []),
+        {
+            value: 'export',
+            label: 'Export selected CSV',
+            run: (ids: number[]) => exportRows(resource, paginator.data.filter((row) => ids.includes(row.id))),
+        },
+        ...(bulkResource
+            ? [
+                  {
+                      value: 'delete',
+                      label: 'Delete',
+                      confirm: `Delete {count} selected ${resource.title.toLowerCase()}? This cannot be undone.`,
+                      run: bulk('delete'),
+                  },
+              ]
+            : []),
+    ];
+
+    const columns: GridColumn<any>[] = [
+        ...resource.columns.map((column, index) => ({
+            key: `${index}-${column.label.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}`,
+            label: column.label,
+            hideOnMobile: index > 0 && column.label !== 'Status',
+            sortValue: columnFields[column.label] ? (row: any) => columnValue(column, row) ?? '' : undefined,
+            render: column.render,
+        })),
+        {
+            key: 'actions',
+            label: 'Actions',
+            align: 'right' as const,
+            render: (row: any) => (
+                <div className="flex items-center justify-end gap-3 text-xs">
+                    {resource.extraActions?.(row)}
+                    <Link href={`${resource.basePath}/${row.id}/edit`} className="font-medium text-[var(--color-moss)] hover:underline">
+                        Edit
+                    </Link>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            if (confirm(`Delete "${resource.rowLabel(row)}"?`)) {
+                                router.delete(`${resource.basePath}/${row.id}`, { preserveScroll: true });
+                            }
+                        }}
+                        className="ml-1 border-l border-[var(--color-line)] pl-3 text-danger hover:underline"
+                    >
+                        Delete
+                    </button>
+                </div>
+            ),
+        },
+    ];
+
     return (
         <AdminLayout
-            title={resource.title}
-            active={resource.active}
+            title={resource.hub?.title ?? resource.title}
+            active={resource.hub?.active ?? resource.active}
             actions={
                 <Link href={`${resource.basePath}/create`} className={primaryButtonClass}>
                     <span className="inline-flex items-center gap-1.5">
@@ -93,75 +234,21 @@ export function MarketingIndex({
                 </Link>
             }
         >
-            <Head title={`Admin ${resource.title}`} />
+            <Head title={`Admin ${resource.hub?.title ?? resource.title}`} />
+            {resource.hub && (
+                <AdminTabs tabs={resource.hub.tabs} active={resource.hub.tab} label={resource.hub.title} />
+            )}
             {intro}
-            <div className="rounded-[2px] border border-[var(--color-line)] bg-white">
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
-                        <thead className="bg-[#faf8f4] text-[var(--color-muted)]">
-                            <tr>
-                                {resource.columns.map((column) => (
-                                    <th key={column.label} className="px-6 py-3 font-medium">
-                                        {column.label}
-                                    </th>
-                                ))}
-                                <th className="px-6 py-3 text-right font-medium">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {paginator.data.length === 0 ? (
-                                <tr>
-                                    <td colSpan={resource.columns.length + 1} className="px-6 py-14 text-center">
-                                        <p className="font-serif text-2xl tracking-tight">No {resource.title.toLowerCase()} yet</p>
-                                        {resource.description && (
-                                            <p className="mt-2 text-sm text-[var(--color-muted)]">{resource.description}</p>
-                                        )}
-                                        <Link href={`${resource.basePath}/create`} className={`${primaryButtonClass} mt-5`}>
-                                            <span className="inline-flex items-center gap-1.5">
-                                                <Plus size={15} strokeWidth={1.9} />
-                                                New {resource.singular}
-                                            </span>
-                                        </Link>
-                                    </td>
-                                </tr>
-                            ) : (
-                                paginator.data.map((row) => (
-                                    <tr key={row.id} className="border-t border-[var(--color-line)]">
-                                        {resource.columns.map((column) => (
-                                            <td key={column.label} className="px-6 py-4 text-[var(--color-ink)]">
-                                                {column.render(row)}
-                                            </td>
-                                        ))}
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center justify-end gap-3 text-xs">
-                                                {resource.extraActions?.(row)}
-                                                <Link
-                                                    href={`${resource.basePath}/${row.id}/edit`}
-                                                    className="font-medium text-[var(--color-moss)] hover:underline"
-                                                >
-                                                    Edit
-                                                </Link>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        if (confirm(`Delete "${resource.rowLabel(row)}"?`)) {
-                                                            router.delete(`${resource.basePath}/${row.id}`, {
-                                                                preserveScroll: true,
-                                                            });
-                                                        }
-                                                    }}
-                                                    className="text-[#b45443] hover:underline"
-                                                >
-                                                    Delete
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+            <div className="rounded-[2px] border border-[var(--color-line)] bg-surface">
+                <DataGrid
+                    id={`admin-${resource.active}`}
+                    rows={paginator.data}
+                    rowId={(row) => row.id}
+                    columns={columns}
+                    massActions={massActions}
+                    emptyTitle={`No ${resource.title.toLowerCase()} yet`}
+                    emptyHint={resource.description}
+                />
                 <Pagination paginator={paginator} />
             </div>
             {children}
@@ -213,7 +300,10 @@ export function MarketingForm({
     }
 
     return (
-        <AdminLayout title={`${isEdit ? 'Edit' : 'New'} ${resource.singular}`} active={resource.active}>
+        <AdminLayout
+            title={`${isEdit ? 'Edit' : 'New'} ${resource.singular}`}
+            active={resource.hub?.active ?? resource.active}
+        >
             <Head title={`Admin ${resource.title}`} />
             <form onSubmit={submit} className="space-y-6">
                 <FormSection title={`${resource.singular[0].toUpperCase()}${resource.singular.slice(1)} details`} description={resource.description}>
@@ -284,11 +374,14 @@ export function MarketingForm({
                     </div>
                 </FormSection>
                 <div className={`${cardClass} flex flex-col-reverse gap-3 p-5 sm:flex-row sm:items-center sm:justify-between`}>
-                    <Link href={resource.basePath} className={secondaryButtonClass}>
+                    <Link
+                        href={resource.hub?.tabs.find((tab) => tab.key === resource.hub?.tab)?.href ?? resource.basePath}
+                        className={secondaryButtonClass}
+                    >
                         Cancel
                     </Link>
                     <div className="flex flex-wrap items-center justify-end gap-3">
-                        {form.hasErrors && <p className="text-xs text-[#b45443]">Please fix the highlighted fields.</p>}
+                        {form.hasErrors && <p className="text-xs text-danger">Please fix the highlighted fields.</p>}
                         <button type="submit" disabled={form.processing} className={primaryButtonClass}>
                             {form.processing ? 'Saving...' : isEdit ? 'Save changes' : `Create ${resource.singular}`}
                         </button>

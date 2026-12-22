@@ -8,15 +8,12 @@ type Props = {
     attributeRows: { name: string; values: (string | null)[] }[];
 };
 
-export default function Compare({ entries, attributeRows }: Props) {
+export function CompareSection({ entries, attributeRows }: Props) {
     const { currency, exchangeRate } = usePage<SharedProps>().props;
     return (
-        <StoreLayout>
-            <Head title="Compare products" />
-            <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8">
-                <h1 className="font-serif text-4xl tracking-tight">Compare products</h1>
+        <>
                 {entries.length === 0 ? (
-                    <div className="mt-10 rounded-[2px] border border-dashed border-[var(--color-line)] bg-white px-8 py-16 text-center">
+                    <div className="mt-6 rounded-[2px] border border-dashed border-[var(--color-line)] bg-surface px-8 py-16 text-center">
                         <p className="font-serif text-2xl">Nothing to compare yet.</p>
                         <p className="mt-2 text-sm text-[var(--color-muted)]">Use “Add to compare” on a product page.</p>
                         <Link href="/products" className="mt-6 inline-flex rounded-full bg-[var(--color-moss)] px-6 py-3 text-sm font-medium text-white">
@@ -24,7 +21,7 @@ export default function Compare({ entries, attributeRows }: Props) {
                         </Link>
                     </div>
                 ) : (
-                    <div className="mt-10 overflow-x-auto rounded-[2px] border border-[var(--color-line)] bg-white">
+                    <div className="mt-6 overflow-x-auto rounded-[2px] border border-[var(--color-line)] bg-surface">
                         <table className="w-full min-w-[720px] text-left text-sm">
                             <thead>
                                 <tr className="border-b border-[var(--color-line)]">
@@ -40,7 +37,7 @@ export default function Compare({ entries, attributeRows }: Props) {
                                             <button
                                                 type="button"
                                                 onClick={() => router.delete(`/compare/${entry.id}`, { preserveScroll: true })}
-                                                className="mt-2 block text-xs text-[#b45443] hover:underline"
+                                                className="mt-2 block text-xs text-danger hover:underline"
                                             >
                                                 Remove
                                             </button>
@@ -89,6 +86,17 @@ export default function Compare({ entries, attributeRows }: Props) {
                         </table>
                     </div>
                 )}
+        </>
+    );
+}
+
+export default function Compare(props: Props) {
+    return (
+        <StoreLayout>
+            <Head title="Compare products" />
+            <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8">
+                <h1 className="font-serif text-4xl tracking-tight">Compare products</h1>
+                <CompareSection {...props} />
             </div>
         </StoreLayout>
     );

@@ -1,4 +1,5 @@
 import { router, useForm, usePage } from '@inertiajs/react';
+import DataGrid, { exportSelectionCsv } from '../../../components/admin/DataGrid';
 import StatusBadge from '../../../components/admin/StatusBadge';
 import FormSection, {
     FormField,
@@ -7,6 +8,8 @@ import FormSection, {
     primaryButtonClass,
 } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
+import AdminTabs from '../../../components/admin/AdminTabs';
+import { developersTabs } from '../../../components/admin/hubs';
 
 type Token = {
     id: number;
@@ -47,7 +50,8 @@ export default function Tokens({ tokens, abilities }: { tokens: Token[]; abiliti
     }
 
     return (
-        <AdminLayout title="API tokens" active="api-tokens">
+        <AdminLayout title="Developers" active="developers">
+            <AdminTabs tabs={developersTabs} active="tokens" label="Developers" />
             <div className="mb-6">
                 <h2 className="font-serif text-2xl text-[var(--color-ink)]">API tokens</h2>
                 <p className="mt-1 text-sm text-[var(--color-muted)]">
@@ -57,9 +61,9 @@ export default function Tokens({ tokens, abilities }: { tokens: Token[]; abiliti
             </div>
 
             {plainToken && (
-                <div className="mb-6 rounded-[2px] border border-[#d7e8e2] bg-[#eef7f4] px-5 py-4">
-                    <p className="text-sm font-medium text-[#1f5f4f]">Copy this token now — it will not be shown again.</p>
-                    <code className="mt-2 block overflow-x-auto rounded-[2px] bg-white px-3 py-2 font-mono text-sm break-all">
+                <div className="mb-6 rounded-[2px] border border-success-line bg-success-soft px-5 py-4">
+                    <p className="text-sm font-medium text-success">Copy this token now — it will not be shown again.</p>
+                    <code className="mt-2 block overflow-x-auto rounded-[2px] bg-surface px-3 py-2 font-mono text-sm break-all">
                         {plainToken}
                     </code>
                 </div>
@@ -121,60 +125,93 @@ export default function Tokens({ tokens, abilities }: { tokens: Token[]; abiliti
             </form>
 
             <div className={`${cardClass} overflow-hidden`}>
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-[760px] text-left text-sm">
-                        <thead className="bg-[#faf8f4] text-xs tracking-wide text-[var(--color-muted)] uppercase">
-                            <tr>
-                                <th className="px-5 py-3 font-medium">Token</th>
-                                <th className="px-5 py-3 font-medium">Abilities</th>
-                                <th className="px-5 py-3 font-medium">Last used</th>
-                                <th className="px-5 py-3 font-medium">Expires</th>
-                                <th className="px-5 py-3 text-right font-medium">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {tokens.map((token) => (
-                                <tr key={token.id} className="border-t border-[var(--color-line)] hover:bg-[#fbfaf7]">
-                                    <td className="px-5 py-4 font-medium">
-                                        {token.name}
-                                        <span className="block text-xs font-normal text-[var(--color-muted)]">
-                                            Created {token.created_at}
-                                        </span>
-                                    </td>
-                                    <td className="px-5 py-4">
-                                        <span className="flex flex-wrap gap-1.5">
-                                            {token.abilities.map((ability) => (
-                                                <StatusBadge key={ability} tone="slate">
-                                                    {ability}
-                                                </StatusBadge>
-                                            ))}
-                                        </span>
-                                    </td>
-                                    <td className="px-5 py-4 text-[var(--color-muted)]">{token.last_used_at ?? 'Never'}</td>
-                                    <td className="px-5 py-4 text-[var(--color-muted)]">{token.expires_at ?? 'No expiry'}</td>
-                                    <td className="px-5 py-4">
-                                        <div className="flex justify-end">
-                                            <button
-                                                type="button"
-                                                className="inline-flex items-center justify-center rounded-[2px] border border-[#e5c9c2] bg-white px-3 py-2 text-sm font-medium text-[#b45443] hover:bg-[#fff7f5]"
-                                                onClick={() => revoke(token)}
-                                            >
-                                                Revoke
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                            {tokens.length === 0 && (
-                                <tr className="border-t border-[var(--color-line)]">
-                                    <td colSpan={5} className="px-5 py-8 text-center text-[var(--color-muted)]">
-                                        No tokens yet. Issue one above to call the admin API.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                <DataGrid
+                    id="admin-api-tokens"
+                    rows={tokens}
+                    rowId={(token) => token.id}
+                    searchText={(token) => `${token.name} ${token.abilities.join(' ')}`}
+                    searchPlaceholder="Search tokens..."
+                    pageSize={25}
+                    emptyTitle="No tokens yet"
+                    emptyHint="Issue one above to call the admin API."
+                    massActions={[
+                        {
+                            value: 'export',
+                            label: 'Export selected CSV',
+                            run: (ids) =>
+                                exportSelectionCsv(
+                                    'api-tokens.csv',
+                                    tokens.filter((token) => ids.includes(token.id)),
+                                    [
+                                        { label: 'ID', value: (token) => token.id },
+                                        { label: 'Token', value: (token) => token.name },
+                                        { label: 'Abilities', value: (token) => token.abilities.join(', ') },
+                                        { label: 'Created', value: (token) => token.created_at },
+                                        { label: 'Last used', value: (token) => token.last_used_at ?? '' },
+                                        { label: 'Expires', value: (token) => token.expires_at ?? '' },
+                                    ],
+                                ),
+                        },
+                    ]}
+                    columns={[
+                        {
+                            key: 'token',
+                            label: 'Token',
+                            sortValue: (token) => token.name,
+                            render: (token) => (
+                                <span className="font-medium">
+                                    {token.name}
+                                    <span className="block text-xs font-normal text-[var(--color-muted)]">Created {token.created_at}</span>
+                                </span>
+                            ),
+                        },
+                        {
+                            key: 'abilities',
+                            label: 'Abilities',
+                            hideOnMobile: true,
+                            sortValue: (token) => token.abilities.join(', '),
+                            render: (token) => (
+                                <span className="flex flex-wrap gap-1.5">
+                                    {token.abilities.map((ability) => (
+                                        <StatusBadge key={ability} tone="slate">
+                                            {ability}
+                                        </StatusBadge>
+                                    ))}
+                                </span>
+                            ),
+                        },
+                        {
+                            key: 'last-used',
+                            label: 'Last used',
+                            hideOnMobile: true,
+                            sortValue: (token) => token.last_used_at ?? '',
+                            render: (token) => <span className="text-[var(--color-muted)]">{token.last_used_at ?? 'Never'}</span>,
+                        },
+                        {
+                            key: 'expires',
+                            label: 'Expires',
+                            hideOnMobile: true,
+                            sortValue: (token) => token.expires_at ?? '',
+                            render: (token) => <span className="text-[var(--color-muted)]">{token.expires_at ?? 'No expiry'}</span>,
+                        },
+                        {
+                            key: 'actions',
+                            label: 'Actions',
+                            align: 'right',
+                            render: (token) => (
+                                <div className="flex justify-end">
+                                    <button
+                                        type="button"
+                                        className="inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft"
+                                        onClick={() => revoke(token)}
+                                    >
+                                        Revoke
+                                    </button>
+                                </div>
+                            ),
+                        },
+                    ]}
+                />
             </div>
         </AdminLayout>
     );

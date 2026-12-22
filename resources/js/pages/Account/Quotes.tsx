@@ -1,6 +1,6 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
+import { formatDateShort } from '../../lib/date';
 import { useState } from 'react';
-import AccountLayout from '../../layouts/AccountLayout';
 import { formatMoney } from '../../lib/money';
 
 type QuoteItem = {
@@ -39,7 +39,7 @@ const statusLabel: Record<string, string> = {
     converted: 'Converted to order',
 };
 
-export default function AccountQuotes({
+export function QuotesSection({
     quotes,
     creditAvailableCents,
 }: {
@@ -50,9 +50,8 @@ export default function AccountQuotes({
     const [useCredit, setUseCredit] = useState<Record<number, boolean>>({});
 
     return (
-        <AccountLayout title="Quotes" active="quotes">
-            <Head title="Quotes" />
-            <div className="rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-5">
+        <>
+            <div className="rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-5">
                 <h2 className="font-serif text-2xl tracking-tight">Request a quote</h2>
                 <p className="mt-2 max-w-2xl text-sm leading-7 text-[var(--color-muted)]">
                     Add what you need to your cart, then request a quote — we reply with priced terms and an expiry
@@ -77,14 +76,14 @@ export default function AccountQuotes({
 
             <div className="mt-6 space-y-6">
                 {quotes.map((quote) => (
-                    <div key={quote.id} className="rounded-[2px] border border-[var(--color-line)] bg-white">
+                    <div key={quote.id} className="rounded-[2px] border border-[var(--color-line)] bg-surface">
                         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-line)] px-6 py-5">
                             <div>
                                 <h3 className="font-serif text-2xl tracking-tight">{quote.number}</h3>
                                 <p className="mt-0.5 text-sm text-[var(--color-muted)]">
                                     {statusLabel[quote.status] ?? quote.status}
                                     {quote.valid_until && quote.status === 'quoted'
-                                        ? ` · valid until ${new Date(quote.valid_until).toLocaleDateString()}`
+                                        ? ` · valid until ${formatDateShort(quote.valid_until)}`
                                         : ''}
                                 </p>
                             </div>
@@ -184,11 +183,11 @@ export default function AccountQuotes({
                     </div>
                 ))}
                 {quotes.length === 0 && (
-                    <p className="rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-8 text-sm text-[var(--color-muted)]">
+                    <p className="rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-8 text-sm text-[var(--color-muted)]">
                         No quotes yet.
                     </p>
                 )}
             </div>
-        </AccountLayout>
+        </>
     );
 }

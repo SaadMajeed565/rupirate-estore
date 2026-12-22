@@ -1,5 +1,7 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { formatDateShort } from '../../../lib/date';
 import { useState } from 'react';
+import DataGrid, { exportSelectionCsv } from '../../../components/admin/DataGrid';
 import { inputClass, primaryButtonClass, selectClass } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
 import { formatMoney } from '../../../lib/money';
@@ -30,6 +32,17 @@ type Company = {
     members: Member[];
 };
 type Group = { id: number; name: string; code: string };
+type CompanyOrder = {
+    id: number;
+    number: string;
+    status: string;
+    payment_status: string;
+    total_cents: number;
+    currency: string;
+    payment_due_at?: string | null;
+    purchase_order_number?: string | null;
+    created_at?: string | null;
+};
 type Overdue = {
     id: number;
     number: string;
@@ -170,7 +183,7 @@ function CompanyCard({ company, groups }: { company: Company; groups: Group[] })
     const [memberRole, setMemberRole] = useState('buyer');
 
     return (
-        <div className="rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-5">
+        <div className="rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-5">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <h3 className="font-serif text-2xl tracking-tight">{company.name}</h3>
                 <p className="text-sm text-[var(--color-muted)]">
@@ -179,7 +192,7 @@ function CompanyCard({ company, groups }: { company: Company; groups: Group[] })
                 </p>
             </div>
             <form
-                className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3"
+                className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
                 onSubmit={(e) => {
                     e.preventDefault();
                     router.post(`/admin/extensions/companies/${company.id}`, payload(form.data), {
@@ -188,7 +201,7 @@ function CompanyCard({ company, groups }: { company: Company; groups: Group[] })
                 }}
             >
                 <CompanyFields data={form.data} setData={form.setData as any} groups={groups} />
-                <button type="submit" className={`${primaryButtonClass} col-span-2 lg:col-span-3`}>
+                <button type="submit" className={`${primaryButtonClass} sm:col-span-2 lg:col-span-3`}>
                     Save company
                 </button>
             </form>
@@ -287,11 +300,16 @@ export default function AdminCompanies({
     companies,
     groups,
     overdueOrders,
+    selectedCompanyId,
+    companyOrders,
 }: {
     companies: Company[];
     groups: Group[];
     overdueOrders: Overdue[];
+    selectedCompanyId?: number | null;
+    companyOrders: CompanyOrder[];
 }) {
+    const selected = companies.find((company) => company.id === selectedCompanyId) ?? null;
     const form = useForm({
         name: '',
         tax_id: '',
@@ -307,54 +325,186 @@ export default function AdminCompanies({
     });
 
     return (
-        <AdminLayout title="Companies" active="extensions-companies">
-            <Head title="Admin Companies" />
+        <AdminLayout title={selected ? selected.name : 'Companies'} active="companies">
+            <Head title={selected ? `Admin Company ${selected.name}` : 'Admin Companies'} />
+            {selected ? (
+                <>
+                    <Link
+                        href="/admin/companies"
+                        className="mb-6 inline-block text-sm text-[var(--color-moss)] underline underline-offset-4"
+                    >
+                        ← All companies
+                    </Link>
+                    <CompanyCard company={selected} groups={groups} />
+                    <div className="mt-6 rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-5">
+                        <h2 className="font-serif text-2xl tracking-tight">Orders</h2>
+                        <ul className="mt-3 grid gap-2 text-sm">
+                            {companyOrders.map((order) => (
+                                <li
+                                    key={order.id}
+                                    className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-line)] py-3 first:border-t-0"
+                                >
+                                    <span>
+                                        <Link
+                                            href={`/admin/orders/${order.id}`}
+                                            className="font-medium underline underline-offset-4"
+                                        >
+                                            {order.number}
+                                        </Link>{' '}
+                                        <span className="text-[var(--color-muted)]">
+                                            {order.status} · {order.payment_status}
+                                            {order.purchase_order_number ? ` · PO ${order.purchase_order_number}` : ''}
+                                            {order.payment_due_at
+                                                ? ` · due ${formatDateShort(order.payment_due_at)}`
+                                                : ''}
+                                        </span>
+                                    </span>
+                                    <span>{formatMoney(order.total_cents, order.currency)}</span>
+                                </li>
+                            ))}
+                            {companyOrders.length === 0 && (
+                                <li className="text-[var(--color-muted)]">No orders for this company yet.</li>
+                            )}
+                        </ul>
+                    </div>
+                </>
+            ) : (
+                <>
             {overdueOrders.length > 0 && (
-                <div className="mb-6 rounded-[2px] border border-[#e8c9c2] bg-[#fdf1ee] px-6 py-5">
-                    <h2 className="font-serif text-2xl tracking-tight">Overdue credit orders</h2>
-                    <ul className="mt-3 space-y-1.5 text-sm">
-                        {overdueOrders.map((order) => (
-                            <li key={order.id}>
-                                <a href={`/admin/orders/${order.id}`} className="font-medium underline underline-offset-4">
-                                    {order.number}
-                                </a>{' '}
-                                · {order.company_name} · {formatMoney(order.total_cents, order.currency)}
-                                {order.purchase_order_number ? ` · PO ${order.purchase_order_number}` : ''}
-                                {order.payment_due_at
-                                    ? ` · due ${new Date(order.payment_due_at).toLocaleDateString()}`
-                                    : ''}
-                            </li>
-                        ))}
-                    </ul>
+                <div className="mb-6 rounded-[2px] border border-danger-line bg-danger-soft">
+                    <div className="px-6 pt-5">
+                        <h2 className="font-serif text-2xl tracking-tight">Overdue credit orders</h2>
+                    </div>
+                    <DataGrid
+                        id="admin-extensions-overdue-orders"
+                        rows={overdueOrders}
+                        rowId={(order) => order.id}
+                        pageSize={15}
+                        searchText={(o) => `${o.number} ${o.company_name ?? ''} ${o.purchase_order_number ?? ''}`}
+                        searchPlaceholder="Search overdue orders..."
+                        emptyTitle="No overdue orders"
+                        massActions={[
+                            {
+                                value: 'export',
+                                label: 'Export selected CSV',
+                                run: (ids) =>
+                                    exportSelectionCsv('overdue-orders.csv', overdueOrders.filter((o) => ids.includes(o.id)), [
+                                        { label: 'Order', value: (o) => o.number },
+                                        { label: 'Company', value: (o) => o.company_name ?? '' },
+                                        { label: 'Total', value: (o) => (o.total_cents / 100).toFixed(2) },
+                                        { label: 'Currency', value: (o) => o.currency },
+                                        { label: 'PO number', value: (o) => o.purchase_order_number ?? '' },
+                                        { label: 'Due', value: (o) => o.payment_due_at ?? '' },
+                                    ]),
+                            },
+                        ]}
+                        columns={[
+                            {
+                                key: 'order',
+                                label: 'Order',
+                                sortValue: (o) => o.number,
+                                render: (o) => (
+                                    <a href={`/admin/orders/${o.id}`} className="font-medium underline underline-offset-4">
+                                        {o.number}
+                                    </a>
+                                ),
+                            },
+                            {
+                                key: 'company',
+                                label: 'Company',
+                                sortValue: (o) => o.company_name ?? '',
+                                render: (o) => o.company_name ?? '—',
+                            },
+                            {
+                                key: 'total',
+                                label: 'Total',
+                                sortValue: (o) => o.total_cents,
+                                render: (o) => formatMoney(o.total_cents, o.currency),
+                            },
+                            {
+                                key: 'po',
+                                label: 'PO number',
+                                hideOnMobile: true,
+                                sortValue: (o) => o.purchase_order_number ?? '',
+                                render: (o) => <span className="text-[var(--color-muted)]">{o.purchase_order_number ?? '—'}</span>,
+                            },
+                            {
+                                key: 'due',
+                                label: 'Due',
+                                hideOnMobile: true,
+                                sortValue: (o) => o.payment_due_at ?? '',
+                                render: (o) => (
+                                    <span className="text-[var(--color-muted)]">
+                                        {formatDateShort(o.payment_due_at)}
+                                    </span>
+                                ),
+                            },
+                        ]}
+                    />
                 </div>
             )}
 
-            <div className="rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-5">
+            <div className="rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-5">
+                <h2 className="font-serif text-2xl tracking-tight">All companies</h2>
+                <ul className="mt-3 grid gap-2 text-sm">
+                    {companies.map((company) => (
+                        <li
+                            key={company.id}
+                            className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-line)] py-3 first:border-t-0"
+                        >
+                            <span>
+                                <Link
+                                    href={`/admin/companies/${company.id}`}
+                                    className="font-medium underline underline-offset-4"
+                                >
+                                    {company.name}
+                                </Link>{' '}
+                                <span className="inline-flex items-center gap-1.5 text-[var(--color-muted)]">
+                                    <span
+                                        className={`h-1.5 w-1.5 rounded-full ${company.is_active ? 'bg-[var(--color-moss)]' : 'bg-[var(--color-clay)]'}`}
+                                    />
+                                    {company.is_active ? 'Active' : 'Inactive'} · {company.code} ·{' '}
+                                    {company.members.length} member{company.members.length === 1 ? '' : 's'}
+                                </span>
+                                <span className="block text-[var(--color-muted)]">
+                                    Outstanding {formatMoney(company.credit_outstanding_cents)} · available{' '}
+                                    {formatMoney(company.credit_available_cents)} of{' '}
+                                    {formatMoney(company.credit_limit_cents)} credit
+                                </span>
+                            </span>
+                            <Link
+                                href={`/admin/companies/${company.id}`}
+                                className="text-sm text-[var(--color-moss)] underline underline-offset-4"
+                            >
+                                View
+                            </Link>
+                        </li>
+                    ))}
+                    {companies.length === 0 && (
+                        <li className="text-[var(--color-muted)]">
+                            No companies yet. Customers can also create one from their account.
+                        </li>
+                    )}
+                </ul>
+            </div>
+<div className="mt-6 rounded-[2px] border border-[var(--color-line)] bg-surface px-6 py-5">
                 <h2 className="font-serif text-2xl tracking-tight">New company</h2>
                 <form
-                    className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3"
+                    className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
                     onSubmit={(e) => {
                         e.preventDefault();
                         router.post('/admin/extensions/companies', payload(form.data), { preserveScroll: true });
                     }}
                 >
                     <CompanyFields data={form.data} setData={form.setData as any} groups={groups} />
-                    <button type="submit" className={`${primaryButtonClass} col-span-2 lg:col-span-3`}>
+                    <button type="submit" className={`${primaryButtonClass} sm:col-span-2 lg:col-span-3`}>
                         Create company
                     </button>
                 </form>
             </div>
 
-            <div className="mt-6 space-y-6">
-                {companies.map((company) => (
-                    <CompanyCard key={company.id} company={company} groups={groups} />
-                ))}
-                {companies.length === 0 && (
-                    <p className="rounded-[2px] border border-[var(--color-line)] bg-white px-6 py-8 text-sm text-[var(--color-muted)]">
-                        No companies yet. Customers can also create one from their account.
-                    </p>
-                )}
-            </div>
+                            </>
+            )}
         </AdminLayout>
     );
 }

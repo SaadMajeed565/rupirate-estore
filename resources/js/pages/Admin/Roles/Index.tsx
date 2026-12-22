@@ -1,5 +1,6 @@
 import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import DataGrid, { exportSelectionCsv } from '../../../components/admin/DataGrid';
 import StatusBadge from '../../../components/admin/StatusBadge';
 import FormSection, {
     FormField,
@@ -205,35 +206,60 @@ export default function RolesIndex({
                             {assign.data.revoke ? 'Remove role' : 'Assign role'}
                         </button>
                     </form>
-                    <div className="mt-6 overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                            <thead>
-                                <tr className="border-b border-[var(--color-line)] text-[var(--color-muted)]">
-                                    <th className="px-3 py-2 font-medium">User</th>
-                                    <th className="px-3 py-2 font-medium">Account role</th>
-                                    <th className="px-3 py-2 font-medium">Assigned roles</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {users.map((user) => (
-                                    <tr key={user.id} className="border-b border-[#f0ebe2]">
-                                        <td className="px-3 py-2">
+                    <div className="mt-6 overflow-hidden rounded-[2px] border border-[var(--color-line)]">
+                        <DataGrid
+                            id="admin-role-users"
+                            rows={users}
+                            rowId={(user) => user.id}
+                            searchText={(user) => `${user.name} ${user.email} ${user.role} ${user.roles.join(' ')}`}
+                            searchPlaceholder="Search users..."
+                            pageSize={25}
+                            emptyTitle="No users yet"
+                            massActions={[
+                                {
+                                    value: 'export',
+                                    label: 'Export selected CSV',
+                                    run: (ids) =>
+                                        exportSelectionCsv(
+                                            'role-users.csv',
+                                            users.filter((user) => ids.includes(user.id)),
+                                            [
+                                                { label: 'ID', value: (user) => user.id },
+                                                { label: 'User', value: (user) => user.name },
+                                                { label: 'Email', value: (user) => user.email },
+                                                { label: 'Account role', value: (user) => user.role },
+                                                { label: 'Assigned roles', value: (user) => user.roles.join(', ') },
+                                            ],
+                                        ),
+                                },
+                            ]}
+                            columns={[
+                                {
+                                    key: 'user',
+                                    label: 'User',
+                                    sortValue: (user) => user.name,
+                                    render: (user) => (
+                                        <>
                                             {user.name} <span className="text-[var(--color-muted)]">{user.email}</span>
-                                        </td>
-                                        <td className="px-3 py-2">
-                                            <StatusBadge tone={user.role === 'admin' ? 'moss' : 'slate'}>{user.role}</StatusBadge>
-                                        </td>
-                                        <td className="px-3 py-2">
-                                            {user.roles.length === 0 ? (
-                                                <span className="text-[var(--color-muted)]">none</span>
-                                            ) : (
-                                                user.roles.join(', ')
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                        </>
+                                    ),
+                                },
+                                {
+                                    key: 'account-role',
+                                    label: 'Account role',
+                                    sortValue: (user) => user.role,
+                                    render: (user) => <StatusBadge tone={user.role === 'admin' ? 'moss' : 'slate'}>{user.role}</StatusBadge>,
+                                },
+                                {
+                                    key: 'assigned-roles',
+                                    label: 'Assigned roles',
+                                    hideOnMobile: true,
+                                    sortValue: (user) => user.roles.join(', '),
+                                    render: (user) =>
+                                        user.roles.length === 0 ? <span className="text-[var(--color-muted)]">none</span> : user.roles.join(', '),
+                                },
+                            ]}
+                        />
                     </div>
                 </section>
             </div>
