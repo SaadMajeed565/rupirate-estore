@@ -4,12 +4,11 @@ use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::validation::ValidRequest;
-use laravel::validation::invalid;
+use laravel::validation::{Valid, ValidRequest, invalid};
 
 use crate::models::{Address, DownloadEntitlement, Invoice, Order, OrderItem, User};
 use crate::sales::{self, ItemQuantity};
-use rupirate::fortify::{Fortify, StoredTwoFactor};
+use rupirate::fortify::{Fortify, FortifyError, StoredTwoFactor};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -39,10 +38,32 @@ fn non_empty(value: Option<String>) -> Option<String> {
 }
 
 #[laravel::input]
-#[validate(anyone)]
+#[validate(authenticated)]
 pub struct PasswordForm {
-    #[validate(required)]
+    #[validate(required, current_password)]
+    pub current_password: Password,
+    #[validate(required, password, confirmed)]
     pub password: Password,
+}
+
+fn fortify_field_error(error: laravel::Error, field: &'static str) -> laravel::Error {
+    let Some(fortify_error) = error.downcast_ref::<FortifyError>().cloned() else {
+        return error;
+    };
+    let message = match fortify_error {
+        FortifyError::PasswordConfirmationFailed => "The password is incorrect.".to_string(),
+        FortifyError::PasswordConfirmationRequired => "Please confirm your password to continue.".to_string(),
+        FortifyError::InvalidTwoFactorCode => {
+            "That code is invalid. Check your authenticator app and try again.".to_string()
+        }
+        FortifyError::TooManyAttempts { retry_after_seconds } => {
+            format!("Too many attempts. Please try again in {retry_after_seconds} seconds.")
+        }
+        other => other.to_string(),
+    };
+    let mut errors = laravel::validation::InvalidInput::new();
+    errors.add(field, message);
+    errors.into()
 }
 
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
@@ -187,12 +208,8 @@ pub async fn update_profile(
     Ok(Redirect::to("/account/profile").with("status", "Profile updated."))
 }
 
-pub async fn update_password(
-    Authenticated(mut user): Authenticated<User>,
-    input: ValidRequest<PasswordForm>,
-) -> laravel::Result<Redirect> {
-    let password = input.password.clone();
-    update!(user { password }).await?;
+pub async fn update_password(auth: Auth<User>, Valid(input): Valid<PasswordForm>) -> laravel::Result<Redirect> {
+    auth.update_password(&input.password).await?;
     Ok(Redirect::to("/account/profile").with("status", "Password updated."))
 }
 
@@ -402,8 +419,12 @@ pub async fn two_factor_begin(
     fortify
         .password_confirmation()
         .confirm(&auth, &session, &input.password)
-        .await?;
-    let enrollment = fortify.two_factor().begin(&user.email)?;
+        .await
+        .map_err(|error| fortify_field_error(error, "password"))?;
+    let enrollment = fortify
+        .two_factor()
+        .begin(&user.email)
+        .map_err(|error| fortify_field_error(error, "password"))?;
     let two_factor = Some(enrollment.stored.to_json()?);
     update!(user { two_factor }).await?;
     Ok(security_page(
@@ -431,7 +452,11 @@ pub async fn two_factor_confirm(
         invalid!(code => "Start two-factor setup first.");
     };
     let stored = StoredTwoFactor::from_json(&stored_json)?;
-    let confirmed = fortify.two_factor().confirm(&user, &stored, input.code.trim()).await?;
+    let confirmed = fortify
+        .two_factor()
+        .confirm(&user, &stored, input.code.trim())
+        .await
+        .map_err(|error| fortify_field_error(error, "code"))?;
     let two_factor = Some(confirmed.to_json()?);
     update!(user { two_factor }).await?;
     Ok(Redirect::to("/account/security").with("status", "Two-factor authentication is on."))
@@ -447,7 +472,8 @@ pub async fn two_factor_disable(
     fortify
         .password_confirmation()
         .confirm(&auth, &session, &input.password)
-        .await?;
+        .await
+        .map_err(|error| fortify_field_error(error, "password"))?;
     update!(user {
         two_factor: None::<String>
     })
@@ -466,7 +492,8 @@ pub async fn two_factor_regenerate(
     fortify
         .password_confirmation()
         .confirm(&auth, &session, &input.password)
-        .await?;
+        .await
+        .map_err(|error| fortify_field_error(error, "password"))?;
     let Some(stored_json) = user.two_factor.clone() else {
         return Ok(security_page(&user, None));
     };
@@ -474,7 +501,7 @@ pub async fn two_factor_regenerate(
     let (codes, updated) = fortify
         .two_factor()
         .regenerate_recovery_codes(&stored)
-        .map_err(|error| error.into_laravel_error())?;
+        .map_err(|error| fortify_field_error(error.into_laravel_error(), "password"))?;
     let two_factor = Some(updated.to_json()?);
     update!(user { two_factor }).await?;
     Ok(security_page(

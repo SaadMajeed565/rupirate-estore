@@ -60,7 +60,11 @@ export default function AccountProfile({ account, address }: Props) {
         postal_code: address?.postal_code ?? '',
         country: address?.country ?? 'US',
     });
-    const passwordForm = useForm({ password: '' });
+    const passwordForm = useForm({
+        current_password: '',
+        password: '',
+        password_confirmation: '',
+    });
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
@@ -190,13 +194,38 @@ export default function AccountProfile({ account, address }: Props) {
                             }}
                             className="mt-5 space-y-4"
                         >
-                            <Field label="New password" error={passwordForm.errors.password}>
+                            <Field label="Current password" error={passwordForm.errors.current_password}>
                                 <input
                                     type="password"
+                                    autoComplete="current-password"
+                                    value={passwordForm.data.current_password}
+                                    onChange={(e) => passwordForm.setData('current_password', e.target.value)}
+                                    className={inputClass}
+                                    placeholder="Enter your current password"
+                                />
+                            </Field>
+                            <Field
+                                label="New password"
+                                error={passwordForm.errors.password}
+                                hint="At least 8 characters."
+                            >
+                                <input
+                                    type="password"
+                                    autoComplete="new-password"
                                     value={passwordForm.data.password}
                                     onChange={(e) => passwordForm.setData('password', e.target.value)}
                                     className={inputClass}
                                     placeholder="Enter a new password"
+                                />
+                            </Field>
+                            <Field label="Confirm new password" error={passwordForm.errors.password_confirmation}>
+                                <input
+                                    type="password"
+                                    autoComplete="new-password"
+                                    value={passwordForm.data.password_confirmation}
+                                    onChange={(e) => passwordForm.setData('password_confirmation', e.target.value)}
+                                    className={inputClass}
+                                    placeholder="Repeat your new password"
                                 />
                             </Field>
                             <button

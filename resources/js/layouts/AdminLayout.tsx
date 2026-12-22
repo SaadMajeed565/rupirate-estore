@@ -178,8 +178,8 @@ export default function AdminLayout({ title, active = 'dashboard', actions, chil
 
     return (
         <div className="min-h-screen bg-[#f4f1eb] text-[var(--color-ink)]">
-            <div className="lg:grid lg:min-h-screen lg:grid-cols-[264px_minmax(0,1fr)]">
-                <aside className="border-b border-[var(--color-line)] bg-[#fbf8f3] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:border-r">
+            <div className="lg:grid lg:min-h-screen lg:h-screen lg:h-dvh lg:overflow-hidden lg:grid-cols-[264px_minmax(0,1fr)]">
+                <aside className="border-b border-[var(--color-line)] bg-[#fbf8f3] lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto lg:flex-col lg:border-b-0 lg:border-r">
                     <div className="flex items-start justify-between px-6 pt-7 pb-5">
                         <div>
                             <Link href="/" className="font-serif text-3xl tracking-tight">
@@ -199,7 +199,9 @@ export default function AdminLayout({ title, active = 'dashboard', actions, chil
                         </button>
                     </div>
 
-                    <nav className={`${navOpen ? 'flex' : 'hidden'} flex-1 flex-wrap gap-x-6 gap-y-4 px-3 pb-5 lg:block lg:overflow-y-auto`}>
+                    <nav
+                        className={`${navOpen ? 'flex' : 'hidden'} flex-1 flex-wrap gap-x-6 gap-y-4 px-3 pb-5 lg:block`}
+                    >
                         {groups.map((group) => (
                             <div key={group.label} className="mb-5 lg:mb-6">
                                 <p className="hidden px-3 pb-2 text-[10px] font-medium tracking-[0.18em] text-[var(--color-muted)] uppercase lg:block">
@@ -255,7 +257,7 @@ export default function AdminLayout({ title, active = 'dashboard', actions, chil
                     </div>
                 </aside>
 
-                <div className="min-w-0">
+                <div className="min-w-0 lg:h-screen lg:overflow-y-auto">
                     <header className="border-b border-[var(--color-line)] bg-[var(--color-paper)]/90 px-6 py-6 sm:px-8">
                         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                             <div>

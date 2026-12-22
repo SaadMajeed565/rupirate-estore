@@ -36,6 +36,7 @@ pub fn routes(route: &mut Router) {
             route.delete("/cart/items/{item_id}", api::cart_remove_item);
             route.delete("/cart", api::cart_clear);
             route.post("/checkout/quote", api::checkout_quote);
+            route.post("/checkout/orders", api::checkout_store);
 
             // Authenticated customer + admin (sanctum bearer tokens).
             route

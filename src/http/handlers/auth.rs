@@ -1,14 +1,15 @@
-use laravel::auth::Auth;
 use laravel::auth::social::{self, Provider};
+use laravel::auth::{Auth, Passwords};
 use laravel::container::Inject;
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::validation::invalid;
 
 use crate::http::handlers::{account, home};
-use crate::models::{PasswordResetToken, User};
-use rupirate::fortify::{Fortify, LoginOutcome, StoredTwoFactor};
+use crate::models::User;
+use rupirate::fortify::{Fortify, FortifyError, LoginOutcome, StoredTwoFactor};
 use rupirate::socialite::Socialite;
 use rupirate::suspicious_login::{LoginContext, LoginOptions, SuspiciousLoginConfig, SuspiciousLoginMonitor};
 
@@ -30,9 +31,9 @@ pub struct RegisterForm {
     #[validate(required, max_length(255))]
     pub name: String,
     #[transform(lowercase)]
-    #[validate(required, email)]
+    #[validate(required, email, max_length(255), unique(User::email))]
     pub email: String,
-    #[validate(required)]
+    #[validate(required, password, confirmed)]
     pub password: Password,
 }
 
@@ -64,7 +65,7 @@ pub async fn login(
 ) -> laravel::Result<Redirect> {
     let request = form.request();
     let ip = request.ip().to_string();
-    let outcome = fortify
+    let outcome = match fortify
         .authentication()
         .attempt(
             &auth,
@@ -83,7 +84,32 @@ pub async fn login(
                 }
             },
         )
-        .await?;
+        .await
+    {
+        Ok(outcome) => outcome,
+        Err(error) => {
+            let Some(fortify_error) = error.downcast_ref::<FortifyError>().cloned() else {
+                return Err(error);
+            };
+            match fortify_error {
+                FortifyError::InvalidCredentials => {
+                    invalid!(email => "These credentials do not match our records.")
+                }
+                FortifyError::TooManyAttempts { retry_after_seconds } => invalid!(
+                    email => format!(
+                        "Too many login attempts. Please try again in {retry_after_seconds} seconds."
+                    )
+                ),
+                FortifyError::TwoFactorDisabled => invalid!(
+                    email => "Two-factor authentication is disabled for this store. Contact support."
+                ),
+                other => {
+                    let status = other.status();
+                    return Err(laravel::Error::new(status, other));
+                }
+            }
+        }
+    };
 
     match outcome {
         LoginOutcome::TwoFactorRequired { .. } => Ok(Redirect::to("/two-factor-challenge")),
@@ -137,10 +163,36 @@ pub async fn two_factor_challenge(
         return Ok(Redirect::to("/login").with("status", "Sign in again to continue."));
     };
     let stored = StoredTwoFactor::from_json(&stored_json)?;
-    let updated = fortify
+    let updated = match fortify
         .authentication()
         .complete_two_factor(&auth, &session, &user, &stored, form.code.trim())
-        .await?;
+        .await
+    {
+        Ok(updated) => updated,
+        Err(error) => {
+            let Some(fortify_error) = error.downcast_ref::<FortifyError>().cloned() else {
+                return Err(error);
+            };
+            match fortify_error {
+                FortifyError::InvalidTwoFactorCode => invalid!(
+                    code => "That code is invalid. Check your authenticator app or use a recovery code."
+                ),
+                FortifyError::ChallengeExpired => {
+                    return Ok(
+                        Redirect::to("/login").with("status", "Your sign-in session expired. Please sign in again.")
+                    );
+                }
+                FortifyError::TwoFactorDisabled => {
+                    return Ok(Redirect::to("/login")
+                        .with("status", "Two-factor authentication is disabled. Please sign in again."));
+                }
+                other => {
+                    let status = other.status();
+                    return Err(laravel::Error::new(status, other));
+                }
+            }
+        }
+    };
     // Persist the spent recovery code / replay counter before responding;
     // if that fails, log back out rather than leave it spendable.
     let persisted = updated.to_json().map(Some);
@@ -279,109 +331,47 @@ pub struct ForgotPasswordForm {
 #[laravel::input]
 #[validate(anyone)]
 pub struct ResetPasswordForm {
+    #[validate(required)]
+    pub token: String,
     #[transform(lowercase)]
     #[validate(required, email)]
     pub email: String,
-    #[validate(required)]
-    pub token: String,
-    #[validate(required)]
+    #[validate(required, password, confirmed)]
     pub password: Password,
+}
+
+#[laravel::query]
+pub struct ResetLink {
+    #[default]
+    pub email: String,
 }
 
 pub async fn show_forgot_password() -> Page {
     inertia::render("Auth/ForgotPassword", props! {})
 }
 
-pub async fn forgot_password(form: laravel::validation::ValidRequest<ForgotPasswordForm>) -> laravel::Result<Redirect> {
-    let request = form.request();
-    let email = form.email.clone();
-    let token = format!(
-        "{:x}",
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos()
-    );
-    // remove old tokens for email
-    let old = PasswordResetToken::query()
-        .filter(PasswordResetToken::email.eq(email.clone()))
-        .get()
-        .await
-        .unwrap_or_default();
-    for t in old {
-        let _ = t.delete().await;
-    }
-    let _ = create!(PasswordResetToken {
-        email: email.clone(),
-        token: token.clone(),
-        created_at: Some(laravel::now()),
-    })
-    .await?;
+pub async fn forgot_password(
+    passwords: Passwords<User>,
+    Valid(form): Valid<ForgotPasswordForm>,
+) -> laravel::Result<Redirect> {
+    passwords.send_reset_link(&form.email).await?;
 
-    // In local/dev we surface the link via flash (email delivery depends on mail config).
-    let session = request.session()?;
-    session.flash(
-        "status",
-        format!("Password reset link: /reset-password?token={}&email={}", token, email),
-    );
-    Ok(Redirect::to("/forgot-password"))
+    Ok(Redirect::to("/forgot-password").with("status", "If that email has an account, we've sent it a reset link."))
 }
 
-pub async fn show_reset_password(request: Request) -> Page {
-    let url = request.url();
-    let token = url
-        .split("token=")
-        .nth(1)
-        .unwrap_or_default()
-        .split('&')
-        .next()
-        .unwrap_or_default()
-        .to_string();
-    let email = url
-        .split("email=")
-        .nth(1)
-        .unwrap_or_default()
-        .split('&')
-        .next()
-        .unwrap_or_default()
-        .to_string();
+#[laravel::auth::page(reset_password)]
+pub async fn show_reset_password(Params(token): Params<String>, Query(ResetLink { email }): Query<ResetLink>) -> Page {
     inertia::render("Auth/ResetPassword", props! { token => token, email => email })
 }
 
-pub async fn reset_password(form: laravel::validation::ValidRequest<ResetPasswordForm>) -> laravel::Result<Redirect> {
-    let request = form.request();
-    let record = PasswordResetToken::query()
-        .filter(PasswordResetToken::email.eq(form.email.clone()) & PasswordResetToken::token.eq(form.token.clone()))
-        .get()
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .next();
+pub async fn reset_password(
+    passwords: Passwords<User>,
+    Valid(form): Valid<ResetPasswordForm>,
+) -> laravel::Result<Redirect> {
+    passwords.reset(&form.email, &form.token, &form.password).await?;
 
-    let Some(record) = record else {
-        let session = request.session()?;
-        session.flash("status", "Invalid or expired reset token.");
-        return Ok(Redirect::to("/forgot-password"));
-    };
-
-    let user = User::query()
-        .filter(User::email.eq(form.email.clone()))
-        .get()
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .next();
-    let Some(mut user) = user else {
-        let session = request.session()?;
-        session.flash("status", "No account found for that email.");
-        return Ok(Redirect::to("/forgot-password"));
-    };
-
-    let password = form.password.clone();
-    update!(user { password }).await?;
-    let _ = record.delete().await;
-
-    let session = request.session()?;
-    session.flash("status", "Password reset. You can now sign in.");
-    Ok(Redirect::to("/login"))
+    Ok(Redirect::to("/login").with(
+        "status",
+        "Your password has been reset. Sign in with your new password.",
+    ))
 }

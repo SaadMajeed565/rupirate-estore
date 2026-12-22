@@ -954,6 +954,95 @@ pub async fn checkout_quote(input: ValidRequest<CheckoutQuote>) -> laravel::Resu
     })))
 }
 
+// -------------------------------------------------- storefront: checkout order
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct CheckoutOrder {
+    #[validate(required, max_length(255))]
+    pub name: String,
+    #[validate(required, email, max_length(255))]
+    pub email: String,
+    #[validate(max_length(40))]
+    pub phone: Option<String>,
+    #[validate(max_length(255))]
+    pub line1: Option<String>,
+    #[validate(max_length(255))]
+    pub line2: Option<String>,
+    #[validate(max_length(120))]
+    pub city: Option<String>,
+    #[validate(max_length(120))]
+    pub state: Option<String>,
+    #[validate(max_length(30))]
+    pub postal_code: Option<String>,
+    #[validate(max_length(80))]
+    pub country: Option<String>,
+    #[validate(max_length(100))]
+    pub shipping_method_code: Option<String>,
+    #[validate(max_length(60))]
+    pub payment_method: Option<String>,
+    #[validate(max_length(64))]
+    pub coupon_code: Option<String>,
+    #[validate(max_length(64))]
+    pub gift_card_code: Option<String>,
+    #[serde(default)]
+    pub loyalty_points: i64,
+    #[validate(max_length(80))]
+    pub purchase_order_number: Option<String>,
+}
+
+/// Place an order from the caller's cart (bearer customer or guest
+/// `X-Cart-Token`). Uses the same pricing, stock reservation and
+/// side-effect engine as the storefront checkout. Returns the created
+/// order with `requires_payment` and `checkout_url` (Stripe Checkout)
+/// when online payment is due; offline methods return the order as
+/// pending/unpaid with instructions available from the quote.
+pub async fn checkout_store(input: ValidRequest<CheckoutOrder>) -> laravel::Result<Response> {
+    let request = input.request();
+    let (cart, user) = match resolve_cart(request).await {
+        Ok(pair) => pair,
+        Err(response) => return Ok(response),
+    };
+    let context = store_context::resolve(request).await;
+    let outcome = checkout::api_checkout(checkout::ApiCheckoutInput {
+        cart_id: cart.id,
+        user,
+        name: input.name.clone(),
+        email: input.email.clone(),
+        phone: input.phone.clone(),
+        line1: input.line1.clone(),
+        line2: input.line2.clone(),
+        city: input.city.clone(),
+        state: input.state.clone(),
+        postal_code: input.postal_code.clone(),
+        country: input.country.clone(),
+        shipping_method_code: input.shipping_method_code.clone(),
+        payment_method: input.payment_method.clone(),
+        coupon_code: input.coupon_code.clone(),
+        gift_card_code: input.gift_card_code.clone(),
+        loyalty_points: input.loyalty_points,
+        purchase_order_number: input.purchase_order_number.clone(),
+        currency: context.base_currency.code.clone(),
+        display_currency: context.currency.code.clone(),
+        exchange_rate: context.exchange_rate(),
+        channel_id: context.channel.as_ref().map(|channel| channel.id),
+        locale_code: context.locale_code.clone(),
+    })
+    .await?;
+    match outcome {
+        checkout::ApiCheckoutOutcome::Placed(placed) => {
+            let mut body = order_json(&placed.order, Some(&placed.items));
+            if let Some(object) = body.as_object_mut() {
+                object.insert("payment_method_kind".to_string(), json!(&placed.payment_kind));
+                object.insert("requires_payment".to_string(), json!(placed.checkout_url.is_some()));
+                object.insert("checkout_url".to_string(), json!(&placed.checkout_url));
+            }
+            Ok(created(body))
+        }
+        checkout::ApiCheckoutOutcome::Failed(failure) => Ok(error(failure.status, failure.code, &failure.message)),
+    }
+}
+
 // ----------------------------------------------------- storefront: own orders
 
 pub async fn orders_index(

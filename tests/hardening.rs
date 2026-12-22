@@ -213,11 +213,9 @@ async fn download_proxy_enforces_limit_and_signature(app: Application) {
         entitlement.id,
     )
     .unwrap();
-    let path = signed.split("localhost").last().unwrap_or(&signed).to_string();
-    let path = if path.starts_with("http") {
-        path.splitn(4, '/').nth(3).map(|rest| format!("/{rest}")).unwrap()
-    } else {
-        path
+    let path = match signed.split_once("://").and_then(|(_, rest)| rest.split_once('/')) {
+        Some((_, rest)) => format!("/{rest}"),
+        None => signed.clone(),
     };
 
     // Unsigned and tampered links are refused before any use is claimed.

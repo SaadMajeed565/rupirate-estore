@@ -102,6 +102,7 @@ export default function Docs({ abilities, events }: { abilities: string[]; event
                             ['DELETE', '/api/v1/cart/items/{id}', 'Remove one line'],
                             ['DELETE', '/api/v1/cart', 'Clear the cart'],
                             ['POST', '/api/v1/checkout/quote', '{ country?, state?, postal_code?, shipping_method_code?, coupon_code? } — totals, shipping quotes, tax, payment methods; places no order'],
+                            ['POST', '/api/v1/checkout/orders', '{ name, email, line1, city, postal_code, country?, shipping_method_code?, payment_method?, coupon_code?, gift_card_code?, loyalty_points?, purchase_order_number? } — places the order from the cart; returns the order plus requires_payment and checkout_url (Stripe) when online payment is due'],
                             ['GET', '/api/v1/orders', 'Bearer token required; only the token customer\u2019s orders'],
                             ['GET', '/api/v1/orders/{id}', 'One own order with items'],
                         ]}
@@ -116,7 +117,13 @@ curl -X POST https://your-store.example/api/v1/cart/items \\
 
 curl -X POST https://your-store.example/api/v1/checkout/quote \\
   -H "X-Cart-Token: <cart_token>" -H "Content-Type: application/json" \\
-  -d '{ "country": "PK", "coupon_code": "WELCOME10" }'`}</Code>
+  -d '{ "country": "PK", "coupon_code": "WELCOME10" }'
+
+curl -X POST https://your-store.example/api/v1/checkout/orders \\
+  -H "X-Cart-Token: <cart_token>" -H "Content-Type: application/json" \\
+  -d '{ "name": "Taylor", "email": "taylor@example.com", "line1": "1 Main St",
+        "city": "Austin", "postal_code": "78701", "country": "US",
+        "payment_method": "bank_transfer" }'`}</Code>
                 </Section>
 
                 <Section title="Admin endpoints">

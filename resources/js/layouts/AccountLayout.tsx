@@ -1,5 +1,21 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, Award, Building2, CalendarClock, Download, FileText, Gift, Heart, Store, LayoutDashboard, MapPin, ReceiptText, RefreshCw, ShieldCheck, UserRound } from 'lucide-react';
+import {
+    ArrowLeft,
+    Award,
+    Building2,
+    CalendarClock,
+    Download,
+    FileText,
+    Gift,
+    Heart,
+    Store,
+    LayoutDashboard,
+    MapPin,
+    ReceiptText,
+    RefreshCw,
+    ShieldCheck,
+    UserRound,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import type { PropsWithChildren } from 'react';
@@ -53,8 +69,8 @@ export default function AccountLayout({ title, active = 'dashboard', children }:
             style={themeStyle}
             className="min-h-screen bg-[var(--color-sand)] text-[var(--color-ink)]"
         >
-            <div className="grid min-h-screen lg:grid-cols-[280px_1fr]">
-                <aside className="border-b border-[var(--color-line)] bg-[#fbf8f3] lg:border-b-0 lg:border-r">
+            <div className="grid min-h-screen lg:h-screen lg:h-dvh lg:overflow-hidden lg:grid-cols-[280px_1fr]">
+                <aside className="border-b border-[var(--color-line)] bg-[#fbf8f3] lg:h-screen lg:overflow-y-auto lg:border-b-0 lg:border-r">
                     <div className="flex items-start justify-between px-6 py-7">
                         <div>
                             <Link href="/" className="font-serif text-3xl tracking-tight">
@@ -96,7 +112,9 @@ export default function AccountLayout({ title, active = 'dashboard', children }:
                             );
                         })}
                     </nav>
-                    <div className={`border-t border-[var(--color-line)] px-6 py-6 ${menuOpen ? 'block' : 'hidden'} lg:block`}>
+                    <div
+                        className={`border-t border-[var(--color-line)] px-6 py-6 ${menuOpen ? 'block' : 'hidden'} lg:block`}
+                    >
                         {account && (
                             <div className="mb-5">
                                 <p className="text-sm font-medium text-[var(--color-ink)]">{account.name}</p>
@@ -105,7 +123,7 @@ export default function AccountLayout({ title, active = 'dashboard', children }:
                         )}
                     </div>
                 </aside>
-                <div className="min-w-0">
+                <div className="min-w-0 lg:h-screen lg:overflow-y-auto">
                     <header className="flex flex-col gap-4 border-b border-[var(--color-line)] bg-[var(--color-paper)]/90 px-6 py-6 sm:flex-row sm:items-end sm:justify-between sm:px-8">
                         <div>
                             <p className="text-[11px] tracking-[0.2em] text-[var(--color-muted)] uppercase">Account</p>

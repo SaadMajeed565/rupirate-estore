@@ -142,8 +142,12 @@ reservation TTLs, shipping/payment defaults) live in the admin panel.
 ## API & webhooks
 
 - Storefront API: `/api/v1/products`, `/categories`, `/cart`,
-  `/checkout/quote`, `/orders` (guest cart via `X-Cart-Token`, optional
-  bearer token for customer pricing).
+  `/checkout/quote`, `/checkout/orders`, `/orders` (guest cart via
+  `X-Cart-Token`, optional bearer token for customer pricing).
+  `POST /api/v1/checkout/orders` places the order through the same
+  checkout engine (pricing rules, stock reservation, coupons, tax,
+  loyalty, gift cards, B2B approval) and returns `checkout_url` when
+  Stripe payment is due; offline methods return a pending/unpaid order.
 - Admin API: `/api/v1/admin/*` behind sanctum tokens with abilities
   (`products`, `categories`, `orders`, `customers`, `inventory`
   read/write) plus an admin-account check. Issue tokens in

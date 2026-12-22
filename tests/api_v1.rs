@@ -6,6 +6,7 @@ use app::models::{
     Category, Coupon, CustomerGroup, GroupPrice, Order, OrderItem, Product, ProductVariant, StockMovement, User,
     WebhookDelivery, WebhookEndpoint,
 };
+use laravel::http::client;
 use laravel::model::create;
 use laravel::queue;
 use laravel::testing::prelude::*;
@@ -631,7 +632,8 @@ async fn webhook_events_fire_once_per_transition(app: Application) {
         .json(json!({
             "name": "Hook Customer",
             "email": "hook-customer@example.com",
-            "password": "password123"
+            "password": "password123",
+            "password_confirmation": "password123"
         }))
         .await
         .assert_redirect();
@@ -866,4 +868,224 @@ async fn webhook_delivery_job_records_success_and_failure(app: Application) {
     assert_eq!(delivery.attempts, 2);
     assert_eq!(delivery.response_status, Some(500));
     assert!(delivery.error.is_some());
+}
+
+fn stripe_app() -> laravel::Application {
+    app::testing::configure()
+        .with_env("STRIPE_SECRET", "sk_test_123")
+        .with_env("STRIPE_WEBHOOK_SECRET", "whsec_test_123")
+        .create()
+}
+
+#[laravel::test]
+async fn api_checkout_places_offline_order_validates_and_clears_cart(app: Application) {
+    let category = make_category("api-checkout").await;
+    let product = make_product(category.id, "api-checkout-widget", 4_000, 5).await;
+    create!(Coupon {
+        code: "API10".to_string(),
+        kind: "percent".to_string(),
+        value: 10_i64,
+        min_order_cents: 0_i64,
+        usage_limit: None::<i64>,
+        used_count: 0_i64,
+        is_active: true,
+        starts_at: None,
+        ends_at: None,
+    })
+    .await
+    .unwrap();
+
+    let created = app.post("/api/v1/cart").await;
+    created.assert_created();
+    let token = created.json()["data"]["cart_token"].as_str().unwrap().to_string();
+    app.post("/api/v1/cart/items")
+        .header("X-Cart-Token", token.clone())
+        .json(json!({ "product_id": product.id, "quantity": 2 }))
+        .await
+        .assert_ok();
+
+    let quote = app
+        .post("/api/v1/checkout/quote")
+        .header("X-Cart-Token", token.clone())
+        .json(json!({ "country": "US", "coupon_code": "API10" }))
+        .await;
+    quote.assert_ok();
+    let quote_total = quote.json()["data"]["total_cents"].as_i64().unwrap();
+    let shipping_method = quote.json()["data"]["selected_shipping_method"]
+        .as_str()
+        .map(str::to_string);
+
+    // Missing address for a shippable item.
+    app.post("/api/v1/checkout/orders")
+        .header("X-Cart-Token", token.clone())
+        .json(json!({ "name": "Taylor", "email": "taylor@example.com" }))
+        .await
+        .assert_unprocessable()
+        .assert_json_path("error.code", "invalid_address");
+
+    // Framework validation shape for malformed input.
+    app.post("/api/v1/checkout/orders")
+        .header("X-Cart-Token", token.clone())
+        .json(json!({ "name": "Taylor", "email": "not-an-email" }))
+        .await
+        .assert_unprocessable();
+
+    // Invalid coupon and unavailable payment method fail before creating an order.
+    app.post("/api/v1/checkout/orders")
+        .header("X-Cart-Token", token.clone())
+        .json(json!({
+            "name": "Taylor", "email": "taylor@example.com",
+            "line1": "1 Main St", "city": "Austin", "postal_code": "78701", "country": "US",
+            "payment_method": "bank_transfer", "coupon_code": "NOPE"
+        }))
+        .await
+        .assert_unprocessable()
+        .assert_json_path("error.code", "coupon_invalid");
+    app.post("/api/v1/checkout/orders")
+        .header("X-Cart-Token", token.clone())
+        .json(json!({
+            "name": "Taylor", "email": "taylor@example.com",
+            "line1": "1 Main St", "city": "Austin", "postal_code": "78701", "country": "US",
+            "payment_method": "crypto"
+        }))
+        .await
+        .assert_unprocessable()
+        .assert_json_path("error.code", "payment_unavailable");
+
+    let mut body = json!({
+        "name": "Taylor", "email": "taylor@example.com",
+        "line1": "1 Main St", "city": "Austin", "postal_code": "78701", "country": "US",
+        "payment_method": "bank_transfer", "coupon_code": "API10"
+    });
+    if let Some(code) = shipping_method {
+        body["shipping_method_code"] = json!(code);
+    }
+    let placed = app
+        .post("/api/v1/checkout/orders")
+        .header("X-Cart-Token", token.clone())
+        .json(body)
+        .await;
+    placed
+        .assert_created()
+        .assert_json_path("data.payment_status", "unpaid")
+        .assert_json_path("data.status", "pending")
+        .assert_json_path("data.payment_method_code", "bank_transfer")
+        .assert_json_path("data.coupon_code", "API10")
+        .assert_json_path("data.requires_payment", false);
+    assert_eq!(placed.json()["data"]["total_cents"].as_i64().unwrap(), quote_total);
+    assert_eq!(placed.json()["data"]["items"].as_array().unwrap().len(), 1);
+    assert!(placed.json()["data"]["checkout_url"].is_null());
+
+    // Cart is cleared after placement; placing again is rejected.
+    app.get("/api/v1/cart")
+        .header("X-Cart-Token", token.clone())
+        .await
+        .assert_ok()
+        .assert_json_path("data.item_count", 0);
+    app.post("/api/v1/checkout/orders")
+        .header("X-Cart-Token", token)
+        .json(json!({ "name": "Taylor", "email": "taylor@example.com" }))
+        .await
+        .assert_unprocessable()
+        .assert_json_path("error.code", "cart_empty");
+}
+
+#[laravel::test(app = stripe_app)]
+async fn api_checkout_stripe_returns_checkout_url(app: Application) {
+    let category = make_category("api-stripe").await;
+    let product = make_product(category.id, "api-stripe-widget", 3_000, 5).await;
+    let created = app.post("/api/v1/cart").await;
+    created.assert_created();
+    let token = created.json()["data"]["cart_token"].as_str().unwrap().to_string();
+    app.post("/api/v1/cart/items")
+        .header("X-Cart-Token", token.clone())
+        .json(json!({ "product_id": product.id, "quantity": 1 }))
+        .await
+        .assert_ok();
+
+    let http = client::fake().with(
+        "api.stripe.com/*",
+        json!({
+            "id": "cs_test_api",
+            "url": "https://checkout.stripe.com/c/pay/cs_test_api",
+            "payment_intent": "pi_test_api"
+        }),
+    );
+    let placed = app
+        .post("/api/v1/checkout/orders")
+        .header("X-Cart-Token", token)
+        .json(json!({
+            "name": "Taylor", "email": "taylor@example.com",
+            "line1": "1 Main St", "city": "Austin", "postal_code": "78701", "country": "US",
+            "payment_method": "stripe"
+        }))
+        .await;
+    placed
+        .assert_created()
+        .assert_json_path("data.requires_payment", true)
+        .assert_json_path("data.checkout_url", "https://checkout.stripe.com/c/pay/cs_test_api")
+        .assert_json_path("data.payment_method_code", "stripe")
+        .assert_json_path("data.payment_status", "unpaid");
+    let number = placed.json()["data"]["number"].as_str().unwrap().to_string();
+    let order = Order::query()
+        .filter(Order::number.eq(number))
+        .first()
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(order.stripe_checkout_session_id.as_deref(), Some("cs_test_api"));
+    assert_eq!(order.stripe_payment_intent_id.as_deref(), Some("pi_test_api"));
+    http.assert_sent(|request| {
+        request.method() == laravel::http::Method::POST && request.url().contains("api.stripe.com/v1/checkout/sessions")
+    });
+}
+
+#[laravel::test(app = stripe_app)]
+async fn api_checkout_stripe_failure_restores_cart(app: Application) {
+    let category = make_category("api-stripe-fail").await;
+    let product = make_product(category.id, "api-stripe-fail-widget", 3_000, 5).await;
+    let created = app.post("/api/v1/cart").await;
+    created.assert_created();
+    let token = created.json()["data"]["cart_token"].as_str().unwrap().to_string();
+    app.post("/api/v1/cart/items")
+        .header("X-Cart-Token", token.clone())
+        .json(json!({ "product_id": product.id, "quantity": 2 }))
+        .await
+        .assert_ok();
+
+    let _http = client::fake().with(
+        "api.stripe.com/*",
+        client::response()
+            .status(402)
+            .json(json!({ "error": { "message": "nope" } })),
+    );
+    let failed = app
+        .post("/api/v1/checkout/orders")
+        .header("X-Cart-Token", token.clone())
+        .json(json!({
+            "name": "Taylor", "email": "taylor@example.com",
+            "line1": "1 Main St", "city": "Austin", "postal_code": "78701", "country": "US",
+            "payment_method": "stripe"
+        }))
+        .await;
+    assert_eq!(failed.status(), 502);
+    failed.assert_json_path("error.code", "payment_gateway_error");
+
+    // Cart restored with its items; the attempted order is cancelled/failed.
+    app.get("/api/v1/cart")
+        .header("X-Cart-Token", token)
+        .await
+        .assert_ok()
+        .assert_json_path("data.item_count", 2);
+    let order = Order::query()
+        .filter(Order::customer_email.eq("taylor@example.com"))
+        .first()
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(order.payment_status, "failed");
+    assert_eq!(order.status, "cancelled");
+    assert!(order.stock_released);
+    let refreshed = Product::find(product.id).await.unwrap().unwrap();
+    assert_eq!(refreshed.stock, 5);
 }

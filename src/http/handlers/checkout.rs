@@ -1,5 +1,5 @@
 use laravel::auth::Auth;
-use laravel::http::{Response, client};
+use laravel::http::{Response, StatusCode, client};
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -1530,6 +1530,310 @@ pub async fn store(auth: Auth<User>, input: ValidRequest<CheckoutForm>) -> larav
                 "/cart",
                 "We couldn't start checkout with Stripe. Your cart has been restored; please try again.",
             ))
+        }
+    }
+}
+
+pub(crate) struct ApiCheckoutInput {
+    pub cart_id: i64,
+    pub user: Option<User>,
+    pub name: String,
+    pub email: String,
+    pub phone: Option<String>,
+    pub line1: Option<String>,
+    pub line2: Option<String>,
+    pub city: Option<String>,
+    pub state: Option<String>,
+    pub postal_code: Option<String>,
+    pub country: Option<String>,
+    pub shipping_method_code: Option<String>,
+    pub payment_method: Option<String>,
+    pub coupon_code: Option<String>,
+    pub gift_card_code: Option<String>,
+    pub loyalty_points: i64,
+    pub purchase_order_number: Option<String>,
+    pub currency: String,
+    pub display_currency: String,
+    pub exchange_rate: String,
+    pub channel_id: Option<i64>,
+    pub locale_code: String,
+}
+
+pub(crate) struct ApiCheckoutSuccess {
+    pub order: Order,
+    pub items: Vec<OrderItem>,
+    pub payment_kind: String,
+    pub checkout_url: Option<String>,
+}
+
+pub(crate) struct ApiCheckoutError {
+    pub status: StatusCode,
+    pub code: &'static str,
+    pub message: String,
+}
+
+pub(crate) enum ApiCheckoutOutcome {
+    Placed(Box<ApiCheckoutSuccess>),
+    Failed(ApiCheckoutError),
+}
+
+fn api_checkout_error(code: &'static str, message: impl Into<String>) -> ApiCheckoutOutcome {
+    ApiCheckoutOutcome::Failed(ApiCheckoutError {
+        status: StatusCode::UNPROCESSABLE_ENTITY,
+        code,
+        message: message.into(),
+    })
+}
+
+/// Headless order placement. Shares the storefront checkout engine
+/// (`place_order`) so pricing, stock reservation, coupons, tax, loyalty,
+/// gift cards, B2B approval and extension side effects stay identical;
+/// only the transport differs (JSON errors and a `checkout_url` for
+/// Stripe instead of Inertia/redirects/session).
+pub(crate) async fn api_checkout(input: ApiCheckoutInput) -> laravel::Result<ApiCheckoutOutcome> {
+    let raw_items = CartItem::query()
+        .filter(CartItem::cart_id.eq(input.cart_id))
+        .get()
+        .await?;
+    if raw_items.is_empty() {
+        return Ok(api_checkout_error("cart_empty", "Your cart is empty."));
+    }
+
+    let mut needs_shipping = false;
+    for item in &raw_items {
+        if let Some(product) = Product::find(item.product_id).await?
+            && product.needs_shipping()
+        {
+            needs_shipping = true;
+            break;
+        }
+    }
+
+    let customer_name = input.name.trim().to_string();
+    let customer_email = input.email.trim().to_string();
+    let phone = non_empty(input.phone.clone());
+    let ship_line1 = input.line1.clone().unwrap_or_default().trim().to_string();
+    let ship_line2 = non_empty(input.line2.clone());
+    let ship_city = input.city.clone().unwrap_or_default().trim().to_string();
+    let ship_state = non_empty(input.state.clone());
+    let ship_postal = input.postal_code.clone().unwrap_or_default().trim().to_string();
+    let ship_country = non_empty(input.country.clone()).unwrap_or_else(|| "US".to_string());
+
+    if needs_shipping && (ship_line1.is_empty() || ship_city.is_empty() || ship_postal.is_empty()) {
+        return Ok(api_checkout_error(
+            "invalid_address",
+            "line1, city and postal_code are required for orders with shippable items.",
+        ));
+    }
+
+    let shipping_address_text = format_shipping_address(
+        &customer_name,
+        &phone,
+        &ship_line1,
+        &ship_line2,
+        &ship_city,
+        &ship_state,
+        &ship_postal,
+        &ship_country,
+    );
+
+    let coupon_code = non_empty(input.coupon_code.clone())
+        .map(|code| code.to_uppercase())
+        .unwrap_or_default();
+    let gift_card_code = non_empty(input.gift_card_code.clone()).unwrap_or_default();
+
+    let user = input.user.as_ref();
+    let customer_group = pricing::group_for_user(user).await;
+    let pricing = pricing::Pricing::for_user(user).await;
+    let mut measure_lines: Vec<(Product, i64, i64)> = Vec::new();
+    for item in &raw_items {
+        if let Some(product) = Product::find(item.product_id).await? {
+            let variant = cart::resolve_variant(&product, item.variant_id).await?;
+            let (unit_price, _, _) = pricing.unit_price(&product, variant.as_ref(), item.quantity);
+            measure_lines.push((product, item.quantity, unit_price));
+        }
+    }
+    let measure = CartMeasure::from_lines(
+        measure_lines
+            .iter()
+            .map(|(product, quantity, unit_price)| (product, *quantity, *unit_price)),
+    );
+    let destination = Destination::new(
+        Some(ship_country.as_str()),
+        ship_state.as_deref(),
+        Some(ship_postal.as_str()),
+    );
+    let quotes = checkout_methods::shipping_quotes(&measure, &destination).await;
+    let shipping_quote: Option<ShippingQuote> = if measure.needs_shipping {
+        let requested = input
+            .shipping_method_code
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty());
+        match requested {
+            Some(code) => match quotes.iter().find(|quote| quote.code == code) {
+                Some(quote) => Some(quote.clone()),
+                None => {
+                    return Ok(api_checkout_error(
+                        "shipping_unavailable",
+                        "That shipping method is not available for this destination.",
+                    ));
+                }
+            },
+            None => match checkout_methods::default_quote(&quotes) {
+                Some(quote) => Some(quote.clone()),
+                None => {
+                    return Ok(api_checkout_error(
+                        "shipping_unavailable",
+                        "No shipping method is available for this destination.",
+                    ));
+                }
+            },
+        }
+    } else {
+        None
+    };
+
+    let available_payments = available_payment_methods(user).await;
+    let payment_method: PaymentMethod = match input
+        .payment_method
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        Some(code) => {
+            let normalized = if code.eq_ignore_ascii_case("manual") {
+                "bank_transfer"
+            } else {
+                code
+            };
+            match available_payments
+                .iter()
+                .find(|method| method.code.eq_ignore_ascii_case(normalized))
+            {
+                Some(method) => method.clone(),
+                None => {
+                    return Ok(api_checkout_error(
+                        "payment_unavailable",
+                        "That payment method is not available.",
+                    ));
+                }
+            }
+        }
+        None => match available_payments.first() {
+            Some(method) => method.clone(),
+            None => {
+                return Ok(api_checkout_error(
+                    "payment_unavailable",
+                    "No payment method is available right now.",
+                ));
+            }
+        },
+    };
+
+    let order_number = format!(
+        "RS-{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_micros()
+    );
+
+    let company_context = match user {
+        Some(user) => crate::b2b::company_for_user(user.id).await,
+        None => None,
+    };
+    let purchase_order_number = non_empty(input.purchase_order_number.clone());
+
+    let placed = match place_order(PlaceOrderInput {
+        cart_id: input.cart_id,
+        user_id: user.map(|user| user.id),
+        customer_name: &customer_name,
+        customer_email: &customer_email,
+        shipping_address: &shipping_address_text,
+        currency: &input.currency,
+        display_currency: &input.display_currency,
+        exchange_rate: &input.exchange_rate,
+        channel_id: input.channel_id,
+        locale_code: &input.locale_code,
+        tax_country: &ship_country,
+        tax_state: ship_state.as_deref(),
+        tax_postcode: Some(ship_postal.as_str()),
+        shipping: shipping_quote.as_ref(),
+        payment_method: &payment_method,
+        coupon_code: &coupon_code,
+        gift_card_code: &gift_card_code,
+        loyalty_points: input.loyalty_points,
+        purchase_order_number: purchase_order_number.as_deref(),
+        company: company_context.as_ref().map(|context| &context.company),
+        company_role: company_context.as_ref().map(|context| context.member.role.as_str()),
+        order_number: &order_number,
+        customer_group: customer_group.as_ref(),
+    })
+    .await?
+    {
+        PlaceOrderOutcome::Created(placed) => placed,
+        PlaceOrderOutcome::EmptyCart => return Ok(api_checkout_error("cart_empty", "Your cart is empty.")),
+        PlaceOrderOutcome::NeedsReview(message) => return Ok(api_checkout_error("checkout_rejected", message)),
+        PlaceOrderOutcome::CouponInvalid(reason) => return Ok(api_checkout_error("coupon_invalid", reason)),
+        PlaceOrderOutcome::GiftCardInvalid(reason) => return Ok(api_checkout_error("gift_card_invalid", reason)),
+    };
+
+    if placed.order.total_cents == 0 {
+        send_confirmation_once(placed.order.id).await;
+        return Ok(ApiCheckoutOutcome::Placed(Box::new(ApiCheckoutSuccess {
+            order: placed.order,
+            items: placed.items,
+            payment_kind: payment_method.kind,
+            checkout_url: None,
+        })));
+    }
+
+    if payment_method.kind != "stripe" || placed.order.approval_status == "pending" {
+        send_confirmation_once(placed.order.id).await;
+        return Ok(ApiCheckoutOutcome::Placed(Box::new(ApiCheckoutSuccess {
+            order: placed.order,
+            items: placed.items,
+            payment_kind: payment_method.kind,
+            checkout_url: None,
+        })));
+    }
+
+    let stripe_secret = stripe_secret().await.unwrap_or_default();
+    match create_stripe_session(&stripe_secret, &placed.order, &placed.items).await {
+        Ok(stripe_session) => {
+            if let Some(mut order) = Order::find(placed.order.id).await? {
+                let checkout_session_id = Some(stripe_session.id);
+                let payment_intent_id = stripe_session.payment_intent;
+                update!(order {
+                    stripe_checkout_session_id: checkout_session_id,
+                    stripe_payment_intent_id: payment_intent_id,
+                })
+                .await?;
+            }
+            let order = Order::find(placed.order.id).await?.unwrap_or(placed.order);
+            Ok(ApiCheckoutOutcome::Placed(Box::new(ApiCheckoutSuccess {
+                order,
+                items: placed.items,
+                payment_kind: payment_method.kind,
+                checkout_url: Some(stripe_session.url),
+            })))
+        }
+        Err(error) => {
+            tracing::error!(
+                order_id = placed.order.id,
+                order_number = %placed.order.number,
+                %error,
+                "Failed to create Stripe Checkout session for API order; restoring cart"
+            );
+            release_order_reservation(placed.order.id, "cancelled", "failed").await?;
+            restore_cart_from_order(placed.order.id, input.cart_id).await?;
+            Ok(ApiCheckoutOutcome::Failed(ApiCheckoutError {
+                status: StatusCode::BAD_GATEWAY,
+                code: "payment_gateway_error",
+                message: "We couldn't start payment with the gateway. Your cart has been restored; please try again."
+                    .to_string(),
+            }))
         }
     }
 }

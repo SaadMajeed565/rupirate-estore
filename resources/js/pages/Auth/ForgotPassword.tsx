@@ -14,7 +14,7 @@ export default function ForgotPassword() {
                 <p className="text-xs font-medium tracking-[0.24em] text-[var(--color-muted)] uppercase">Account</p>
                 <h1 className="mt-3 font-serif text-5xl tracking-tight">Reset password</h1>
                 <p className="mt-4 text-sm leading-7 text-[var(--color-muted)]">
-                    Enter your email and we’ll generate a reset link.
+                    Enter your email and we’ll send you a link to choose a new password.
                 </p>
                 <form
                     onSubmit={submit}

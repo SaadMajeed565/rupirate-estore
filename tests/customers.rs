@@ -661,7 +661,9 @@ async fn two_factor_enrollment_challenge_replay_and_recovery(app: Application) {
     app.post("/account/security/two-factor")
         .acting_as(&customer)
         .json(json!({ "password": "wrong-password" }))
-        .await;
+        .await
+        .assert_unprocessable()
+        .assert_invalid(&["password"]);
     assert!(User::find(customer.id).await.unwrap().unwrap().two_factor.is_none());
 
     app.post("/account/security/two-factor")
@@ -731,9 +733,11 @@ async fn two_factor_enrollment_challenge_replay_and_recovery(app: Application) {
     // Wrong code does not authenticate.
     let wrong = app
         .post("/two-factor-challenge")
+        .from("/two-factor-challenge")
         .with_cookies_from(&login)
         .form([("code", "000000")])
         .await;
+    wrong.assert_redirect_back_with_errors(&["code"]);
     app.get("/account")
         .with_cookies_from(&wrong)
         .await

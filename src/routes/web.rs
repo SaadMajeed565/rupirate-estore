@@ -49,7 +49,8 @@ pub fn routes(route: &mut Router) {
         route.post("/register", auth::register);
         route.get("/forgot-password", auth::show_forgot_password);
         route.post("/forgot-password", auth::forgot_password);
-        route.get("/reset-password", auth::show_reset_password);
+        route.get("/reset-password", auth::show_forgot_password);
+        route.get("/reset-password/{token}", auth::show_reset_password);
         route.post("/reset-password", auth::reset_password);
         route.get("/auth/{provider}/redirect", auth::social_redirect);
         route.get("/auth/{provider}/callback", auth::social_callback);

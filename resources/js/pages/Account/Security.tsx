@@ -65,11 +65,25 @@ export default function Security({ twoFactor, enrollment }: Props) {
                         }}
                     >
                         <label className="block text-sm">
-                            <span className="mb-1.5 block text-[var(--color-muted)]">Confirm your password to {twoFactor.enrolled ? 'restart setup' : 'start setup'}</span>
-                            <input type="password" required value={beginForm.data.password} onChange={(e) => beginForm.setData('password', e.target.value)} className={inputClass} />
-                            {beginForm.errors.password && <p className="mt-1 text-xs text-[#b45443]">{beginForm.errors.password}</p>}
+                            <span className="mb-1.5 block text-[var(--color-muted)]">
+                                Confirm your password to {twoFactor.enrolled ? 'restart setup' : 'start setup'}
+                            </span>
+                            <input
+                                type="password"
+                                required
+                                value={beginForm.data.password}
+                                onChange={(e) => beginForm.setData('password', e.target.value)}
+                                className={inputClass}
+                            />
+                            {beginForm.errors.password && (
+                                <p className="mt-1 text-xs text-[#b45443]">{beginForm.errors.password}</p>
+                            )}
                         </label>
-                        <button type="submit" disabled={beginForm.processing} className="rounded-[2px] bg-[var(--color-ink)] px-5 py-2.5 text-sm text-white disabled:opacity-60">
+                        <button
+                            type="submit"
+                            disabled={beginForm.processing}
+                            className="rounded-[2px] bg-[var(--color-ink)] px-5 py-2.5 text-sm text-white disabled:opacity-60"
+                        >
                             {twoFactor.enrolled ? 'Restart setup' : 'Set up two-factor'}
                         </button>
                     </form>
@@ -84,11 +98,26 @@ export default function Security({ twoFactor, enrollment }: Props) {
                         }}
                     >
                         <label className="block text-sm">
-                            <span className="mb-1.5 block text-[var(--color-muted)]">Code from your authenticator app</span>
-                            <input required inputMode="numeric" autoComplete="one-time-code" value={confirmForm.data.code} onChange={(e) => confirmForm.setData('code', e.target.value)} className={inputClass} />
-                            {confirmForm.errors.code && <p className="mt-1 text-xs text-[#b45443]">{confirmForm.errors.code}</p>}
+                            <span className="mb-1.5 block text-[var(--color-muted)]">
+                                Code from your authenticator app
+                            </span>
+                            <input
+                                required
+                                inputMode="numeric"
+                                autoComplete="one-time-code"
+                                value={confirmForm.data.code}
+                                onChange={(e) => confirmForm.setData('code', e.target.value)}
+                                className={inputClass}
+                            />
+                            {confirmForm.errors.code && (
+                                <p className="mt-1 text-xs text-[#b45443]">{confirmForm.errors.code}</p>
+                            )}
                         </label>
-                        <button type="submit" disabled={confirmForm.processing} className="rounded-[2px] bg-[var(--color-ink)] px-5 py-2.5 text-sm text-white disabled:opacity-60">
+                        <button
+                            type="submit"
+                            disabled={confirmForm.processing}
+                            className="rounded-[2px] bg-[var(--color-ink)] px-5 py-2.5 text-sm text-white disabled:opacity-60"
+                        >
                             Confirm and turn on
                         </button>
                     </form>
@@ -104,10 +133,25 @@ export default function Security({ twoFactor, enrollment }: Props) {
                             }}
                         >
                             <label className="block text-sm">
-                                <span className="mb-1.5 block text-[var(--color-muted)]">Password to regenerate recovery codes</span>
-                                <input type="password" required value={regenerateForm.data.password} onChange={(e) => regenerateForm.setData('password', e.target.value)} className={inputClass} />
+                                <span className="mb-1.5 block text-[var(--color-muted)]">
+                                    Password to regenerate recovery codes
+                                </span>
+                                <input
+                                    type="password"
+                                    required
+                                    value={regenerateForm.data.password}
+                                    onChange={(e) => regenerateForm.setData('password', e.target.value)}
+                                    className={inputClass}
+                                />
+                                {regenerateForm.errors.password && (
+                                    <p className="mt-1 text-xs text-[#b45443]">{regenerateForm.errors.password}</p>
+                                )}
                             </label>
-                            <button type="submit" disabled={regenerateForm.processing} className="rounded-[2px] border border-[var(--color-line)] px-4 py-2 text-sm disabled:opacity-60">
+                            <button
+                                type="submit"
+                                disabled={regenerateForm.processing}
+                                className="rounded-[2px] border border-[var(--color-line)] px-4 py-2 text-sm disabled:opacity-60"
+                            >
                                 Regenerate recovery codes
                             </button>
                         </form>
@@ -115,14 +159,28 @@ export default function Security({ twoFactor, enrollment }: Props) {
                             className="space-y-3"
                             onSubmit={(e) => {
                                 e.preventDefault();
-                                if (confirm('Turn off two-factor authentication?')) disableForm.post('/account/security/two-factor/disable');
+                                if (confirm('Turn off two-factor authentication?'))
+                                    disableForm.post('/account/security/two-factor/disable');
                             }}
                         >
                             <label className="block text-sm">
                                 <span className="mb-1.5 block text-[var(--color-muted)]">Password to turn it off</span>
-                                <input type="password" required value={disableForm.data.password} onChange={(e) => disableForm.setData('password', e.target.value)} className={inputClass} />
+                                <input
+                                    type="password"
+                                    required
+                                    value={disableForm.data.password}
+                                    onChange={(e) => disableForm.setData('password', e.target.value)}
+                                    className={inputClass}
+                                />
+                                {disableForm.errors.password && (
+                                    <p className="mt-1 text-xs text-[#b45443]">{disableForm.errors.password}</p>
+                                )}
                             </label>
-                            <button type="submit" disabled={disableForm.processing} className="rounded-[2px] border border-[#e5c9c2] px-4 py-2 text-sm font-medium text-[#b45443] disabled:opacity-60">
+                            <button
+                                type="submit"
+                                disabled={disableForm.processing}
+                                className="rounded-[2px] border border-[#e5c9c2] px-4 py-2 text-sm font-medium text-[#b45443] disabled:opacity-60"
+                            >
                                 Turn off two-factor
                             </button>
                         </form>

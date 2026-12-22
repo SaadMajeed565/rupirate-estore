@@ -618,6 +618,21 @@ SSE stream, no resources/prompts); datagrid search/sort act on the
 loaded page for server-paginated lists; image search/AI assists
 from the original Phase 6 sketch were not built.
 
+**API order placement addendum (2026-12-22):** `POST /api/v1/checkout/orders`
+places an order from the caller's cart (bearer customer or guest
+`X-Cart-Token`) through the same checkout engine as the storefront:
+repricing, stock reservation, coupons, tax, loyalty points, gift cards,
+B2B approval/credit and extension side effects all match web checkout.
+Stripe returns `requires_payment: true` plus `checkout_url` (Stripe
+Checkout session); offline methods return the pending/unpaid order and
+send the confirmation email. Gateway failures return 502
+`payment_gateway_error` and restore the cart and stock reservation.
+Errors use the API `{error:{code,message}}` shape with codes
+`cart_empty`, `invalid_address`, `shipping_unavailable`,
+`payment_unavailable`, `coupon_invalid`, `gift_card_invalid`,
+`checkout_rejected`. Covered in `tests/api_v1.rs` (offline order, cart
+clearing, validation, Stripe redirect, gateway failure restore).
+
 **Phase 6 complete.** All six phases are built locally; commit/push
 still awaits Saad's word, and production hardening (real gateway
 sandbox, live mail/queue, deployment, load/security) remains
