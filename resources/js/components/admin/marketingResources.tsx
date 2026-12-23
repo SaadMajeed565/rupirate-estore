@@ -5,7 +5,12 @@ import type { MarketingResource } from './MarketingCrud';
 import StatusBadge from './StatusBadge';
 import { contentTabs, emailTabs, promotionsTabs, searchSeoTabs } from './hubs';
 
-const channelField = { name: 'channel_id', label: 'Channel', lookup: 'channels' as const, hint: 'Leave as Any to show on every channel.' };
+const channelField = {
+    name: 'channel_id',
+    label: 'Channel',
+    lookup: 'channels' as const,
+    hint: 'Leave as Any to show on every channel.',
+};
 const localeField = {
     name: 'locale_code',
     label: 'Locale',
@@ -14,7 +19,12 @@ const localeField = {
     hint: 'Leave as Any to show in every locale. A locale-specific version wins over the generic one.',
 };
 const activeField = { name: 'is_active', label: 'Active', type: 'checkbox' as const, defaultValue: true };
-const positionField = { name: 'position', label: 'Position', type: 'number' as const, hint: 'Lower numbers show first.' };
+const positionField = {
+    name: 'position',
+    label: 'Position',
+    type: 'number' as const,
+    hint: 'Lower numbers show first.',
+};
 
 export const rulesResource: MarketingResource = {
     title: 'Price rules',
@@ -57,11 +67,21 @@ export const rulesResource: MarketingResource = {
         { name: 'category_id', label: 'Category condition', lookup: 'categories' },
         { name: 'product_id', label: 'Product condition', lookup: 'products' },
         { name: 'customer_group_id', label: 'Customer group condition', lookup: 'customerGroups' },
-        { name: 'min_subtotal_cents', label: 'Minimum cart subtotal (cents)', type: 'number', hint: 'Cart rules only.' },
+        {
+            name: 'min_subtotal_cents',
+            label: 'Minimum cart subtotal (cents)',
+            type: 'number',
+            hint: 'Cart rules only.',
+        },
         { name: 'min_quantity', label: 'Minimum quantity', type: 'number' },
         { name: 'buy_quantity', label: 'Buy quantity (buy-X-get-Y)', type: 'number' },
         { name: 'get_quantity', label: 'Get quantity (buy-X-get-Y)', type: 'number' },
-        { name: 'get_product_id', label: 'Free product (buy-X-get-Y)', lookup: 'products', hint: 'Leave as Any to make the cheapest matching items free.' },
+        {
+            name: 'get_product_id',
+            label: 'Free product (buy-X-get-Y)',
+            lookup: 'products',
+            hint: 'Leave as Any to make the cheapest matching items free.',
+        },
         { name: 'priority', label: 'Priority', type: 'number', hint: 'Lower runs first.' },
         { name: 'starts_at', label: 'Starts at', type: 'datetime' },
         { name: 'ends_at', label: 'Ends at', type: 'datetime' },
@@ -95,7 +115,8 @@ export const pagesResource: MarketingResource = {
     active: 'marketing-pages',
     hub: { title: 'Content & appearance', active: 'content', tab: 'pages', tabs: contentTabs },
     basePath: '/admin/marketing/pages',
-    description: 'Pages render at /pages/{slug}. A page with slug "about", "contact" or "shipping-returns" replaces the built-in copy.',
+    description:
+        'Pages render at /pages/{slug}. A page with slug "about", "contact" or "shipping-returns" replaces the built-in copy.',
     fields: [
         { name: 'title', label: 'Title', required: true },
         { name: 'slug', label: 'Slug', hint: 'Leave empty to generate it from the title.' },
@@ -221,7 +242,12 @@ export const campaignsResource: MarketingResource = {
     fields: [
         { name: 'subject', label: 'Subject', required: true, wide: true },
         { name: 'body', label: 'Body', type: 'textarea', required: true },
-        { name: 'scheduled_at', label: 'Schedule for', type: 'datetime', hint: 'Leave empty to keep as a draft and send manually.' },
+        {
+            name: 'scheduled_at',
+            label: 'Schedule for',
+            type: 'datetime',
+            hint: 'Leave empty to keep as a draft and send manually.',
+        },
     ],
     columns: [
         { label: 'Subject', render: (row) => row.subject },
@@ -264,7 +290,12 @@ export const synonymsResource: MarketingResource = {
     fields: [
         { name: 'term', label: 'Search term', required: true },
         { name: 'synonyms', label: 'Synonyms', hint: 'Comma separated, e.g. sneakers, trainers.' },
-        { name: 'redirect_url', label: 'Redirect URL', wide: true, hint: 'Optional. When set, searching this term goes straight there.' },
+        {
+            name: 'redirect_url',
+            label: 'Redirect URL',
+            wide: true,
+            hint: 'Optional. When set, searching this term goes straight there.',
+        },
         activeField,
     ],
     columns: [
@@ -282,7 +313,8 @@ export const rewritesResource: MarketingResource = {
     active: 'marketing-rewrites',
     hub: { title: 'Search & SEO', active: 'search-seo', tab: 'rewrites', tabs: searchSeoTabs },
     basePath: '/admin/marketing/rewrites',
-    description: 'Redirects apply when the source path would otherwise 404, so they never shadow a live page. Product and category slug changes add their own history automatically.',
+    description:
+        'Redirects apply when the source path would otherwise 404, so they never shadow a live page. Product and category slug changes add their own history automatically.',
     fields: [
         { name: 'source_path', label: 'Source path', required: true, hint: 'e.g. /old-page' },
         { name: 'target_path', label: 'Target path or URL', required: true, hint: 'e.g. /pages/about' },

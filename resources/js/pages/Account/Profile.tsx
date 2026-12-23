@@ -73,7 +73,10 @@ export function ProfileSection({ account, address }: Props) {
     return (
         <>
             <div className="grid gap-6 xl:grid-cols-[1.25fr_0.75fr]">
-                <form onSubmit={submit} className="rounded-[2px] border border-[var(--color-line)] bg-surface p-6 sm:p-7">
+                <form
+                    onSubmit={submit}
+                    className="rounded-[2px] border border-[var(--color-line)] bg-surface p-6 sm:p-7"
+                >
                     <div className="border-b border-[var(--color-line)] pb-5">
                         <h2 className="font-serif text-2xl tracking-tight">Profile & shipping address</h2>
                         <p className="mt-1 text-sm text-[var(--color-muted)]">

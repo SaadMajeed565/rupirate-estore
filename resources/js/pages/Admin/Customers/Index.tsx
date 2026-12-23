@@ -108,7 +108,11 @@ export default function AdminCustomers({ customers, filters }: Props) {
                     rows={customers.data}
                     rowId={(customer) => customer.id}
                     emptyTitle="No customers found"
-                    emptyHint={filters.q || filters.role ? 'Try changing your search or filters.' : 'Registered users will appear here.'}
+                    emptyHint={
+                        filters.q || filters.role
+                            ? 'Try changing your search or filters.'
+                            : 'Registered users will appear here.'
+                    }
                     massActions={[
                         {
                             value: 'export',
@@ -120,8 +124,14 @@ export default function AdminCustomers({ customers, filters }: Props) {
                         {
                             value: 'delete',
                             label: 'Delete (admins kept)',
-                            confirm: 'Delete {count} selected customers? Admin accounts are kept. This cannot be undone.',
-                            run: (ids) => router.post('/admin/customers/bulk', { action: 'delete', ids }, { preserveScroll: true }),
+                            confirm:
+                                'Delete {count} selected customers? Admin accounts are kept. This cannot be undone.',
+                            run: (ids) =>
+                                router.post(
+                                    '/admin/customers/bulk',
+                                    { action: 'delete', ids },
+                                    { preserveScroll: true },
+                                ),
                         },
                     ]}
                     columns={[
@@ -131,9 +141,14 @@ export default function AdminCustomers({ customers, filters }: Props) {
                             sortValue: (c) => c.name,
                             render: (c) => (
                                 <div className="flex items-center gap-3">
-                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sand text-xs font-medium text-[var(--color-muted)]">{initials(c.name)}</span>
+                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sand text-xs font-medium text-[var(--color-muted)]">
+                                        {initials(c.name)}
+                                    </span>
                                     <div className="min-w-0">
-                                        <Link href={`/admin/customers/${c.id}`} className="font-medium text-[var(--color-ink)] underline-offset-4 hover:text-[var(--color-moss)] hover:underline">
+                                        <Link
+                                            href={`/admin/customers/${c.id}`}
+                                            className="font-medium text-[var(--color-ink)] underline-offset-4 hover:text-[var(--color-moss)] hover:underline"
+                                        >
                                             {c.name}
                                         </Link>
                                         <p className="mt-0.5 truncate text-xs text-[var(--color-muted)]">{c.email}</p>
@@ -141,15 +156,39 @@ export default function AdminCustomers({ customers, filters }: Props) {
                                 </div>
                             ),
                         },
-                        { key: 'role', label: 'Role', sortValue: (c) => c.role, render: (c) => <StatusBadge tone={c.role === 'admin' ? 'moss' : 'slate'}>{c.role}</StatusBadge> },
-                        { key: 'orders', label: 'Orders', sortValue: (c) => c.orders_count ?? 0, render: (c) => <span className="text-[var(--color-muted)]">{c.orders_count ?? 0}</span> },
-                        { key: 'joined', label: 'Joined', sortValue: (c) => c.created_at ?? '', render: (c) => <span className="text-xs text-[var(--color-muted)]">{formatDateShort(c.created_at)}</span> },
+                        {
+                            key: 'role',
+                            label: 'Role',
+                            sortValue: (c) => c.role,
+                            render: (c) => (
+                                <StatusBadge tone={c.role === 'admin' ? 'moss' : 'slate'}>{c.role}</StatusBadge>
+                            ),
+                        },
+                        {
+                            key: 'orders',
+                            label: 'Orders',
+                            sortValue: (c) => c.orders_count ?? 0,
+                            render: (c) => <span className="text-[var(--color-muted)]">{c.orders_count ?? 0}</span>,
+                        },
+                        {
+                            key: 'joined',
+                            label: 'Joined',
+                            sortValue: (c) => c.created_at ?? '',
+                            render: (c) => (
+                                <span className="text-xs text-[var(--color-muted)]">
+                                    {formatDateShort(c.created_at)}
+                                </span>
+                            ),
+                        },
                         {
                             key: 'actions',
                             label: 'Actions',
                             align: 'right',
                             render: (c) => (
-                                <Link href={`/admin/customers/${c.id}`} className="text-xs font-medium text-[var(--color-moss)] hover:underline">
+                                <Link
+                                    href={`/admin/customers/${c.id}`}
+                                    className="text-xs font-medium text-[var(--color-moss)] hover:underline"
+                                >
                                     <span className="inline-flex items-center gap-1">
                                         View customer <ArrowRight size={13} strokeWidth={1.8} />
                                     </span>

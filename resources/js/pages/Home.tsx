@@ -98,10 +98,14 @@ export default function Home({
                         )}
                         <div className="mt-9 flex flex-wrap items-center gap-4">
                             <Link
-                                href={heroBanner?.link_url ?? (heroProduct ? `/products/${heroProduct.slug}` : '/products')}
+                                href={
+                                    heroBanner?.link_url ??
+                                    (heroProduct ? `/products/${heroProduct.slug}` : '/products')
+                                }
                                 className="inline-flex items-center rounded-full bg-[var(--color-moss)] px-7 py-3.5 text-sm font-medium text-white transition hover:bg-[var(--color-moss-dark)]"
                             >
-                                {heroBanner?.button_text ?? (heroProduct ? `Shop ${heroProduct.name}` : 'Shop the collection')}
+                                {heroBanner?.button_text ??
+                                    (heroProduct ? `Shop ${heroProduct.name}` : 'Shop the collection')}
                             </Link>
                             {heroCategory && (
                                 <Link
@@ -123,7 +127,9 @@ export default function Home({
                             </div>
                             <div>
                                 <p className="font-medium text-[var(--color-ink)]">Secure checkout</p>
-                                <p className="mt-1 text-[var(--color-muted)]">Cards, bank transfer, or cash on delivery.</p>
+                                <p className="mt-1 text-[var(--color-muted)]">
+                                    Cards, bank transfer, or cash on delivery.
+                                </p>
                             </div>
                         </div>
                     </div>
@@ -143,7 +149,9 @@ export default function Home({
                                     <p className="text-[10px] tracking-[0.2em] text-[var(--color-muted)] uppercase">
                                         Featured
                                     </p>
-                                    <p className="mt-1 font-serif text-2xl text-[var(--color-ink)]">{heroProduct.name}</p>
+                                    <p className="mt-1 font-serif text-2xl text-[var(--color-ink)]">
+                                        {heroProduct.name}
+                                    </p>
                                     <p className="mt-0.5 text-sm text-[var(--color-muted)]">
                                         {formatMoney(heroProduct.price_cents, currency, exchangeRate)}
                                         {heroOnSale &&
@@ -169,12 +177,18 @@ export default function Home({
                             const content = (
                                 <>
                                     {banner.image_url && (
-                                        <ProductImage src={banner.image_url} alt="" className="h-44 w-full object-cover" />
+                                        <ProductImage
+                                            src={banner.image_url}
+                                            alt=""
+                                            className="h-44 w-full object-cover"
+                                        />
                                     )}
                                     <div className="p-6">
                                         <p className="font-serif text-3xl tracking-tight">{banner.title}</p>
                                         {banner.subtitle && (
-                                            <p className="mt-2 text-sm leading-6 text-[var(--color-muted)]">{banner.subtitle}</p>
+                                            <p className="mt-2 text-sm leading-6 text-[var(--color-muted)]">
+                                                {banner.subtitle}
+                                            </p>
                                         )}
                                         {banner.button_text && (
                                             <span className="mt-4 inline-flex rounded-full bg-[var(--color-moss)] px-5 py-2.5 text-sm font-medium text-white">
@@ -193,7 +207,10 @@ export default function Home({
                                     {content}
                                 </Link>
                             ) : (
-                                <div key={banner.id} className="overflow-hidden rounded-[2px] border border-[var(--color-line)] bg-surface">
+                                <div
+                                    key={banner.id}
+                                    className="overflow-hidden rounded-[2px] border border-[var(--color-line)] bg-surface"
+                                >
                                     {content}
                                 </div>
                             );
@@ -373,9 +390,14 @@ export default function Home({
                 <section className="mx-auto max-w-7xl px-5 pb-14 sm:px-8" aria-label="Highlights">
                     <div className="grid gap-5 md:grid-cols-3">
                         {blocks.map((block) => (
-                            <div key={block.id} className="rounded-[2px] border border-[var(--color-line)] bg-surface p-6">
+                            <div
+                                key={block.id}
+                                className="rounded-[2px] border border-[var(--color-line)] bg-surface p-6"
+                            >
                                 <p className="font-serif text-2xl tracking-tight">{block.title}</p>
-                                <p className="mt-3 text-sm leading-7 whitespace-pre-line text-[var(--color-muted)]">{block.content}</p>
+                                <p className="mt-3 text-sm leading-7 whitespace-pre-line text-[var(--color-muted)]">
+                                    {block.content}
+                                </p>
                             </div>
                         ))}
                     </div>

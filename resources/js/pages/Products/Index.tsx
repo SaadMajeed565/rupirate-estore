@@ -57,8 +57,7 @@ export default function ProductsIndex({
         category?.slug === activeCategory ? category : categories.find((c) => c.slug === activeCategory);
     const activeCategoryName = activeCategoryObject?.name;
     const activeSellerName = sellerOptions.find((s) => s.slug === activeSeller)?.store_name;
-    const activeFilterCount =
-        (activeCategory ? 1 : 0) + (activeSeller ? 1 : 0) + (filters?.q ? 1 : 0) + (sort ? 1 : 0);
+    const activeFilterCount = (activeCategory ? 1 : 0) + (activeSeller ? 1 : 0) + (filters?.q ? 1 : 0) + (sort ? 1 : 0);
 
     function navigate(overrides: Partial<Filters>) {
         const params = {
@@ -225,9 +224,7 @@ export default function ProductsIndex({
                     </p>
                     <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
                         <h1 className="font-serif text-4xl tracking-tight sm:text-5xl">
-                            {filters?.q
-                                ? `Results for “${filters.q}”`
-                                : (activeCategoryName ?? 'Shop')}
+                            {filters?.q ? `Results for “${filters.q}”` : (activeCategoryName ?? 'Shop')}
                         </h1>
                         <p className="text-sm text-[var(--color-muted)]" aria-live="polite">
                             {total} product{total === 1 ? '' : 's'}

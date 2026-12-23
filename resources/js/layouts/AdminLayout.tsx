@@ -158,7 +158,6 @@ const navIcons: Record<string, LucideIcon> = {
     settings: Settings,
 };
 
-
 type SearchResult = { kind: string; label: string; detail: string; href: string };
 
 function AdminSearch() {
@@ -252,9 +251,7 @@ function AdminSearch() {
                     className="absolute right-0 left-0 z-30 mt-2 overflow-hidden rounded-[2px] border border-[var(--color-line)] bg-surface shadow-lg"
                 >
                     {results.length === 0 ? (
-                        <p className="px-4 py-3 text-sm text-[var(--color-muted)]">
-                            No matches for “{query.trim()}”.
-                        </p>
+                        <p className="px-4 py-3 text-sm text-[var(--color-muted)]">No matches for “{query.trim()}”.</p>
                     ) : (
                         results.map((result, index) => (
                             <button
@@ -339,7 +336,12 @@ export default function AdminLayout({ title, active = 'dashboard', actions, chil
         .toUpperCase();
 
     return (
-        <div data-admin data-theme={theme?.code || 'atelier'} style={themeStyle} className="min-h-screen bg-canvas text-[var(--color-ink)]">
+        <div
+            data-admin
+            data-theme={theme?.code || 'atelier'}
+            style={themeStyle}
+            className="min-h-screen bg-canvas text-[var(--color-ink)]"
+        >
             <div className="lg:grid lg:min-h-screen lg:h-screen lg:h-dvh lg:overflow-hidden lg:grid-cols-[264px_minmax(0,1fr)]">
                 <aside className="border-b border-[var(--color-line)] bg-panel lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto lg:flex-col lg:border-b-0 lg:border-r">
                     <div className="flex items-start justify-between px-6 pt-7 pb-5">
@@ -361,19 +363,11 @@ export default function AdminLayout({ title, active = 'dashboard', actions, chil
                         </button>
                     </div>
 
-                    <nav
-                        className={`${navOpen ? 'block' : 'hidden'} flex-1 px-3 pb-5 lg:block`}
-                        aria-label="Admin"
-                    >
+                    <nav className={`${navOpen ? 'block' : 'hidden'} flex-1 px-3 pb-5 lg:block`} aria-label="Admin">
                         {groups.map((group) => {
-                            const groupBadge = group.items.reduce(
-                                (sum, item) => sum + (badges[item.key] ?? 0),
-                                0,
-                            );
+                            const groupBadge = group.items.reduce((sum, item) => sum + (badges[item.key] ?? 0), 0);
                             const hasActive = group.items.some((item) => active === item.key);
-                            const defaultOpen = ['Overview', 'Catalog', 'Sales', 'Customers'].includes(
-                                group.label,
-                            );
+                            const defaultOpen = ['Overview', 'Catalog', 'Sales', 'Customers'].includes(group.label);
                             const isOpen = hasActive || !(collapsed[group.label] ?? !defaultOpen);
                             return (
                                 <div key={group.label} className="mb-2 lg:mb-3">

@@ -29,7 +29,10 @@ function capitalize(value: string): string {
 }
 
 export default function AdminCustomerShow({ customer, groups = [], orders, stats }: Props) {
-    const form = useForm({ role: customer.role, customer_group_id: customer.customer_group_id ?? null as number | null });
+    const form = useForm({
+        role: customer.role,
+        customer_group_id: customer.customer_group_id ?? (null as number | null),
+    });
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
@@ -107,16 +110,25 @@ export default function AdminCustomerShow({ customer, groups = [], orders, stats
                                     <option value="admin">Admin</option>
                                 </select>
                             </FormField>
-                            <FormField label="Customer group" hint="Group prices apply to this customer. Default group when unassigned.">
+                            <FormField
+                                label="Customer group"
+                                hint="Group prices apply to this customer. Default group when unassigned."
+                            >
                                 <select
                                     value={form.data.customer_group_id ?? ''}
-                                    onChange={(e) => form.setData('customer_group_id', e.target.value ? Number(e.target.value) : null)}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'customer_group_id',
+                                            e.target.value ? Number(e.target.value) : null,
+                                        )
+                                    }
                                     className={selectClass}
                                 >
                                     <option value="">Default group</option>
                                     {groups.map((group) => (
                                         <option key={group.id} value={group.id}>
-                                            {group.name}{group.is_default ? ' (default)' : ''}
+                                            {group.name}
+                                            {group.is_default ? ' (default)' : ''}
                                         </option>
                                     ))}
                                 </select>

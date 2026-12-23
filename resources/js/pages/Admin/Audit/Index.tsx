@@ -93,7 +93,8 @@ export default function AuditIndex({
                         </button>
                     </form>
                     <p className="mt-3 text-sm text-[var(--color-muted)]">
-                        {total.toLocaleString()} entries match the structured filters. Text search narrows the page shown.
+                        {total.toLocaleString()} entries match the structured filters. Text search narrows the page
+                        shown.
                     </p>
                 </div>
                 <DataGrid
@@ -117,15 +118,22 @@ export default function AuditIndex({
                                         { label: 'Log', value: (entry) => entry.log_name ?? '' },
                                         {
                                             label: 'Subject',
-                                            value: (entry) => (entry.subject_type ? `${entry.subject_type} #${entry.subject_id ?? ''}` : ''),
+                                            value: (entry) =>
+                                                entry.subject_type
+                                                    ? `${entry.subject_type} #${entry.subject_id ?? ''}`
+                                                    : '',
                                         },
                                         {
                                             label: 'Causer',
-                                            value: (entry) => (entry.causer_type ? `${entry.causer_type} #${entry.causer_id ?? ''}` : 'system'),
+                                            value: (entry) =>
+                                                entry.causer_type
+                                                    ? `${entry.causer_type} #${entry.causer_id ?? ''}`
+                                                    : 'system',
                                         },
                                         {
                                             label: 'Properties',
-                                            value: (entry) => (entry.properties != null ? JSON.stringify(entry.properties) : ''),
+                                            value: (entry) =>
+                                                entry.properties != null ? JSON.stringify(entry.properties) : '',
                                         },
                                     ],
                                 ),
@@ -136,7 +144,9 @@ export default function AuditIndex({
                             key: 'when',
                             label: 'When',
                             sortValue: (entry) => entry.created_at,
-                            render: (entry) => <span className="whitespace-nowrap text-[var(--color-muted)]">{entry.created_at}</span>,
+                            render: (entry) => (
+                                <span className="whitespace-nowrap text-[var(--color-muted)]">{entry.created_at}</span>
+                            ),
                         },
                         {
                             key: 'description',
@@ -147,7 +157,9 @@ export default function AuditIndex({
                                     {entry.description}
                                     {entry.properties != null && (
                                         <details className="mt-1">
-                                            <summary className="cursor-pointer text-xs text-[var(--color-moss)]">Properties</summary>
+                                            <summary className="cursor-pointer text-xs text-[var(--color-moss)]">
+                                                Properties
+                                            </summary>
                                             <pre className="mt-1 max-w-xl overflow-x-auto rounded-[2px] bg-paper p-2 font-mono text-xs">
                                                 {JSON.stringify(entry.properties, null, 2)}
                                             </pre>
@@ -156,18 +168,26 @@ export default function AuditIndex({
                                 </>
                             ),
                         },
-                        { key: 'event', label: 'Event', hideOnMobile: true, sortValue: (entry) => entry.event ?? '', render: (entry) => entry.event ?? '—' },
+                        {
+                            key: 'event',
+                            label: 'Event',
+                            hideOnMobile: true,
+                            sortValue: (entry) => entry.event ?? '',
+                            render: (entry) => entry.event ?? '—',
+                        },
                         {
                             key: 'subject',
                             label: 'Subject',
                             hideOnMobile: true,
-                            render: (entry) => (entry.subject_type ? `${entry.subject_type} #${entry.subject_id ?? ''}` : '—'),
+                            render: (entry) =>
+                                entry.subject_type ? `${entry.subject_type} #${entry.subject_id ?? ''}` : '—',
                         },
                         {
                             key: 'causer',
                             label: 'Causer',
                             hideOnMobile: true,
-                            render: (entry) => (entry.causer_type ? `${entry.causer_type} #${entry.causer_id ?? ''}` : 'system'),
+                            render: (entry) =>
+                                entry.causer_type ? `${entry.causer_type} #${entry.causer_id ?? ''}` : 'system',
                         },
                     ]}
                 />

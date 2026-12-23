@@ -207,7 +207,11 @@ export default function StoreLayout({ children }: PropsWithChildren) {
                     className="mx-auto hidden max-w-7xl items-center gap-7 overflow-x-auto px-5 pb-3 text-sm whitespace-nowrap text-[var(--color-muted)] sm:px-8 md:flex"
                 >
                     {discoveryLinks.map((link) => (
-                        <Link key={link.href + link.label} href={link.href} className="transition hover:text-[var(--color-ink)]">
+                        <Link
+                            key={link.href + link.label}
+                            href={link.href}
+                            className="transition hover:text-[var(--color-ink)]"
+                        >
                             {link.label}
                         </Link>
                     ))}

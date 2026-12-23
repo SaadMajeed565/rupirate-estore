@@ -22,9 +22,7 @@ function stockState(product: Product): { label: string; tone: 'moss' | 'clay' | 
     }
     if (product.stock > 0) {
         const threshold = product.low_stock_threshold ?? 5;
-        return product.stock <= threshold
-            ? { label: 'Low stock', tone: 'clay' }
-            : { label: 'In stock', tone: 'moss' };
+        return product.stock <= threshold ? { label: 'Low stock', tone: 'clay' } : { label: 'In stock', tone: 'moss' };
     }
     if (product.backorder_policy === 'allow' || product.backorder_policy === 'notify') {
         return { label: 'Available on backorder', tone: 'muted' };
@@ -100,7 +98,8 @@ export function ProductCard({
                 )}
                 <div className="mt-2.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
                     <p className="text-base font-medium text-[var(--color-ink)]">
-                        {product.price_cents === 0 && (product.product_type === 'grouped' || product.product_type === 'bundle')
+                        {product.price_cents === 0 &&
+                        (product.product_type === 'grouped' || product.product_type === 'bundle')
                             ? 'Price varies'
                             : formatMoney(product.price_cents, currency, exchangeRate)}
                     </p>

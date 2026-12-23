@@ -1,12 +1,7 @@
 import { router, useForm, usePage } from '@inertiajs/react';
 import DataGrid, { exportSelectionCsv } from '../../../components/admin/DataGrid';
 import StatusBadge from '../../../components/admin/StatusBadge';
-import FormSection, {
-    FormField,
-    cardClass,
-    inputClass,
-    primaryButtonClass,
-} from '../../../components/admin/FormField';
+import FormSection, { FormField, cardClass, inputClass, primaryButtonClass } from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
 import AdminTabs from '../../../components/admin/AdminTabs';
 import { developersTabs } from '../../../components/admin/hubs';
@@ -62,7 +57,9 @@ export default function Tokens({ tokens, abilities }: { tokens: Token[]; abiliti
 
             {plainToken && (
                 <div className="mb-6 rounded-[2px] border border-success-line bg-success-soft px-5 py-4">
-                    <p className="text-sm font-medium text-success">Copy this token now — it will not be shown again.</p>
+                    <p className="text-sm font-medium text-success">
+                        Copy this token now — it will not be shown again.
+                    </p>
                     <code className="mt-2 block overflow-x-auto rounded-[2px] bg-surface px-3 py-2 font-mono text-sm break-all">
                         {plainToken}
                     </code>
@@ -70,7 +67,10 @@ export default function Tokens({ tokens, abilities }: { tokens: Token[]; abiliti
             )}
 
             <form onSubmit={submit} className="mb-8 max-w-4xl">
-                <FormSection title="Issue a token" description="Name it after the client or integration that will use it.">
+                <FormSection
+                    title="Issue a token"
+                    description="Name it after the client or integration that will use it."
+                >
                     <div className="grid gap-5">
                         <div className="grid gap-5 sm:grid-cols-2">
                             <FormField label="Name" required error={form.errors.name}>
@@ -81,7 +81,11 @@ export default function Tokens({ tokens, abilities }: { tokens: Token[]; abiliti
                                     placeholder="Warehouse sync"
                                 />
                             </FormField>
-                            <FormField label="Expires in days" error={form.errors.expires_in_days} hint="Leave blank for no expiry.">
+                            <FormField
+                                label="Expires in days"
+                                error={form.errors.expires_in_days}
+                                hint="Leave blank for no expiry."
+                            >
                                 <input
                                     type="number"
                                     min={1}
@@ -161,7 +165,9 @@ export default function Tokens({ tokens, abilities }: { tokens: Token[]; abiliti
                             render: (token) => (
                                 <span className="font-medium">
                                     {token.name}
-                                    <span className="block text-xs font-normal text-[var(--color-muted)]">Created {token.created_at}</span>
+                                    <span className="block text-xs font-normal text-[var(--color-muted)]">
+                                        Created {token.created_at}
+                                    </span>
                                 </span>
                             ),
                         },
@@ -185,14 +191,18 @@ export default function Tokens({ tokens, abilities }: { tokens: Token[]; abiliti
                             label: 'Last used',
                             hideOnMobile: true,
                             sortValue: (token) => token.last_used_at ?? '',
-                            render: (token) => <span className="text-[var(--color-muted)]">{token.last_used_at ?? 'Never'}</span>,
+                            render: (token) => (
+                                <span className="text-[var(--color-muted)]">{token.last_used_at ?? 'Never'}</span>
+                            ),
                         },
                         {
                             key: 'expires',
                             label: 'Expires',
                             hideOnMobile: true,
                             sortValue: (token) => token.expires_at ?? '',
-                            render: (token) => <span className="text-[var(--color-muted)]">{token.expires_at ?? 'No expiry'}</span>,
+                            render: (token) => (
+                                <span className="text-[var(--color-muted)]">{token.expires_at ?? 'No expiry'}</span>
+                            ),
                         },
                         {
                             key: 'actions',

@@ -53,7 +53,9 @@ export default function ReportsIndex({
         router.get(`/admin/reports?${query(selected)}`, {}, { preserveScroll: true });
     }
 
-    const moneySeries = selected.startsWith('sales') || ['tax', 'shipping', 'refunds', 'customers_top', 'coupon_usage', 'abandoned_carts'].includes(selected);
+    const moneySeries =
+        selected.startsWith('sales') ||
+        ['tax', 'shipping', 'refunds', 'customers_top', 'coupon_usage', 'abandoned_carts'].includes(selected);
 
     return (
         <AdminLayout title="Reports" active="reports">
@@ -62,15 +64,29 @@ export default function ReportsIndex({
                     <form onSubmit={apply} className="flex flex-wrap items-end gap-4">
                         <label className="grid gap-1 text-sm">
                             <span className="text-[var(--color-muted)]">From</span>
-                            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={inputClass} />
+                            <input
+                                type="date"
+                                value={from}
+                                onChange={(e) => setFrom(e.target.value)}
+                                className={inputClass}
+                            />
                         </label>
                         <label className="grid gap-1 text-sm">
                             <span className="text-[var(--color-muted)]">To</span>
-                            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={inputClass} />
+                            <input
+                                type="date"
+                                value={to}
+                                onChange={(e) => setTo(e.target.value)}
+                                className={inputClass}
+                            />
                         </label>
                         <label className="grid gap-1 text-sm">
                             <span className="text-[var(--color-muted)]">Channel</span>
-                            <select value={channelId} onChange={(e) => setChannelId(e.target.value)} className={selectClass}>
+                            <select
+                                value={channelId}
+                                onChange={(e) => setChannelId(e.target.value)}
+                                className={selectClass}
+                            >
                                 <option value="">All channels</option>
                                 {channels.map((channel) => (
                                     <option key={channel.id} value={channel.id}>
@@ -83,7 +99,10 @@ export default function ReportsIndex({
                             Apply filters
                         </button>
                         {table && (
-                            <a href={`/admin/reports/${selected}/export?${query(selected)}`} className={secondaryButtonClass}>
+                            <a
+                                href={`/admin/reports/${selected}/export?${query(selected)}`}
+                                className={secondaryButtonClass}
+                            >
                                 Export CSV
                             </a>
                         )}
@@ -112,8 +131,8 @@ export default function ReportsIndex({
                             <p className="mt-2 text-sm text-danger">Traffic report unavailable: {traffic.error}</p>
                         ) : (
                             <p className="mt-2 text-sm text-[var(--color-muted)]">
-                                {traffic.visitors?.toLocaleString()} visitors · {traffic.page_views?.toLocaleString()} page
-                                views in range.
+                                {traffic.visitors?.toLocaleString()} visitors · {traffic.page_views?.toLocaleString()}{' '}
+                                page views in range.
                             </p>
                         )}
                     </section>
@@ -122,17 +141,18 @@ export default function ReportsIndex({
                 {table && (
                     <section className={cardClass}>
                         <div className="p-6 pb-0">
-                        <h2 className="font-serif text-2xl tracking-tight">{table.title}</h2>
-                        <div className="mt-5">
-                            <BarChart
-                                series={table.series}
-                                formatValue={
-                                    moneySeries
-                                        ? (value) => (value / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })
-                                        : undefined
-                                }
-                            />
-                        </div>
+                            <h2 className="font-serif text-2xl tracking-tight">{table.title}</h2>
+                            <div className="mt-5">
+                                <BarChart
+                                    series={table.series}
+                                    formatValue={
+                                        moneySeries
+                                            ? (value) =>
+                                                  (value / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })
+                                            : undefined
+                                    }
+                                />
+                            </div>
                         </div>
                         <div className="mt-6">
                             <DataGrid
@@ -167,7 +187,9 @@ export default function ReportsIndex({
                                         const numeric = Number(value.replaceAll(',', ''));
                                         return value.trim() !== '' && Number.isFinite(numeric) ? numeric : value;
                                     },
-                                    render: (row: { cells: string[] }) => <span className="tabular-nums">{row.cells[cellIndex] ?? ''}</span>,
+                                    render: (row: { cells: string[] }) => (
+                                        <span className="tabular-nums">{row.cells[cellIndex] ?? ''}</span>
+                                    ),
                                 }))}
                             />
                         </div>

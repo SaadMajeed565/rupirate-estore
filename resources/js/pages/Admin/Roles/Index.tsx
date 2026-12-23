@@ -145,7 +145,11 @@ export default function RolesIndex({
                                 />
                             </FormField>
                             <FormField label="Permissions">
-                                <PermissionPicker permissions={permissions} chosen={form.data.permissions} onToggle={toggle} />
+                                <PermissionPicker
+                                    permissions={permissions}
+                                    chosen={form.data.permissions}
+                                    onToggle={toggle}
+                                />
                             </FormField>
                             <div>
                                 <button type="submit" disabled={form.processing} className={primaryButtonClass}>
@@ -248,7 +252,11 @@ export default function RolesIndex({
                                     key: 'account-role',
                                     label: 'Account role',
                                     sortValue: (user) => user.role,
-                                    render: (user) => <StatusBadge tone={user.role === 'admin' ? 'moss' : 'slate'}>{user.role}</StatusBadge>,
+                                    render: (user) => (
+                                        <StatusBadge tone={user.role === 'admin' ? 'moss' : 'slate'}>
+                                            {user.role}
+                                        </StatusBadge>
+                                    ),
                                 },
                                 {
                                     key: 'assigned-roles',
@@ -256,7 +264,11 @@ export default function RolesIndex({
                                     hideOnMobile: true,
                                     sortValue: (user) => user.roles.join(', '),
                                     render: (user) =>
-                                        user.roles.length === 0 ? <span className="text-[var(--color-muted)]">none</span> : user.roles.join(', '),
+                                        user.roles.length === 0 ? (
+                                            <span className="text-[var(--color-muted)]">none</span>
+                                        ) : (
+                                            user.roles.join(', ')
+                                        ),
                                 },
                             ]}
                         />

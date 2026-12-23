@@ -101,8 +101,7 @@ export function LoyaltySection({
                                 {row.expires_at && row.remaining_points > 0 && (
                                     <span className="text-[var(--color-muted)]">
                                         {' '}
-                                        · {row.remaining_points} pts expire{' '}
-                                        {formatDateShort(row.expires_at)}
+                                        · {row.remaining_points} pts expire {formatDateShort(row.expires_at)}
                                     </span>
                                 )}
                                 {row.created_at && (
@@ -112,7 +111,11 @@ export function LoyaltySection({
                                 )}
                             </span>
                             <span className="text-right">
-                                <span className={row.points >= 0 ? 'text-[var(--color-moss)]' : 'text-[var(--color-clay)]'}>
+                                <span
+                                    className={
+                                        row.points >= 0 ? 'text-[var(--color-moss)]' : 'text-[var(--color-clay)]'
+                                    }
+                                >
                                     {row.points >= 0 ? '+' : ''}
                                     {row.points} pts
                                 </span>

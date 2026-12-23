@@ -68,7 +68,12 @@ export const developersTabs: AdminTab[] = [
  */
 export const marketplaceTabs: AdminTab[] = [
     { key: 'sellers', label: 'Sellers', href: '/admin/marketplace/sellers', badgeKey: 'marketplace-sellers' },
-    { key: 'approvals', label: 'Product approvals', href: '/admin/marketplace/approvals', badgeKey: 'marketplace-approvals' },
+    {
+        key: 'approvals',
+        label: 'Product approvals',
+        href: '/admin/marketplace/approvals',
+        badgeKey: 'marketplace-approvals',
+    },
     { key: 'payouts', label: 'Payouts', href: '/admin/marketplace/payouts', badgeKey: 'marketplace-payouts' },
     { key: 'settings', label: 'Settings', href: '/admin/marketplace/settings' },
 ];

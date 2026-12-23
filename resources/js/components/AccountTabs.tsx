@@ -9,7 +9,10 @@ export type AccountTab = { key: string; label: string; href: string; count?: num
  */
 export default function AccountTabs({ tabs, active }: { tabs: AccountTab[]; active: string }) {
     return (
-        <nav aria-label="Account sections" className="-mx-1 mb-6 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <nav
+            aria-label="Account sections"
+            className="-mx-1 mb-6 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
             <div className="flex min-w-max gap-1 border-b border-[var(--color-line)]">
                 {tabs.map((tab) => {
                     const isActive = tab.key === active;

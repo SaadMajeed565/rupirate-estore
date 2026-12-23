@@ -9,7 +9,7 @@ type Props = {
     onCancel?: () => void;
 };
 
-export default function CustomerGroupForm({ group, prices = [], products, onCancel}: Props) {
+export default function CustomerGroupForm({ group, prices = [], products, onCancel }: Props) {
     const isEdit = Boolean(group);
     const form = useForm({
         name: group?.name ?? '',
@@ -35,31 +35,70 @@ export default function CustomerGroupForm({ group, prices = [], products, onCanc
     function submit(e: React.FormEvent) {
         e.preventDefault();
         if (isEdit && group) {
-            form.post(`/admin/customer-groups/${group.id}`, { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
+            form.post(`/admin/customer-groups/${group.id}`, {
+                preserveScroll: true,
+                preserveState: Boolean(onCancel),
+                onSuccess: () => onCancel?.(),
+            });
         } else {
-            form.post('/admin/customer-groups', { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
+            form.post('/admin/customer-groups', {
+                preserveScroll: true,
+                preserveState: Boolean(onCancel),
+                onSuccess: () => onCancel?.(),
+            });
         }
     }
 
     return (
         <form onSubmit={submit} className="max-w-4xl space-y-6">
-            <FormSection title="Group details" description="Guests and customers without a group use the default group.">
+            <FormSection
+                title="Group details"
+                description="Guests and customers without a group use the default group."
+            >
                 <div className="grid gap-5 sm:grid-cols-2">
                     <FormField label="Name" required error={form.errors.name}>
-                        <input value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} className={inputClass} placeholder="Wholesale" />
+                        <input
+                            value={form.data.name}
+                            onChange={(e) => form.setData('name', e.target.value)}
+                            className={inputClass}
+                            placeholder="Wholesale"
+                        />
                     </FormField>
-                    <FormField label="Code" required error={form.errors.code} hint="Stable identifier, snapshotted on orders.">
-                        <input value={form.data.code} onChange={(e) => form.setData('code', e.target.value)} className={inputClass} placeholder="wholesale" />
+                    <FormField
+                        label="Code"
+                        required
+                        error={form.errors.code}
+                        hint="Stable identifier, snapshotted on orders."
+                    >
+                        <input
+                            value={form.data.code}
+                            onChange={(e) => form.setData('code', e.target.value)}
+                            className={inputClass}
+                            placeholder="wholesale"
+                        />
                     </FormField>
                     <FormField label="Description" error={form.errors.description}>
-                        <input value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} className={inputClass} />
+                        <input
+                            value={form.data.description}
+                            onChange={(e) => form.setData('description', e.target.value)}
+                            className={inputClass}
+                        />
                     </FormField>
                     <FormField label="Position" error={form.errors.position}>
-                        <input type="number" value={form.data.position} onChange={(e) => form.setData('position', Number(e.target.value))} className={inputClass} />
+                        <input
+                            type="number"
+                            value={form.data.position}
+                            onChange={(e) => form.setData('position', Number(e.target.value))}
+                            className={inputClass}
+                        />
                     </FormField>
                 </div>
                 <label className="mt-5 flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={form.data.is_default} onChange={(e) => form.setData('is_default', e.target.checked)} />
+                    <input
+                        type="checkbox"
+                        checked={form.data.is_default}
+                        onChange={(e) => form.setData('is_default', e.target.checked)}
+                    />
                     Default group (guests and unassigned customers)
                 </label>
             </FormSection>
@@ -113,7 +152,12 @@ export default function CustomerGroupForm({ group, prices = [], products, onCanc
                             )}
                             <button
                                 type="button"
-                                onClick={() => form.setData('prices', form.data.prices.filter((_, i) => i !== index))}
+                                onClick={() =>
+                                    form.setData(
+                                        'prices',
+                                        form.data.prices.filter((_, i) => i !== index),
+                                    )
+                                }
                                 className={secondaryButtonClass}
                             >
                                 Remove

@@ -165,18 +165,22 @@ function QuoteCard({ quote }: { quote: Quote }) {
                         <button
                             type="button"
                             onClick={() =>
-                                router.post(`/admin/extensions/quotes/${quote.id}`, {
-                                    action: 'quote',
-                                    item_ids: quote.items.map((item) => item.id),
-                                    unit_prices_cents: quote.items.map((item) =>
-                                        Math.round(Number(prices[item.id] || 0) * 100),
-                                    ),
-                                    discount_cents: Math.round(Number(discount || 0) * 100),
-                                    shipping_cents: Math.round(Number(shipping || 0) * 100),
-                                    tax_cents: Math.round(Number(tax || 0) * 100),
-                                    valid_days: Number(validDays),
-                                    admin_note: note || null,
-                                }, { preserveScroll: true })
+                                router.post(
+                                    `/admin/extensions/quotes/${quote.id}`,
+                                    {
+                                        action: 'quote',
+                                        item_ids: quote.items.map((item) => item.id),
+                                        unit_prices_cents: quote.items.map((item) =>
+                                            Math.round(Number(prices[item.id] || 0) * 100),
+                                        ),
+                                        discount_cents: Math.round(Number(discount || 0) * 100),
+                                        shipping_cents: Math.round(Number(shipping || 0) * 100),
+                                        tax_cents: Math.round(Number(tax || 0) * 100),
+                                        valid_days: Number(validDays),
+                                        admin_note: note || null,
+                                    },
+                                    { preserveScroll: true },
+                                )
                             }
                             className={primaryButtonClass}
                         >
@@ -185,10 +189,14 @@ function QuoteCard({ quote }: { quote: Quote }) {
                         <button
                             type="button"
                             onClick={() =>
-                                router.post(`/admin/extensions/quotes/${quote.id}`, {
-                                    action: 'reject',
-                                    admin_note: note || null,
-                                }, { preserveScroll: true })
+                                router.post(
+                                    `/admin/extensions/quotes/${quote.id}`,
+                                    {
+                                        action: 'reject',
+                                        admin_note: note || null,
+                                    },
+                                    { preserveScroll: true },
+                                )
                             }
                             className="text-[var(--color-clay)] underline underline-offset-4"
                         >

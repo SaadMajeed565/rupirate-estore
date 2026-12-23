@@ -11,7 +11,9 @@ export default function Create() {
                     <h2 className="font-serif text-2xl text-[var(--color-ink)]">New attribute</h2>
                     <p className="mt-1 text-sm text-[var(--color-muted)]">Define the attribute and its options.</p>
                 </div>
-                <Link href="/admin/catalog-structure?tab=attributes" className={secondaryButtonClass}>Back to attributes</Link>
+                <Link href="/admin/catalog-structure?tab=attributes" className={secondaryButtonClass}>
+                    Back to attributes
+                </Link>
             </div>
             <AttributeForm />
         </AdminLayout>

@@ -24,9 +24,13 @@ export default function Index({ methods }: { methods: Paginator<PaymentMethod> }
             <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <h2 className="font-serif text-2xl text-[var(--color-ink)]">Payment methods</h2>
-                    <p className="mt-1 text-sm text-[var(--color-muted)]">Enabled methods appear at checkout in this order. Offline orders stay pending until marked paid.</p>
+                    <p className="mt-1 text-sm text-[var(--color-muted)]">
+                        Enabled methods appear at checkout in this order. Offline orders stay pending until marked paid.
+                    </p>
                 </div>
-                <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>New offline method</button>
+                <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>
+                    New offline method
+                </button>
             </div>
             <div className={`${cardClass} overflow-hidden`}>
                 <DataGrid
@@ -42,12 +46,16 @@ export default function Index({ methods }: { methods: Paginator<PaymentMethod> }
                             value: 'export',
                             label: 'Export selected CSV',
                             run: (ids) =>
-                                exportSelectionCsv('payment-methods.csv', methods.data.filter((m) => ids.includes(m.id)), [
-                                    { label: 'Title', value: (m) => m.title },
-                                    { label: 'Code', value: (m) => m.code },
-                                    { label: 'Kind', value: (m) => m.kind },
-                                    { label: 'Status', value: (m) => (m.is_enabled ? 'Enabled' : 'Disabled') },
-                                ]),
+                                exportSelectionCsv(
+                                    'payment-methods.csv',
+                                    methods.data.filter((m) => ids.includes(m.id)),
+                                    [
+                                        { label: 'Title', value: (m) => m.title },
+                                        { label: 'Code', value: (m) => m.code },
+                                        { label: 'Kind', value: (m) => m.kind },
+                                        { label: 'Status', value: (m) => (m.is_enabled ? 'Enabled' : 'Disabled') },
+                                    ],
+                                ),
                         },
                     ]}
                     columns={[
@@ -58,16 +66,28 @@ export default function Index({ methods }: { methods: Paginator<PaymentMethod> }
                             render: (m) => (
                                 <span className="font-medium">
                                     {m.title}
-                                    <span className="block text-xs font-normal text-[var(--color-muted)]">{m.code}</span>
+                                    <span className="block text-xs font-normal text-[var(--color-muted)]">
+                                        {m.code}
+                                    </span>
                                 </span>
                             ),
                         },
-                        { key: 'kind', label: 'Kind', hideOnMobile: true, sortValue: (m) => m.kind, render: (m) => <span className="capitalize">{m.kind}</span> },
+                        {
+                            key: 'kind',
+                            label: 'Kind',
+                            hideOnMobile: true,
+                            sortValue: (m) => m.kind,
+                            render: (m) => <span className="capitalize">{m.kind}</span>,
+                        },
                         {
                             key: 'status',
                             label: 'Status',
                             sortValue: (m) => (m.is_enabled ? 'enabled' : 'disabled'),
-                            render: (m) => <StatusBadge tone={m.is_enabled ? 'moss' : 'slate'}>{m.is_enabled ? 'Enabled' : 'Disabled'}</StatusBadge>,
+                            render: (m) => (
+                                <StatusBadge tone={m.is_enabled ? 'moss' : 'slate'}>
+                                    {m.is_enabled ? 'Enabled' : 'Disabled'}
+                                </StatusBadge>
+                            ),
                         },
                         {
                             key: 'actions',
@@ -75,9 +95,17 @@ export default function Index({ methods }: { methods: Paginator<PaymentMethod> }
                             align: 'right',
                             render: (m) => (
                                 <div className="flex justify-end gap-2">
-                                    <button type="button" onClick={() => setDrawer(m)} className={secondaryButtonClass}>Edit</button>
+                                    <button type="button" onClick={() => setDrawer(m)} className={secondaryButtonClass}>
+                                        Edit
+                                    </button>
                                     {!BUILTIN.includes(m.code) && (
-                                        <button type="button" className="inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft" onClick={() => destroy(m)}>Delete</button>
+                                        <button
+                                            type="button"
+                                            className="inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft"
+                                            onClick={() => destroy(m)}
+                                        >
+                                            Delete
+                                        </button>
                                     )}
                                 </div>
                             ),
@@ -91,7 +119,13 @@ export default function Index({ methods }: { methods: Paginator<PaymentMethod> }
                 open={drawer !== null}
                 onClose={() => setDrawer(null)}
             >
-                {drawer && <PaymentMethodForm key={drawer === 'new' ? 'new' : drawer.id} method={drawer === 'new' ? undefined : drawer} onCancel={() => setDrawer(null)} />}
+                {drawer && (
+                    <PaymentMethodForm
+                        key={drawer === 'new' ? 'new' : drawer.id}
+                        method={drawer === 'new' ? undefined : drawer}
+                        onCancel={() => setDrawer(null)}
+                    />
+                )}
             </AdminDrawer>
         </AdminLayout>
     );

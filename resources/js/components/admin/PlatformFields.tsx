@@ -11,7 +11,14 @@ type Props = {
 };
 
 /** Channel visibility + per-locale name/description, shared by product and category forms. */
-export default function PlatformFields({ channels, locales, channelIds, translations, onChannelIds, onTranslations }: Props) {
+export default function PlatformFields({
+    channels,
+    locales,
+    channelIds,
+    translations,
+    onChannelIds,
+    onTranslations,
+}: Props) {
     const translatableLocales = locales.filter((locale) => !locale.is_default);
     function translationFor(code: string): Translation {
         return translations.find((t) => t.locale_code === code) ?? { locale_code: code, name: '', description: '' };
@@ -75,7 +82,9 @@ export default function PlatformFields({ channels, locales, channelIds, translat
                                     <FormField label={`Description (${locale.name})`}>
                                         <textarea
                                             value={translation.description ?? ''}
-                                            onChange={(e) => setTranslation(locale.code, { description: e.target.value })}
+                                            onChange={(e) =>
+                                                setTranslation(locale.code, { description: e.target.value })
+                                            }
                                             className={`${inputClass} min-h-20 resize-y`}
                                             dir={locale.direction}
                                         />

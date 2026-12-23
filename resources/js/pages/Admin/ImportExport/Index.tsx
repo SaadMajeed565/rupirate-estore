@@ -26,11 +26,23 @@ type ImportRun = {
 };
 
 const exports_ = [
-    { kind: 'products', label: 'Products', note: 'Same columns as the import template, so an export can be edited and re-imported.' },
-    { kind: 'customers', label: 'Customers', note: 'Accounts with order count and total spent. Passwords are never exported.' },
+    {
+        kind: 'products',
+        label: 'Products',
+        note: 'Same columns as the import template, so an export can be edited and re-imported.',
+    },
+    {
+        kind: 'customers',
+        label: 'Customers',
+        note: 'Accounts with order count and total spent. Passwords are never exported.',
+    },
     { kind: 'orders', label: 'Orders', note: 'Order totals, tax, shipping, coupon and method snapshots.' },
     { kind: 'tax-rates', label: 'Tax rates', note: 'Tax categories with their country/state/postcode rates.' },
-    { kind: 'template', label: 'Product import template', note: 'Headings plus one example row to delete before importing.' },
+    {
+        kind: 'template',
+        label: 'Product import template',
+        note: 'Headings plus one example row to delete before importing.',
+    },
 ];
 
 function tone(status: string) {
@@ -72,10 +84,16 @@ export default function ImportExportIndex({
                                 <p className="font-medium">{item.label}</p>
                                 <p className="mt-1 text-sm text-[var(--color-muted)]">{item.note}</p>
                                 <div className="mt-3 flex gap-2">
-                                    <a href={`/admin/import-export/export/${item.kind}?format=csv`} className={secondaryButtonClass}>
+                                    <a
+                                        href={`/admin/import-export/export/${item.kind}?format=csv`}
+                                        className={secondaryButtonClass}
+                                    >
                                         CSV
                                     </a>
-                                    <a href={`/admin/import-export/export/${item.kind}?format=xlsx`} className={secondaryButtonClass}>
+                                    <a
+                                        href={`/admin/import-export/export/${item.kind}?format=xlsx`}
+                                        className={secondaryButtonClass}
+                                    >
                                         XLSX
                                     </a>
                                 </div>
@@ -108,8 +126,16 @@ export default function ImportExportIndex({
                                 Dry run — validate and report only, write nothing
                             </label>
                             <div>
-                                <button type="submit" disabled={form.processing || !form.data.file} className={primaryButtonClass}>
-                                    {form.processing ? 'Importing...' : form.data.dry_run ? 'Run dry run' : 'Import products'}
+                                <button
+                                    type="submit"
+                                    disabled={form.processing || !form.data.file}
+                                    className={primaryButtonClass}
+                                >
+                                    {form.processing
+                                        ? 'Importing...'
+                                        : form.data.dry_run
+                                          ? 'Run dry run'
+                                          : 'Import products'}
                                 </button>
                             </div>
                         </div>
@@ -133,18 +159,22 @@ export default function ImportExportIndex({
                                 value: 'export',
                                 label: 'Export selected CSV',
                                 run: (ids) =>
-                                    exportSelectionCsv('import-runs.csv', runs.filter((run) => ids.includes(run.id)), [
-                                        { label: 'File', value: (run) => run.filename },
-                                        { label: 'Format', value: (run) => run.format },
-                                        { label: 'Dry run', value: (run) => (run.dry_run ? 'yes' : 'no') },
-                                        { label: 'Status', value: (run) => run.status },
-                                        { label: 'Total rows', value: (run) => run.total_rows },
-                                        { label: 'Created', value: (run) => run.created_count },
-                                        { label: 'Updated', value: (run) => run.updated_count },
-                                        { label: 'Skipped', value: (run) => run.skipped_count },
-                                        { label: 'Errors', value: (run) => run.error_count },
-                                        { label: 'Date', value: (run) => run.created_at },
-                                    ]),
+                                    exportSelectionCsv(
+                                        'import-runs.csv',
+                                        runs.filter((run) => ids.includes(run.id)),
+                                        [
+                                            { label: 'File', value: (run) => run.filename },
+                                            { label: 'Format', value: (run) => run.format },
+                                            { label: 'Dry run', value: (run) => (run.dry_run ? 'yes' : 'no') },
+                                            { label: 'Status', value: (run) => run.status },
+                                            { label: 'Total rows', value: (run) => run.total_rows },
+                                            { label: 'Created', value: (run) => run.created_count },
+                                            { label: 'Updated', value: (run) => run.updated_count },
+                                            { label: 'Skipped', value: (run) => run.skipped_count },
+                                            { label: 'Errors', value: (run) => run.error_count },
+                                            { label: 'Date', value: (run) => run.created_at },
+                                        ],
+                                    ),
                             },
                         ]}
                         columns={[
@@ -172,8 +202,8 @@ export default function ImportExportIndex({
                                 sortValue: (run) => run.total_rows,
                                 render: (run) => (
                                     <span className="text-[var(--color-muted)]">
-                                        {run.total_rows} rows · {run.created_count} created · {run.updated_count} updated ·{' '}
-                                        {run.skipped_count} skipped · {run.error_count} errors
+                                        {run.total_rows} rows · {run.created_count} created · {run.updated_count}{' '}
+                                        updated · {run.skipped_count} skipped · {run.error_count} errors
                                     </span>
                                 ),
                             },

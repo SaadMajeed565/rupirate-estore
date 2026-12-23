@@ -17,7 +17,11 @@ export default function Index({ brands, filters }: Props) {
     const status = filters.status ?? '';
     const sort = filters.sort ?? 'name';
     function apply(next: Partial<{ q: string; status: string; sort: string }>) {
-        router.get('/admin/brands', { q, status, sort, ...next }, { preserveState: true, preserveScroll: true, replace: true });
+        router.get(
+            '/admin/brands',
+            { q, status, sort, ...next },
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
     }
     function destroy(brand: Brand) {
         if (!confirm(`Delete brand "${brand.name}"? Its products keep selling; their brand is cleared.`)) return;
@@ -32,24 +36,42 @@ export default function Index({ brands, filters }: Props) {
                     <h2 className="font-serif text-2xl text-[var(--color-ink)]">Brands</h2>
                     <p className="mt-1 text-sm text-[var(--color-muted)]">Makers your customers can shop by.</p>
                 </div>
-                <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>New brand</button>
+                <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>
+                    New brand
+                </button>
             </div>
             <div className={`${cardClass} overflow-hidden`}>
                 <div className="border-b border-[var(--color-line)] px-6 py-5">
-                    <form className="grid gap-3 md:grid-cols-[1fr_180px_180px_auto]" onSubmit={(e) => { e.preventDefault(); apply({ q: new FormData(e.currentTarget).get('q')?.toString() ?? '' }); }}>
+                    <form
+                        className="grid gap-3 md:grid-cols-[1fr_180px_180px_auto]"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            apply({ q: new FormData(e.currentTarget).get('q')?.toString() ?? '' });
+                        }}
+                    >
                         <input name="q" defaultValue={q} placeholder="Search name or slug..." className={inputClass} />
-                        <select value={status} onChange={(e) => apply({ status: e.target.value })} className={`${inputClass} bg-surface`}>
+                        <select
+                            value={status}
+                            onChange={(e) => apply({ status: e.target.value })}
+                            className={`${inputClass} bg-surface`}
+                        >
                             <option value="">All statuses</option>
                             <option value="active">Active</option>
                             <option value="inactive">Inactive</option>
                         </select>
-                        <select value={sort} onChange={(e) => apply({ sort: e.target.value })} className={`${inputClass} bg-surface`}>
+                        <select
+                            value={sort}
+                            onChange={(e) => apply({ sort: e.target.value })}
+                            className={`${inputClass} bg-surface`}
+                        >
                             <option value="name">Name</option>
                             <option value="products">Most products</option>
                             <option value="newest">Newest</option>
                             <option value="oldest">Oldest</option>
                         </select>
-                        <button type="submit" className={secondaryButtonClass}>Search</button>
+                        <button type="submit" className={secondaryButtonClass}>
+                            Search
+                        </button>
                     </form>
                 </div>
                 <DataGrid
@@ -65,14 +87,24 @@ export default function Index({ brands, filters }: Props) {
                             value: 'export',
                             label: 'Export selected CSV',
                             run: (ids) =>
-                                exportSelectionCsv('brands.csv', brands.data.filter((b) => ids.includes(b.id)), [
-                                    { label: 'Name', value: (b) => b.name },
-                                    { label: 'Slug', value: (b) => b.slug },
-                                    { label: 'Products', value: (b) => b.products_count ?? 0 },
-                                    { label: 'Status', value: (b) => (b.is_active ? 'Active' : 'Inactive') },
-                                ]),
+                                exportSelectionCsv(
+                                    'brands.csv',
+                                    brands.data.filter((b) => ids.includes(b.id)),
+                                    [
+                                        { label: 'Name', value: (b) => b.name },
+                                        { label: 'Slug', value: (b) => b.slug },
+                                        { label: 'Products', value: (b) => b.products_count ?? 0 },
+                                        { label: 'Status', value: (b) => (b.is_active ? 'Active' : 'Inactive') },
+                                    ],
+                                ),
                         },
-                        { value: 'delete', label: 'Delete', confirm: 'Delete {count} selected brands? Their products keep selling; their brand is cleared.', run: bulk('delete') },
+                        {
+                            value: 'delete',
+                            label: 'Delete',
+                            confirm:
+                                'Delete {count} selected brands? Their products keep selling; their brand is cleared.',
+                            run: bulk('delete'),
+                        },
                     ]}
                     columns={[
                         {
@@ -86,12 +118,22 @@ export default function Index({ brands, filters }: Props) {
                                 </>
                             ),
                         },
-                        { key: 'products', label: 'Products', hideOnMobile: true, sortValue: (b) => b.products_count ?? 0, render: (b) => b.products_count ?? 0 },
+                        {
+                            key: 'products',
+                            label: 'Products',
+                            hideOnMobile: true,
+                            sortValue: (b) => b.products_count ?? 0,
+                            render: (b) => b.products_count ?? 0,
+                        },
                         {
                             key: 'status',
                             label: 'Status',
                             sortValue: (b) => (b.is_active ? 'active' : 'inactive'),
-                            render: (b) => <StatusBadge tone={b.is_active ? 'moss' : 'slate'}>{b.is_active ? 'Active' : 'Inactive'}</StatusBadge>,
+                            render: (b) => (
+                                <StatusBadge tone={b.is_active ? 'moss' : 'slate'}>
+                                    {b.is_active ? 'Active' : 'Inactive'}
+                                </StatusBadge>
+                            ),
                         },
                         {
                             key: 'actions',
@@ -99,8 +141,16 @@ export default function Index({ brands, filters }: Props) {
                             align: 'right',
                             render: (b) => (
                                 <div className="flex justify-end gap-2">
-                                    <button type="button" onClick={() => setDrawer(b)} className={secondaryButtonClass}>Edit</button>
-                                    <button type="button" className="inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft" onClick={() => destroy(b)}>Delete</button>
+                                    <button type="button" onClick={() => setDrawer(b)} className={secondaryButtonClass}>
+                                        Edit
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft"
+                                        onClick={() => destroy(b)}
+                                    >
+                                        Delete
+                                    </button>
                                 </div>
                             ),
                         },
@@ -108,7 +158,9 @@ export default function Index({ brands, filters }: Props) {
                 />
                 {brands.data.length === 0 && (
                     <div className="flex justify-center border-t border-[var(--color-line)] px-6 py-4">
-                        <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>Create brand</button>
+                        <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>
+                            Create brand
+                        </button>
                     </div>
                 )}
                 <Pagination paginator={brands} />
@@ -118,7 +170,14 @@ export default function Index({ brands, filters }: Props) {
                 open={drawer !== null}
                 onClose={() => setDrawer(null)}
             >
-                {drawer && <BrandForm key={drawer === 'new' ? 'new' : drawer.id} brand={drawer === 'new' ? undefined : drawer} productCount={drawer === 'new' ? undefined : drawer.products_count} onCancel={() => setDrawer(null)} />}
+                {drawer && (
+                    <BrandForm
+                        key={drawer === 'new' ? 'new' : drawer.id}
+                        brand={drawer === 'new' ? undefined : drawer}
+                        productCount={drawer === 'new' ? undefined : drawer.products_count}
+                        onCancel={() => setDrawer(null)}
+                    />
+                )}
             </AdminDrawer>
         </AdminLayout>
     );

@@ -47,7 +47,10 @@ export default function Index({ requests }: { requests: DeletionRequest[] }) {
                                     requests.filter((request) => ids.includes(request.id)),
                                     [
                                         { label: 'ID', value: (request) => request.id },
-                                        { label: 'Customer', value: (request) => request.customer_name ?? `Customer #${request.user_id}` },
+                                        {
+                                            label: 'Customer',
+                                            value: (request) => request.customer_name ?? `Customer #${request.user_id}`,
+                                        },
                                         { label: 'Email', value: (request) => request.customer_email ?? '' },
                                         { label: 'Status', value: (request) => request.status },
                                         { label: 'Reason', value: (request) => request.reason ?? '' },
@@ -64,9 +67,13 @@ export default function Index({ requests }: { requests: DeletionRequest[] }) {
                             sortValue: (request) => request.customer_name ?? '',
                             render: (request) => (
                                 <div className="min-w-0">
-                                    <p className="font-medium">{request.customer_name ?? `Customer #${request.user_id}`}</p>
+                                    <p className="font-medium">
+                                        {request.customer_name ?? `Customer #${request.user_id}`}
+                                    </p>
                                     <p className="mt-0.5 text-xs text-[var(--color-muted)]">{request.customer_email}</p>
-                                    {request.reason && <p className="mt-2 text-sm text-[var(--color-muted)]">“{request.reason}”</p>}
+                                    {request.reason && (
+                                        <p className="mt-2 text-sm text-[var(--color-muted)]">“{request.reason}”</p>
+                                    )}
                                 </div>
                             ),
                         },
@@ -75,7 +82,15 @@ export default function Index({ requests }: { requests: DeletionRequest[] }) {
                             label: 'Status',
                             sortValue: (request) => request.status,
                             render: (request) => (
-                                <StatusBadge tone={request.status === 'pending' ? 'amber' : request.status === 'approved' ? 'moss' : 'slate'}>
+                                <StatusBadge
+                                    tone={
+                                        request.status === 'pending'
+                                            ? 'amber'
+                                            : request.status === 'approved'
+                                              ? 'moss'
+                                              : 'slate'
+                                    }
+                                >
                                     {request.status}
                                 </StatusBadge>
                             ),
@@ -98,10 +113,18 @@ export default function Index({ requests }: { requests: DeletionRequest[] }) {
                             render: (request) =>
                                 request.status === 'pending' ? (
                                     <div className="flex items-center justify-end gap-2">
-                                        <button type="button" onClick={() => review(request, 'approved')} className={secondaryButtonClass}>
+                                        <button
+                                            type="button"
+                                            onClick={() => review(request, 'approved')}
+                                            className={secondaryButtonClass}
+                                        >
                                             Approve &amp; anonymize
                                         </button>
-                                        <button type="button" onClick={() => review(request, 'rejected')} className={secondaryButtonClass}>
+                                        <button
+                                            type="button"
+                                            onClick={() => review(request, 'rejected')}
+                                            className={secondaryButtonClass}
+                                        >
                                             Reject
                                         </button>
                                     </div>

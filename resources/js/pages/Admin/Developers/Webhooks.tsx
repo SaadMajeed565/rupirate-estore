@@ -76,10 +76,7 @@ export default function Webhooks({
     }
 
     function toggle(event: string, checked: boolean) {
-        form.setData(
-            'events',
-            checked ? [...form.data.events, event] : form.data.events.filter((e) => e !== event),
-        );
+        form.setData('events', checked ? [...form.data.events, event] : form.data.events.filter((e) => e !== event));
     }
 
     function submit(e: React.FormEvent) {
@@ -107,8 +104,8 @@ export default function Webhooks({
                 <h2 className="font-serif text-2xl text-[var(--color-ink)]">Webhook endpoints</h2>
                 <p className="mt-1 text-sm text-[var(--color-muted)]">
                     Signed event deliveries to your systems. Each attempt is HMAC-SHA256 signed with the endpoint
-                    secret; failed deliveries retry with backoff. Destinations must be public HTTPS unless the
-                    server is configured otherwise.
+                    secret; failed deliveries retry with backoff. Destinations must be public HTTPS unless the server is
+                    configured otherwise.
                 </p>
             </div>
 
@@ -211,7 +208,9 @@ export default function Webhooks({
                     id="admin-webhook-endpoints"
                     rows={endpoints}
                     rowId={(endpoint) => endpoint.id}
-                    searchText={(endpoint) => `${endpoint.name} ${endpoint.url} ${endpoint.events.join(' ')} ${endpoint.is_active ? 'active' : 'inactive'}`}
+                    searchText={(endpoint) =>
+                        `${endpoint.name} ${endpoint.url} ${endpoint.events.join(' ')} ${endpoint.is_active ? 'active' : 'inactive'}`
+                    }
                     searchPlaceholder="Search endpoints..."
                     pageSize={25}
                     emptyTitle="No endpoints yet"
@@ -229,7 +228,10 @@ export default function Webhooks({
                                         { label: 'Endpoint', value: (endpoint) => endpoint.name },
                                         { label: 'URL', value: (endpoint) => endpoint.url },
                                         { label: 'Events', value: (endpoint) => endpoint.events.join(', ') },
-                                        { label: 'Status', value: (endpoint) => (endpoint.is_active ? 'Active' : 'Inactive') },
+                                        {
+                                            label: 'Status',
+                                            value: (endpoint) => (endpoint.is_active ? 'Active' : 'Inactive'),
+                                        },
                                         { label: 'Created', value: (endpoint) => endpoint.created_at },
                                     ],
                                 ),
@@ -243,7 +245,9 @@ export default function Webhooks({
                             render: (endpoint) => (
                                 <span className="font-medium">
                                     {endpoint.name}
-                                    <span className="block max-w-[320px] truncate text-xs font-normal text-[var(--color-muted)]">{endpoint.url}</span>
+                                    <span className="block max-w-[320px] truncate text-xs font-normal text-[var(--color-muted)]">
+                                        {endpoint.url}
+                                    </span>
                                 </span>
                             ),
                         },
@@ -267,7 +271,9 @@ export default function Webhooks({
                             label: 'Status',
                             sortValue: (endpoint) => (endpoint.is_active ? 'active' : 'inactive'),
                             render: (endpoint) => (
-                                <StatusBadge tone={endpoint.is_active ? 'moss' : 'slate'}>{endpoint.is_active ? 'Active' : 'Inactive'}</StatusBadge>
+                                <StatusBadge tone={endpoint.is_active ? 'moss' : 'slate'}>
+                                    {endpoint.is_active ? 'Active' : 'Inactive'}
+                                </StatusBadge>
                             ),
                         },
                         {
@@ -276,10 +282,18 @@ export default function Webhooks({
                             align: 'right',
                             render: (endpoint) => (
                                 <div className="flex items-center justify-end gap-2">
-                                    <button type="button" className={secondaryButtonClass} onClick={() => test(endpoint)}>
+                                    <button
+                                        type="button"
+                                        className={secondaryButtonClass}
+                                        onClick={() => test(endpoint)}
+                                    >
                                         Test ping
                                     </button>
-                                    <button type="button" className={secondaryButtonClass} onClick={() => startEdit(endpoint)}>
+                                    <button
+                                        type="button"
+                                        className={secondaryButtonClass}
+                                        onClick={() => startEdit(endpoint)}
+                                    >
                                         Edit
                                     </button>
                                     <button
@@ -302,7 +316,9 @@ export default function Webhooks({
                     id="admin-webhook-deliveries"
                     rows={deliveries}
                     rowId={(delivery) => delivery.id}
-                    searchText={(delivery) => `${delivery.event} ${delivery.delivery_id} ${delivery.endpoint_name ?? ''} ${delivery.status}`}
+                    searchText={(delivery) =>
+                        `${delivery.event} ${delivery.delivery_id} ${delivery.endpoint_name ?? ''} ${delivery.status}`
+                    }
                     searchPlaceholder="Search deliveries..."
                     pageSize={25}
                     emptyTitle="No deliveries yet"
@@ -323,7 +339,10 @@ export default function Webhooks({
                                         { label: 'Attempts', value: (delivery) => delivery.attempts },
                                         { label: 'Response', value: (delivery) => delivery.response_status ?? '' },
                                         { label: 'Error', value: (delivery) => delivery.error ?? '' },
-                                        { label: 'When', value: (delivery) => delivery.last_attempt_at ?? delivery.created_at },
+                                        {
+                                            label: 'When',
+                                            value: (delivery) => delivery.last_attempt_at ?? delivery.created_at,
+                                        },
                                     ],
                                 ),
                         },
@@ -336,7 +355,9 @@ export default function Webhooks({
                             render: (delivery) => (
                                 <>
                                     <code className="font-mono text-[13px]">{delivery.event}</code>
-                                    <span className="block text-xs text-[var(--color-muted)]">{delivery.delivery_id}</span>
+                                    <span className="block text-xs text-[var(--color-muted)]">
+                                        {delivery.delivery_id}
+                                    </span>
                                 </>
                             ),
                         },
@@ -353,16 +374,32 @@ export default function Webhooks({
                             sortValue: (delivery) => delivery.status,
                             render: (delivery) => (
                                 <>
-                                    <StatusBadge tone={delivery.status === 'delivered' ? 'moss' : delivery.status === 'failed' ? 'clay' : 'slate'}>
+                                    <StatusBadge
+                                        tone={
+                                            delivery.status === 'delivered'
+                                                ? 'moss'
+                                                : delivery.status === 'failed'
+                                                  ? 'clay'
+                                                  : 'slate'
+                                        }
+                                    >
                                         {delivery.status}
                                     </StatusBadge>
                                     {delivery.error && (
-                                        <span className="mt-1 block max-w-[280px] text-xs text-[var(--color-muted)]">{delivery.error}</span>
+                                        <span className="mt-1 block max-w-[280px] text-xs text-[var(--color-muted)]">
+                                            {delivery.error}
+                                        </span>
                                     )}
                                 </>
                             ),
                         },
-                        { key: 'attempts', label: 'Attempts', hideOnMobile: true, sortValue: (delivery) => delivery.attempts, render: (delivery) => delivery.attempts },
+                        {
+                            key: 'attempts',
+                            label: 'Attempts',
+                            hideOnMobile: true,
+                            sortValue: (delivery) => delivery.attempts,
+                            render: (delivery) => delivery.attempts,
+                        },
                         {
                             key: 'response',
                             label: 'Response',
@@ -375,7 +412,11 @@ export default function Webhooks({
                             label: 'When',
                             hideOnMobile: true,
                             sortValue: (delivery) => delivery.last_attempt_at ?? delivery.created_at,
-                            render: (delivery) => <span className="text-[var(--color-muted)]">{delivery.last_attempt_at ?? delivery.created_at}</span>,
+                            render: (delivery) => (
+                                <span className="text-[var(--color-muted)]">
+                                    {delivery.last_attempt_at ?? delivery.created_at}
+                                </span>
+                            ),
                         },
                     ]}
                 />

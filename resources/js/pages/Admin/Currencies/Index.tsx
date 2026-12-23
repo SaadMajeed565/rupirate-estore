@@ -27,9 +27,13 @@ export default function Index({ currencies }: Props) {
             <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <h2 className="font-serif text-2xl text-[var(--color-ink)]">Currencies</h2>
-                    <p className="mt-1 text-sm text-[var(--color-muted)]">Display currencies converted from base-currency prices.</p>
+                    <p className="mt-1 text-sm text-[var(--color-muted)]">
+                        Display currencies converted from base-currency prices.
+                    </p>
                 </div>
-                <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>New currency</button>
+                <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>
+                    New currency
+                </button>
             </div>
             <div className={`${cardClass} overflow-hidden`}>
                 <DataGrid
@@ -45,14 +49,18 @@ export default function Index({ currencies }: Props) {
                             value: 'export',
                             label: 'Export selected CSV',
                             run: (ids) =>
-                                exportSelectionCsv('currencies.csv', currencies.data.filter((c) => ids.includes(c.id)), [
-                                    { label: 'Name', value: (c) => c.name },
-                                    { label: 'Code', value: (c) => c.code },
-                                    { label: 'Symbol', value: (c) => c.symbol },
-                                    { label: 'Rate vs base', value: (c) => c.exchange_rate },
-                                    { label: 'Base', value: (c) => (c.is_base ? 'Yes' : 'No') },
-                                    { label: 'Status', value: (c) => (c.is_active ? 'Active' : 'Inactive') },
-                                ]),
+                                exportSelectionCsv(
+                                    'currencies.csv',
+                                    currencies.data.filter((c) => ids.includes(c.id)),
+                                    [
+                                        { label: 'Name', value: (c) => c.name },
+                                        { label: 'Code', value: (c) => c.code },
+                                        { label: 'Symbol', value: (c) => c.symbol },
+                                        { label: 'Rate vs base', value: (c) => c.exchange_rate },
+                                        { label: 'Base', value: (c) => (c.is_base ? 'Yes' : 'No') },
+                                        { label: 'Status', value: (c) => (c.is_active ? 'Active' : 'Inactive') },
+                                    ],
+                                ),
                         },
                     ]}
                     columns={[
@@ -60,15 +68,36 @@ export default function Index({ currencies }: Props) {
                             key: 'currency',
                             label: 'Currency',
                             sortValue: (c) => c.name,
-                            render: (c) => <span className="font-medium">{c.name}{c.is_base ? ' (base)' : ''}</span>,
+                            render: (c) => (
+                                <span className="font-medium">
+                                    {c.name}
+                                    {c.is_base ? ' (base)' : ''}
+                                </span>
+                            ),
                         },
-                        { key: 'code', label: 'Code', hideOnMobile: true, sortValue: (c) => c.code, render: (c) => `${c.code} ${c.symbol}` },
-                        { key: 'rate', label: 'Rate vs base', hideOnMobile: true, sortValue: (c) => Number(c.exchange_rate) || 0, render: (c) => c.exchange_rate },
+                        {
+                            key: 'code',
+                            label: 'Code',
+                            hideOnMobile: true,
+                            sortValue: (c) => c.code,
+                            render: (c) => `${c.code} ${c.symbol}`,
+                        },
+                        {
+                            key: 'rate',
+                            label: 'Rate vs base',
+                            hideOnMobile: true,
+                            sortValue: (c) => Number(c.exchange_rate) || 0,
+                            render: (c) => c.exchange_rate,
+                        },
                         {
                             key: 'status',
                             label: 'Status',
                             sortValue: (c) => (c.is_active ? 'active' : 'inactive'),
-                            render: (c) => <StatusBadge tone={c.is_active ? 'moss' : 'slate'}>{c.is_active ? 'Active' : 'Inactive'}</StatusBadge>,
+                            render: (c) => (
+                                <StatusBadge tone={c.is_active ? 'moss' : 'slate'}>
+                                    {c.is_active ? 'Active' : 'Inactive'}
+                                </StatusBadge>
+                            ),
                         },
                         {
                             key: 'actions',
@@ -76,8 +105,16 @@ export default function Index({ currencies }: Props) {
                             align: 'right',
                             render: (c) => (
                                 <div className="flex justify-end gap-2">
-                                    <button type="button" onClick={() => setDrawer(c)} className={secondaryButtonClass}>Edit</button>
-                                    <button type="button" className="inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft" onClick={() => destroy(c)}>Delete</button>
+                                    <button type="button" onClick={() => setDrawer(c)} className={secondaryButtonClass}>
+                                        Edit
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft"
+                                        onClick={() => destroy(c)}
+                                    >
+                                        Delete
+                                    </button>
                                 </div>
                             ),
                         },
@@ -85,7 +122,9 @@ export default function Index({ currencies }: Props) {
                 />
                 {currencies.data.length === 0 && (
                     <div className="flex justify-center border-t border-[var(--color-line)] px-6 py-4">
-                        <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>New currency</button>
+                        <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>
+                            New currency
+                        </button>
                     </div>
                 )}
                 <Pagination paginator={currencies} />
@@ -95,7 +134,13 @@ export default function Index({ currencies }: Props) {
                 open={drawer !== null}
                 onClose={() => setDrawer(null)}
             >
-                {drawer && <CurrencyForm key={drawer === 'new' ? 'new' : drawer.id} currency={drawer === 'new' ? undefined : drawer} onCancel={() => setDrawer(null)} />}
+                {drawer && (
+                    <CurrencyForm
+                        key={drawer === 'new' ? 'new' : drawer.id}
+                        currency={drawer === 'new' ? undefined : drawer}
+                        onCancel={() => setDrawer(null)}
+                    />
+                )}
             </AdminDrawer>
         </AdminLayout>
     );

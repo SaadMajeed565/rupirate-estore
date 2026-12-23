@@ -110,10 +110,14 @@ export default function CartIndex({
                                                 {item.name}
                                             </Link>
                                             {item.backordered && (
-                                                <p className="mt-0.5 text-sm text-[var(--color-clay)]">On backorder — ships when stock arrives</p>
+                                                <p className="mt-0.5 text-sm text-[var(--color-clay)]">
+                                                    On backorder — ships when stock arrives
+                                                </p>
                                             )}
                                             {item.variant_name && (
-                                                <p className="mt-0.5 text-sm text-[var(--color-muted)]">{item.variant_name}</p>
+                                                <p className="mt-0.5 text-sm text-[var(--color-muted)]">
+                                                    {item.variant_name}
+                                                </p>
                                             )}
                                             <p className="mt-1 text-sm text-[var(--color-muted)]">
                                                 {formatMoney(item.unit_price_cents, currency, exchangeRate)} each
@@ -163,13 +167,25 @@ export default function CartIndex({
                                 <div className="flex items-center justify-between">
                                     <span className="text-[var(--color-muted)]">Shipping</span>
                                     <span className="text-[var(--color-muted)]">
-                                        {shippingCents === 0 ? 'Free' : formatMoney(shippingCents, currency, exchangeRate)}
+                                        {shippingCents === 0
+                                            ? 'Free'
+                                            : formatMoney(shippingCents, currency, exchangeRate)}
                                     </span>
                                 </div>
                                 {appliedRules.map((rule) => (
-                                    <div key={rule.rule_id} className="flex items-center justify-between text-[var(--color-moss)]">
-                                        <span>{rule.name}{rule.free_shipping ? ' (free shipping)' : ''}</span>
-                                        <span>{rule.discount_cents > 0 ? `-${formatMoney(rule.discount_cents, currency, exchangeRate)}` : 'Free shipping'}</span>
+                                    <div
+                                        key={rule.rule_id}
+                                        className="flex items-center justify-between text-[var(--color-moss)]"
+                                    >
+                                        <span>
+                                            {rule.name}
+                                            {rule.free_shipping ? ' (free shipping)' : ''}
+                                        </span>
+                                        <span>
+                                            {rule.discount_cents > 0
+                                                ? `-${formatMoney(rule.discount_cents, currency, exchangeRate)}`
+                                                : 'Free shipping'}
+                                        </span>
                                     </div>
                                 ))}
                                 {freeShippingRule && appliedRules.length === 0 && (
@@ -261,7 +277,13 @@ export default function CartIndex({
                                     <ProductCard product={item} />
                                     <button
                                         type="button"
-                                        onClick={() => router.post('/cart', { product_id: item.id, quantity: 1 }, { preserveScroll: true })}
+                                        onClick={() =>
+                                            router.post(
+                                                '/cart',
+                                                { product_id: item.id, quantity: 1 },
+                                                { preserveScroll: true },
+                                            )
+                                        }
                                         className="mt-3 inline-flex rounded-full border border-[var(--color-line)] px-5 py-2 text-sm font-medium transition hover:border-[var(--color-ink)]"
                                     >
                                         Add to cart
@@ -279,7 +301,9 @@ export default function CartIndex({
                     <div className="flex items-center gap-4">
                         <div className="min-w-0">
                             <p className="text-[11px] tracking-[0.18em] text-[var(--color-muted)] uppercase">Total</p>
-                            <p className="truncate text-base font-medium">{formatMoney(total, currency, exchangeRate)}</p>
+                            <p className="truncate text-base font-medium">
+                                {formatMoney(total, currency, exchangeRate)}
+                            </p>
                         </div>
                         <Link
                             href="/checkout"

@@ -55,8 +55,8 @@ export default function Thanks({
                 <p className="mt-4 text-stone-600">
                     {failed ? (
                         <>
-                            Order <span className="font-medium text-stone-900">{orderNumber}</span> was not
-                            completed. If you were charged, contact support with this order number.
+                            Order <span className="font-medium text-stone-900">{orderNumber}</span> was not completed.
+                            If you were charged, contact support with this order number.
                         </>
                     ) : paid ? (
                         <>
@@ -65,8 +65,8 @@ export default function Thanks({
                         </>
                     ) : (
                         <>
-                            Order <span className="font-medium text-stone-900">{orderNumber}</span> was created.
-                            If you just paid, confirmation may take a moment to arrive.
+                            Order <span className="font-medium text-stone-900">{orderNumber}</span> was created. If you
+                            just paid, confirmation may take a moment to arrive.
                         </>
                     )}
                 </p>

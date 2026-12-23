@@ -47,7 +47,12 @@ export default function Index({ reviews, filters }: Props) {
                     massActions={[
                         { value: 'approve', label: 'Approve selected', run: bulk('approve') },
                         { value: 'reject', label: 'Reject selected', run: bulk('reject') },
-                        { value: 'delete', label: 'Delete selected', confirm: 'Delete {count} selected reviews?', run: bulk('delete') },
+                        {
+                            value: 'delete',
+                            label: 'Delete selected',
+                            confirm: 'Delete {count} selected reviews?',
+                            run: bulk('delete'),
+                        },
                     ]}
                     columns={[
                         {
@@ -62,14 +67,26 @@ export default function Index({ reviews, filters }: Props) {
                                             {'☆'.repeat(5 - r.rating)}
                                         </span>
                                         <span className="font-medium">{r.title || 'Review'}</span>
-                                        {r.is_verified_purchase && <StatusBadge tone="moss">Verified purchase</StatusBadge>}
+                                        {r.is_verified_purchase && (
+                                            <StatusBadge tone="moss">Verified purchase</StatusBadge>
+                                        )}
                                     </div>
                                     <p className="mt-1.5 text-sm leading-6 text-[var(--color-muted)]">{r.body}</p>
                                 </div>
                             ),
                         },
-                        { key: 'rating', label: 'Rating', sortValue: (r) => r.rating, render: (r) => <span>{r.rating} / 5</span> },
-                        { key: 'author', label: 'Author', sortValue: (r) => r.author_name, render: (r) => <span>{r.author_name}</span> },
+                        {
+                            key: 'rating',
+                            label: 'Rating',
+                            sortValue: (r) => r.rating,
+                            render: (r) => <span>{r.rating} / 5</span>,
+                        },
+                        {
+                            key: 'author',
+                            label: 'Author',
+                            sortValue: (r) => r.author_name,
+                            render: (r) => <span>{r.author_name}</span>,
+                        },
                         {
                             key: 'product',
                             label: 'Product',
@@ -83,7 +100,12 @@ export default function Index({ reviews, filters }: Props) {
                                     <span className="text-[var(--color-muted)]">—</span>
                                 ),
                         },
-                        { key: 'helpful', label: 'Helpful', sortValue: (r) => r.helpful_count, render: (r) => <span className="text-[var(--color-muted)]">{r.helpful_count}</span> },
+                        {
+                            key: 'helpful',
+                            label: 'Helpful',
+                            sortValue: (r) => r.helpful_count,
+                            render: (r) => <span className="text-[var(--color-muted)]">{r.helpful_count}</span>,
+                        },
                         {
                             key: 'actions',
                             label: 'Actions',
@@ -91,18 +113,29 @@ export default function Index({ reviews, filters }: Props) {
                             render: (r) => (
                                 <div className="flex justify-end gap-2">
                                     {r.status !== 'approved' && (
-                                        <button type="button" onClick={() => moderate(r, 'approved')} className={secondaryButtonClass}>
+                                        <button
+                                            type="button"
+                                            onClick={() => moderate(r, 'approved')}
+                                            className={secondaryButtonClass}
+                                        >
                                             Approve
                                         </button>
                                     )}
                                     {r.status !== 'rejected' && (
-                                        <button type="button" onClick={() => moderate(r, 'rejected')} className={secondaryButtonClass}>
+                                        <button
+                                            type="button"
+                                            onClick={() => moderate(r, 'rejected')}
+                                            className={secondaryButtonClass}
+                                        >
                                             Reject
                                         </button>
                                     )}
                                     <button
                                         type="button"
-                                        onClick={() => confirm('Delete this review?') && router.delete(`/admin/reviews/${r.id}`, { preserveScroll: true })}
+                                        onClick={() =>
+                                            confirm('Delete this review?') &&
+                                            router.delete(`/admin/reviews/${r.id}`, { preserveScroll: true })
+                                        }
                                         className="inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft"
                                     >
                                         Delete

@@ -17,7 +17,13 @@ type GiftCard = {
     purchased_by_you: boolean;
 };
 
-type Checked = { found: boolean; balance_cents?: number; currency?: string; status?: string; expires_at?: string | null } | null;
+type Checked = {
+    found: boolean;
+    balance_cents?: number;
+    currency?: string;
+    status?: string;
+    expires_at?: string | null;
+} | null;
 
 export function GiftCardsSection({ giftCards, checkedCard }: { giftCards: GiftCard[]; checkedCard?: Checked }) {
     const [code, setCode] = useState('');
@@ -57,18 +63,29 @@ export function GiftCardsSection({ giftCards, checkedCard }: { giftCards: GiftCa
                     </div>
                     <ul>
                         {giftCards.map((card) => (
-                            <li key={card.id} className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--color-line)] px-6 py-4 first:border-t-0">
+                            <li
+                                key={card.id}
+                                className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--color-line)] px-6 py-4 first:border-t-0"
+                            >
                                 <div>
                                     <p className="font-mono text-sm font-medium text-[var(--color-ink)]">{card.code}</p>
                                     <p className="mt-0.5 text-xs text-[var(--color-muted)]">
-                                        {card.purchased_by_you ? `Sent to ${card.recipient_email ?? 'you'}` : 'Received'} · {card.status}
+                                        {card.purchased_by_you
+                                            ? `Sent to ${card.recipient_email ?? 'you'}`
+                                            : 'Received'}{' '}
+                                        · {card.status}
                                         {card.expires_at ? ` · expires ${formatDateShort(card.expires_at)}` : ''}
-                                        {card.deliver_at && !card.delivered_at ? ` · delivers ${formatDateShort(card.deliver_at)}` : ''}
+                                        {card.deliver_at && !card.delivered_at
+                                            ? ` · delivers ${formatDateShort(card.deliver_at)}`
+                                            : ''}
                                     </p>
                                 </div>
                                 <p className="text-sm">
                                     {formatMoney(card.balance_cents, card.currency)}
-                                    <span className="text-[var(--color-muted)]"> of {formatMoney(card.initial_amount_cents, card.currency)}</span>
+                                    <span className="text-[var(--color-muted)]">
+                                        {' '}
+                                        of {formatMoney(card.initial_amount_cents, card.currency)}
+                                    </span>
                                 </p>
                             </li>
                         ))}

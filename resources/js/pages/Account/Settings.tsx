@@ -21,7 +21,15 @@ const tabs = [
     { key: 'privacy', label: 'Privacy', href: '/account/settings?tab=privacy' },
 ];
 
-export default function AccountSettings({ tab, account, address, twoFactor, enrollment, deletionRequest, cookieConsent }: Props) {
+export default function AccountSettings({
+    tab,
+    account,
+    address,
+    twoFactor,
+    enrollment,
+    deletionRequest,
+    cookieConsent,
+}: Props) {
     return (
         <AccountLayout title="Settings" active="settings">
             <Head title="Settings" />

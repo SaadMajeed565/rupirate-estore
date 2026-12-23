@@ -2,9 +2,14 @@ import { Link, useForm } from '@inertiajs/react';
 import type { AttributeFamily, CatalogAttribute } from '../../types';
 import FormSection, { FormField, cardClass, inputClass, primaryButtonClass, secondaryButtonClass } from './FormField';
 
-type Props = { family?: AttributeFamily; attributes?: CatalogAttribute[]; assignedAttributeIds?: number[]; onCancel?: () => void; };
+type Props = {
+    family?: AttributeFamily;
+    attributes?: CatalogAttribute[];
+    assignedAttributeIds?: number[];
+    onCancel?: () => void;
+};
 
-export default function FamilyForm({ family, attributes = [], assignedAttributeIds = [], onCancel}: Props) {
+export default function FamilyForm({ family, attributes = [], assignedAttributeIds = [], onCancel }: Props) {
     const isEdit = Boolean(family);
     const form = useForm({
         name: family?.name ?? '',
@@ -23,9 +28,17 @@ export default function FamilyForm({ family, attributes = [], assignedAttributeI
     function submit(e: React.FormEvent) {
         e.preventDefault();
         if (isEdit && family) {
-            form.post(`/admin/families/${family.id}`, { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
+            form.post(`/admin/families/${family.id}`, {
+                preserveScroll: true,
+                preserveState: Boolean(onCancel),
+                onSuccess: () => onCancel?.(),
+            });
         } else {
-            form.post('/admin/families', { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
+            form.post('/admin/families', {
+                preserveScroll: true,
+                preserveState: Boolean(onCancel),
+                onSuccess: () => onCancel?.(),
+            });
         }
     }
 
@@ -35,14 +48,34 @@ export default function FamilyForm({ family, attributes = [], assignedAttributeI
                 <div className="grid gap-5">
                     <div className="grid gap-5 sm:grid-cols-2">
                         <FormField label="Name" required error={form.errors.name}>
-                            <input value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} className={inputClass} placeholder="Clothing" />
+                            <input
+                                value={form.data.name}
+                                onChange={(e) => form.setData('name', e.target.value)}
+                                className={inputClass}
+                                placeholder="Clothing"
+                            />
                         </FormField>
-                        <FormField label="Code" required error={form.errors.code} hint="Stable identifier, e.g. clothing.">
-                            <input value={form.data.code} onChange={(e) => form.setData('code', e.target.value)} className={inputClass} placeholder="clothing" />
+                        <FormField
+                            label="Code"
+                            required
+                            error={form.errors.code}
+                            hint="Stable identifier, e.g. clothing."
+                        >
+                            <input
+                                value={form.data.code}
+                                onChange={(e) => form.setData('code', e.target.value)}
+                                className={inputClass}
+                                placeholder="clothing"
+                            />
                         </FormField>
                     </div>
                     <FormField label="Position" error={form.errors.position} hint="Lower numbers appear first.">
-                        <input type="number" value={form.data.position} onChange={(e) => form.setData('position', Number(e.target.value))} className={inputClass} />
+                        <input
+                            type="number"
+                            value={form.data.position}
+                            onChange={(e) => form.setData('position', Number(e.target.value))}
+                            className={inputClass}
+                        />
                     </FormField>
                 </div>
             </FormSection>
@@ -50,12 +83,19 @@ export default function FamilyForm({ family, attributes = [], assignedAttributeI
             <FormSection title="Attributes" description="Choose which attributes belong to this family.">
                 {attributes.length === 0 ? (
                     <p className="text-sm text-[var(--color-muted)]">
-                        No attributes yet. <Link href="/admin/attributes/create" className="text-[var(--color-moss)] hover:underline">Create an attribute</Link> first.
+                        No attributes yet.{' '}
+                        <Link href="/admin/attributes/create" className="text-[var(--color-moss)] hover:underline">
+                            Create an attribute
+                        </Link>{' '}
+                        first.
                     </p>
                 ) : (
                     <div className="grid gap-3 sm:grid-cols-2">
                         {attributes.map((attribute) => (
-                            <label key={attribute.id} className="flex cursor-pointer items-start gap-3 rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 text-sm">
+                            <label
+                                key={attribute.id}
+                                className="flex cursor-pointer items-start gap-3 rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 text-sm"
+                            >
                                 <input
                                     type="checkbox"
                                     className="mt-0.5 h-4 w-4 accent-[var(--color-moss)]"
@@ -76,7 +116,9 @@ export default function FamilyForm({ family, attributes = [], assignedAttributeI
                 {form.errors.attribute_ids && <p className="mt-3 text-xs text-danger">{form.errors.attribute_ids}</p>}
             </FormSection>
 
-            <div className={`${cardClass} flex flex-col-reverse gap-3 p-5 sm:flex-row sm:items-center sm:justify-between`}>
+            <div
+                className={`${cardClass} flex flex-col-reverse gap-3 p-5 sm:flex-row sm:items-center sm:justify-between`}
+            >
                 {onCancel ? (
                     <button type="button" onClick={onCancel} className={secondaryButtonClass}>
                         Cancel

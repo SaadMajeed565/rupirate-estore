@@ -18,7 +18,14 @@ export default function AccountBusiness({ tab, companyData, quotes, creditAvaila
         { key: 'team', label: 'Team & approvals', href: '/account/business?tab=team' },
         { key: 'quotes', label: 'Quotes', href: '/account/business?tab=quotes', count: quotes.length },
         ...(companyData.company
-            ? [{ key: 'credit', label: 'Credit', href: '/account/business?tab=credit', count: companyData.credit_orders.length }]
+            ? [
+                  {
+                      key: 'credit',
+                      label: 'Credit',
+                      href: '/account/business?tab=credit',
+                      count: companyData.credit_orders.length,
+                  },
+              ]
             : []),
     ];
     return (

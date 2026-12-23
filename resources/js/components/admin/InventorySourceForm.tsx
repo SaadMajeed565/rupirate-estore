@@ -44,26 +44,59 @@ export default function InventorySourceForm({ source, channels, channelIds = [] 
             >
                 <div className="grid gap-5 sm:grid-cols-2">
                     <FormField label="Name" required error={form.errors.name}>
-                        <input value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} className={inputClass} placeholder="Main warehouse" />
+                        <input
+                            value={form.data.name}
+                            onChange={(e) => form.setData('name', e.target.value)}
+                            className={inputClass}
+                            placeholder="Main warehouse"
+                        />
                     </FormField>
                     <FormField label="Code" required error={form.errors.code}>
-                        <input value={form.data.code} onChange={(e) => form.setData('code', e.target.value)} className={inputClass} placeholder="main" />
+                        <input
+                            value={form.data.code}
+                            onChange={(e) => form.setData('code', e.target.value)}
+                            className={inputClass}
+                            placeholder="main"
+                        />
                     </FormField>
                     <FormField label="Address" error={form.errors.address} className="sm:col-span-2">
-                        <textarea value={form.data.address} onChange={(e) => form.setData('address', e.target.value)} className={`${inputClass} min-h-20 resize-y`} />
+                        <textarea
+                            value={form.data.address}
+                            onChange={(e) => form.setData('address', e.target.value)}
+                            className={`${inputClass} min-h-20 resize-y`}
+                        />
                     </FormField>
                     <FormField label="Country (ISO code)" error={form.errors.country}>
-                        <input value={form.data.country} maxLength={2} onChange={(e) => form.setData('country', e.target.value.toUpperCase())} className={inputClass} placeholder="PK" />
+                        <input
+                            value={form.data.country}
+                            maxLength={2}
+                            onChange={(e) => form.setData('country', e.target.value.toUpperCase())}
+                            className={inputClass}
+                            placeholder="PK"
+                        />
                     </FormField>
                     <FormField label="Priority" error={form.errors.priority} hint="Lower reserves first.">
-                        <input type="number" value={form.data.priority} onChange={(e) => form.setData('priority', Number(e.target.value))} className={inputClass} />
+                        <input
+                            type="number"
+                            value={form.data.priority}
+                            onChange={(e) => form.setData('priority', Number(e.target.value))}
+                            className={inputClass}
+                        />
                     </FormField>
                     <label className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" checked={form.data.is_default} onChange={(e) => form.setData('is_default', e.target.checked)} />
+                        <input
+                            type="checkbox"
+                            checked={form.data.is_default}
+                            onChange={(e) => form.setData('is_default', e.target.checked)}
+                        />
                         Default source (backorders and form stock land here)
                     </label>
                     <label className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" checked={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.checked)} />
+                        <input
+                            type="checkbox"
+                            checked={form.data.is_active}
+                            onChange={(e) => form.setData('is_active', e.target.checked)}
+                        />
                         Active
                     </label>
                     {channels.length > 0 && (

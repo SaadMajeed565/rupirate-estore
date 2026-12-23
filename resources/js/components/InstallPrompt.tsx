@@ -58,7 +58,11 @@ export default function InstallPrompt() {
                     >
                         Install
                     </button>
-                    <button type="button" onClick={dismiss} className="rounded-full px-3 py-1.5 text-xs text-[var(--color-muted)] underline underline-offset-4">
+                    <button
+                        type="button"
+                        onClick={dismiss}
+                        className="rounded-full px-3 py-1.5 text-xs text-[var(--color-muted)] underline underline-offset-4"
+                    >
                         Not now
                     </button>
                 </div>

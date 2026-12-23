@@ -93,7 +93,9 @@ export function AdminSalesWorkspace({
         <div className="space-y-6">
             <Section id="invoices" title="Invoices">
                 {workspace.invoices.length === 0 ? (
-                    <Empty>No invoice yet. Paid orders are invoiced automatically; create one now for offline payment.</Empty>
+                    <Empty>
+                        No invoice yet. Paid orders are invoiced automatically; create one now for offline payment.
+                    </Empty>
                 ) : (
                     workspace.invoices.map((invoice) => (
                         <div key={invoice.id} className="flex flex-wrap items-center justify-between gap-3">
@@ -109,7 +111,10 @@ export function AdminSalesWorkspace({
                                 </p>
                             </div>
                             <div className="flex gap-2">
-                                <a className={secondaryButtonClass} href={`/admin/orders/${order.id}/invoices/${invoice.id}`}>
+                                <a
+                                    className={secondaryButtonClass}
+                                    href={`/admin/orders/${order.id}/invoices/${invoice.id}`}
+                                >
                                     View
                                 </a>
                                 <a
@@ -146,7 +151,13 @@ export function AdminSalesWorkspace({
             <Section id="shipments" title="Shipments">
                 {workspace.shipments.length === 0 && <Empty>No shipments yet.</Empty>}
                 {workspace.shipments.map((shipment) => (
-                    <ShipmentRow key={shipment.id} order={order} items={items} workspace={workspace} shipmentId={shipment.id} />
+                    <ShipmentRow
+                        key={shipment.id}
+                        order={order}
+                        items={items}
+                        workspace={workspace}
+                        shipmentId={shipment.id}
+                    />
                 ))}
                 <form
                     onSubmit={(e) => {
@@ -256,7 +267,10 @@ export function AdminSalesWorkspace({
                             className={selectClass}
                             value={refundForm.data.inventory_source_id ?? ''}
                             onChange={(e) =>
-                                refundForm.setData('inventory_source_id', e.target.value ? Number(e.target.value) : null)
+                                refundForm.setData(
+                                    'inventory_source_id',
+                                    e.target.value ? Number(e.target.value) : null,
+                                )
                             }
                         >
                             {workspace.inventorySources.map((source) => (
@@ -276,7 +290,13 @@ export function AdminSalesWorkspace({
             <Section id="returns" title="Returns (RMA)">
                 {workspace.returns.length === 0 && <Empty>No return requests.</Empty>}
                 {workspace.returns.map((request) => (
-                    <ReturnRow key={request.id} order={order} items={items} workspace={workspace} returnId={request.id} />
+                    <ReturnRow
+                        key={request.id}
+                        order={order}
+                        items={items}
+                        workspace={workspace}
+                        returnId={request.id}
+                    />
                 ))}
             </Section>
 
@@ -536,7 +556,9 @@ export function CustomerSalesWorkspace({
     return (
         <div className="space-y-6">
             <Section title="Invoices">
-                {workspace.invoices.length === 0 && <Empty>Your invoice will appear here once payment is confirmed.</Empty>}
+                {workspace.invoices.length === 0 && (
+                    <Empty>Your invoice will appear here once payment is confirmed.</Empty>
+                )}
                 {workspace.invoices.map((invoice) => (
                     <div key={invoice.id} className="flex flex-wrap items-center justify-between gap-3">
                         <span>
@@ -544,10 +566,16 @@ export function CustomerSalesWorkspace({
                             {formatMoney(invoice.total_cents, invoice.currency)}
                         </span>
                         <span className="flex gap-2">
-                            <a className={secondaryButtonClass} href={`/account/orders/${order.id}/invoices/${invoice.id}`}>
+                            <a
+                                className={secondaryButtonClass}
+                                href={`/account/orders/${order.id}/invoices/${invoice.id}`}
+                            >
                                 View
                             </a>
-                            <a className={secondaryButtonClass} href={`/account/orders/${order.id}/invoices/${invoice.id}/pdf`}>
+                            <a
+                                className={secondaryButtonClass}
+                                href={`/account/orders/${order.id}/invoices/${invoice.id}/pdf`}
+                            >
                                 PDF
                             </a>
                         </span>
@@ -594,7 +622,9 @@ export function CustomerSalesWorkspace({
                 {workspace.returns.map((request) => (
                     <p key={request.id}>
                         <strong>{request.number}</strong> · {label(request.status)} — {request.reason}
-                        {request.admin_note ? <span className="text-[var(--color-muted)]"> · {request.admin_note}</span> : null}
+                        {request.admin_note ? (
+                            <span className="text-[var(--color-muted)]"> · {request.admin_note}</span>
+                        ) : null}
                     </p>
                 ))}
                 <form

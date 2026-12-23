@@ -375,6 +375,7 @@ async fn stripe_webhook_marks_order_paid_idempotently_and_sends_one_email(app: A
 
     let payload = json!({
         "id": "evt_test_1",
+        "livemode": false,
         "type": "checkout.session.completed",
         "data": {
             "object": {
@@ -451,6 +452,7 @@ async fn expired_webhook_releases_stock_once(app: Application) {
     let order = Order::query().first().await.unwrap().unwrap();
     let payload = json!({
         "id": "evt_expired_1",
+        "livemode": false,
         "type": "checkout.session.expired",
         "data": {"object": {"id": "cs_test_exp", "metadata": {"order_id": order.id.to_string()}}}
     })

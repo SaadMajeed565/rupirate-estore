@@ -33,24 +33,51 @@ export default function AdminGiftCards({ giftCards }: { giftCards: GiftCard[] })
                     className="mt-4 grid grid-cols-2 gap-3"
                     onSubmit={(e) => {
                         e.preventDefault();
-                        router.post('/admin/extensions/gift-cards', {
-                            amount_cents: Math.round(Number(form.data.amount) * 100),
-                            recipient_email: form.data.recipient_email || null,
-                            recipient_name: form.data.recipient_name || null,
-                            message: form.data.message || null,
-                        }, { preserveScroll: true });
+                        router.post(
+                            '/admin/extensions/gift-cards',
+                            {
+                                amount_cents: Math.round(Number(form.data.amount) * 100),
+                                recipient_email: form.data.recipient_email || null,
+                                recipient_name: form.data.recipient_name || null,
+                                message: form.data.message || null,
+                            },
+                            { preserveScroll: true },
+                        );
                     }}
                 >
                     <label className="text-xs text-[var(--color-muted)]">
                         Amount
-                        <input type="number" min={1} max={1000} step="1" value={form.data.amount} onChange={(e) => form.setData('amount', e.target.value)} className={inputClass} />
+                        <input
+                            type="number"
+                            min={1}
+                            max={1000}
+                            step="1"
+                            value={form.data.amount}
+                            onChange={(e) => form.setData('amount', e.target.value)}
+                            className={inputClass}
+                        />
                     </label>
                     <label className="text-xs text-[var(--color-muted)]">
                         Recipient email (optional)
-                        <input type="email" value={form.data.recipient_email} onChange={(e) => form.setData('recipient_email', e.target.value)} className={inputClass} />
+                        <input
+                            type="email"
+                            value={form.data.recipient_email}
+                            onChange={(e) => form.setData('recipient_email', e.target.value)}
+                            className={inputClass}
+                        />
                     </label>
-                    <input value={form.data.recipient_name} onChange={(e) => form.setData('recipient_name', e.target.value)} placeholder="Recipient name (optional)" className={inputClass} />
-                    <input value={form.data.message} onChange={(e) => form.setData('message', e.target.value)} placeholder="Message (optional)" className={inputClass} />
+                    <input
+                        value={form.data.recipient_name}
+                        onChange={(e) => form.setData('recipient_name', e.target.value)}
+                        placeholder="Recipient name (optional)"
+                        className={inputClass}
+                    />
+                    <input
+                        value={form.data.message}
+                        onChange={(e) => form.setData('message', e.target.value)}
+                        placeholder="Message (optional)"
+                        className={inputClass}
+                    />
                     <button type="submit" className={`${primaryButtonClass} col-span-2`}>
                         Issue gift card
                     </button>
@@ -74,20 +101,32 @@ export default function AdminGiftCards({ giftCards }: { giftCards: GiftCard[] })
                             value: 'export',
                             label: 'Export selected CSV',
                             run: (ids) =>
-                                exportSelectionCsv('gift-cards.csv', giftCards.filter((c) => ids.includes(c.id)), [
-                                    { label: 'Code', value: (c) => c.code },
-                                    { label: 'Balance', value: (c) => (c.balance_cents / 100).toFixed(2) },
-                                    { label: 'Initial amount', value: (c) => (c.initial_amount_cents / 100).toFixed(2) },
-                                    { label: 'Currency', value: (c) => c.currency },
-                                    { label: 'Status', value: (c) => c.status },
-                                    { label: 'Recipient email', value: (c) => c.recipient_email ?? '' },
-                                    { label: 'Expires', value: (c) => c.expires_at ?? '' },
-                                    { label: 'Issued by admin', value: (c) => (c.created_by_admin ? 'yes' : 'no') },
-                                ]),
+                                exportSelectionCsv(
+                                    'gift-cards.csv',
+                                    giftCards.filter((c) => ids.includes(c.id)),
+                                    [
+                                        { label: 'Code', value: (c) => c.code },
+                                        { label: 'Balance', value: (c) => (c.balance_cents / 100).toFixed(2) },
+                                        {
+                                            label: 'Initial amount',
+                                            value: (c) => (c.initial_amount_cents / 100).toFixed(2),
+                                        },
+                                        { label: 'Currency', value: (c) => c.currency },
+                                        { label: 'Status', value: (c) => c.status },
+                                        { label: 'Recipient email', value: (c) => c.recipient_email ?? '' },
+                                        { label: 'Expires', value: (c) => c.expires_at ?? '' },
+                                        { label: 'Issued by admin', value: (c) => (c.created_by_admin ? 'yes' : 'no') },
+                                    ],
+                                ),
                         },
                     ]}
                     columns={[
-                        { key: 'code', label: 'Code', sortValue: (c) => c.code, render: (c) => <span className="font-mono">{c.code}</span> },
+                        {
+                            key: 'code',
+                            label: 'Code',
+                            sortValue: (c) => c.code,
+                            render: (c) => <span className="font-mono">{c.code}</span>,
+                        },
                         {
                             key: 'balance',
                             label: 'Balance',
@@ -95,7 +134,9 @@ export default function AdminGiftCards({ giftCards }: { giftCards: GiftCard[] })
                             render: (c) => (
                                 <span>
                                     {formatMoney(c.balance_cents, c.currency)}{' '}
-                                    <span className="text-[var(--color-muted)]">of {formatMoney(c.initial_amount_cents, c.currency)}</span>
+                                    <span className="text-[var(--color-muted)]">
+                                        of {formatMoney(c.initial_amount_cents, c.currency)}
+                                    </span>
                                 </span>
                             ),
                         },
@@ -105,7 +146,9 @@ export default function AdminGiftCards({ giftCards }: { giftCards: GiftCard[] })
                             label: 'Recipient',
                             hideOnMobile: true,
                             sortValue: (c) => c.recipient_email ?? '',
-                            render: (c) => <span className="text-[var(--color-muted)]">{c.recipient_email ?? '—'}</span>,
+                            render: (c) => (
+                                <span className="text-[var(--color-muted)]">{c.recipient_email ?? '—'}</span>
+                            ),
                         },
                         {
                             key: 'expires',
@@ -131,16 +174,24 @@ export default function AdminGiftCards({ giftCards }: { giftCards: GiftCard[] })
                                             step="1"
                                             placeholder="+/- amount"
                                             value={adjustments[card.id] ?? ''}
-                                            onChange={(e) => setAdjustments((values) => ({ ...values, [card.id]: e.target.value }))}
+                                            onChange={(e) =>
+                                                setAdjustments((values) => ({ ...values, [card.id]: e.target.value }))
+                                            }
                                             className="w-28 rounded-[2px] border border-[var(--color-line)] px-2 py-1.5 text-sm"
                                         />
                                         <button
                                             type="button"
                                             onClick={() =>
-                                                router.post(`/admin/extensions/gift-cards/${card.id}`, {
-                                                    action: 'adjust',
-                                                    amount_cents: Math.round(Number(adjustments[card.id] ?? 0) * 100),
-                                                }, { preserveScroll: true })
+                                                router.post(
+                                                    `/admin/extensions/gift-cards/${card.id}`,
+                                                    {
+                                                        action: 'adjust',
+                                                        amount_cents: Math.round(
+                                                            Number(adjustments[card.id] ?? 0) * 100,
+                                                        ),
+                                                    },
+                                                    { preserveScroll: true },
+                                                )
                                             }
                                             className="text-[var(--color-moss)]"
                                         >
@@ -148,7 +199,13 @@ export default function AdminGiftCards({ giftCards }: { giftCards: GiftCard[] })
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => router.post(`/admin/extensions/gift-cards/${card.id}`, { action: 'void' }, { preserveScroll: true })}
+                                            onClick={() =>
+                                                router.post(
+                                                    `/admin/extensions/gift-cards/${card.id}`,
+                                                    { action: 'void' },
+                                                    { preserveScroll: true },
+                                                )
+                                            }
                                             className="text-[var(--color-clay)]"
                                         >
                                             Void

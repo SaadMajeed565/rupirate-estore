@@ -11,9 +11,9 @@ function slugify(value: string): string {
         .replace(/^-+|-+$/g, '');
 }
 
-type Props = { brand?: Brand; productCount?: number; onCancel?: () => void; };
+type Props = { brand?: Brand; productCount?: number; onCancel?: () => void };
 
-export default function BrandForm({ brand, productCount, onCancel}: Props) {
+export default function BrandForm({ brand, productCount, onCancel }: Props) {
     const isEdit = Boolean(brand);
     const form = useForm({
         name: brand?.name ?? '',
@@ -34,9 +34,17 @@ export default function BrandForm({ brand, productCount, onCancel}: Props) {
     function submit(e: React.FormEvent) {
         e.preventDefault();
         if (isEdit && brand) {
-            form.post(`/admin/brands/${brand.slug}`, { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
+            form.post(`/admin/brands/${brand.slug}`, {
+                preserveScroll: true,
+                preserveState: Boolean(onCancel),
+                onSuccess: () => onCancel?.(),
+            });
         } else {
-            form.post('/admin/brands', { preserveScroll: true, preserveState: Boolean(onCancel), onSuccess: () => onCancel?.() });
+            form.post('/admin/brands', {
+                preserveScroll: true,
+                preserveState: Boolean(onCancel),
+                onSuccess: () => onCancel?.(),
+            });
         }
     }
 
@@ -46,7 +54,12 @@ export default function BrandForm({ brand, productCount, onCancel}: Props) {
                 <div className="grid gap-5">
                     <div className="grid gap-5 sm:grid-cols-2">
                         <FormField label="Name" required error={form.errors.name}>
-                            <input value={form.data.name} onChange={(e) => onNameChange(e.target.value)} className={inputClass} placeholder="Northwind" />
+                            <input
+                                value={form.data.name}
+                                onChange={(e) => onNameChange(e.target.value)}
+                                className={inputClass}
+                                placeholder="Northwind"
+                            />
                         </FormField>
                         <FormField label="Slug" required error={form.errors.slug} hint="Used in brand URLs.">
                             <input
@@ -77,19 +90,24 @@ export default function BrandForm({ brand, productCount, onCancel}: Props) {
                         />
                         <span>
                             <span className="block font-medium">Active</span>
-                            <span className="mt-0.5 block text-xs text-[var(--color-muted)]">Show this brand in the storefront.</span>
+                            <span className="mt-0.5 block text-xs text-[var(--color-muted)]">
+                                Show this brand in the storefront.
+                            </span>
                         </span>
                     </label>
                     {isEdit && productCount != null && (
                         <p className="rounded-[2px] bg-paper px-4 py-3 text-xs leading-5 text-[var(--color-muted)]">
                             This brand has <span className="font-medium text-[var(--color-ink)]">{productCount}</span>{' '}
-                            {productCount === 1 ? 'product' : 'products'}. Deleting the brand keeps those products and clears their brand.
+                            {productCount === 1 ? 'product' : 'products'}. Deleting the brand keeps those products and
+                            clears their brand.
                         </p>
                     )}
                 </div>
             </FormSection>
 
-            <div className={`${cardClass} flex flex-col-reverse gap-3 p-5 sm:flex-row sm:items-center sm:justify-between`}>
+            <div
+                className={`${cardClass} flex flex-col-reverse gap-3 p-5 sm:flex-row sm:items-center sm:justify-between`}
+            >
                 {onCancel ? (
                     <button type="button" onClick={onCancel} className={secondaryButtonClass}>
                         Cancel

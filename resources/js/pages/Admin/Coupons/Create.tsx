@@ -8,7 +8,10 @@ export default function CreateCoupon() {
         <AdminLayout title="New coupon" active="promotions">
             <Head title="New coupon" />
             <div className="mb-5">
-                <Link href="/admin/promotions?tab=coupons" className="text-sm text-[var(--color-muted)] hover:text-[var(--color-ink)]">
+                <Link
+                    href="/admin/promotions?tab=coupons"
+                    className="text-sm text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+                >
                     <span className="inline-flex items-center gap-1.5">
                         <ArrowLeft size={15} strokeWidth={1.8} />
                         Back to coupons

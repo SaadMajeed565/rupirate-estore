@@ -10,7 +10,8 @@ import { emailTabs } from '../../../../components/admin/hubs';
 import { formatDateShort } from '../../../../lib/date';
 import type { NewsletterSubscriber, Paginator } from '../../../../types';
 
-const tone = (status: string) => (status === 'subscribed' ? 'moss' : status === 'pending' ? 'amber' : 'slate') as 'moss' | 'amber' | 'slate';
+const tone = (status: string) =>
+    (status === 'subscribed' ? 'moss' : status === 'pending' ? 'amber' : 'slate') as 'moss' | 'amber' | 'slate';
 
 export default function Index({ subscribers }: { subscribers: Paginator<NewsletterSubscriber> }) {
     return (
@@ -54,7 +55,12 @@ export default function Index({ subscribers }: { subscribers: Paginator<Newslett
                             value: 'delete',
                             label: 'Delete selected',
                             confirm: 'Delete {count} selected subscribers?',
-                            run: (ids) => router.post('/admin/marketing/subscribers/bulk', { action: 'delete', ids }, { preserveScroll: true }),
+                            run: (ids) =>
+                                router.post(
+                                    '/admin/marketing/subscribers/bulk',
+                                    { action: 'delete', ids },
+                                    { preserveScroll: true },
+                                ),
                         },
                     ]}
                     columns={[
@@ -69,23 +75,47 @@ export default function Index({ subscribers }: { subscribers: Paginator<Newslett
                                 </div>
                             ),
                         },
-                        { key: 'status', label: 'Status', sortValue: (s) => s.status, render: (s) => <StatusBadge tone={tone(s.status)}>{s.status}</StatusBadge> },
-                        { key: 'source', label: 'Source', sortValue: (s) => s.source || '', render: (s) => <span className="text-[var(--color-muted)]">{s.source || '—'}</span> },
-                        { key: 'joined', label: 'Joined', sortValue: (s) => s.created_at || '', render: (s) => <span className="text-xs text-[var(--color-muted)]">{formatDateShort(s.created_at)}</span> },
+                        {
+                            key: 'status',
+                            label: 'Status',
+                            sortValue: (s) => s.status,
+                            render: (s) => <StatusBadge tone={tone(s.status)}>{s.status}</StatusBadge>,
+                        },
+                        {
+                            key: 'source',
+                            label: 'Source',
+                            sortValue: (s) => s.source || '',
+                            render: (s) => <span className="text-[var(--color-muted)]">{s.source || '—'}</span>,
+                        },
+                        {
+                            key: 'joined',
+                            label: 'Joined',
+                            sortValue: (s) => s.created_at || '',
+                            render: (s) => (
+                                <span className="text-xs text-[var(--color-muted)]">
+                                    {formatDateShort(s.created_at)}
+                                </span>
+                            ),
+                        },
                         {
                             key: 'actions',
                             label: 'Actions',
                             align: 'right',
                             render: (s) => (
                                 <div className="flex justify-end gap-3 text-xs">
-                                    <Link href={`/admin/marketing/subscribers/${s.id}/edit`} className="font-medium text-[var(--color-moss)] hover:underline">
+                                    <Link
+                                        href={`/admin/marketing/subscribers/${s.id}/edit`}
+                                        className="font-medium text-[var(--color-moss)] hover:underline"
+                                    >
                                         Edit
                                     </Link>
                                     <button
                                         type="button"
                                         onClick={() =>
                                             confirm(`Delete subscriber ${s.email}?`) &&
-                                            router.delete(`/admin/marketing/subscribers/${s.id}`, { preserveScroll: true })
+                                            router.delete(`/admin/marketing/subscribers/${s.id}`, {
+                                                preserveScroll: true,
+                                            })
                                         }
                                         className="text-danger hover:underline"
                                     >

@@ -8,16 +8,25 @@ import FamilyForm from '../../../components/admin/FamilyForm';
 import { useDrawer } from '../../../components/admin/useDrawer';
 import AdminTabs from '../../../components/admin/AdminTabs';
 import { catalogStructureTabs } from '../../../components/admin/hubs';
-import type { Paginator, AttributeFamily , CatalogAttribute } from '../../../types';
+import type { Paginator, AttributeFamily, CatalogAttribute } from '../../../types';
 
-type Props = { families: Paginator<AttributeFamily>; filters: { q?: string | null; sort?: string | null }; attributes: CatalogAttribute[]; assignedByFamily: Record<string, number[]> };
+type Props = {
+    families: Paginator<AttributeFamily>;
+    filters: { q?: string | null; sort?: string | null };
+    attributes: CatalogAttribute[];
+    assignedByFamily: Record<string, number[]>;
+};
 
 export default function Index({ families, filters, attributes, assignedByFamily }: Props) {
     const [drawer, setDrawer] = useDrawer(families.data, (f) => String(f.id));
     const q = filters.q ?? '';
     const sort = filters.sort ?? 'position';
     function apply(next: Partial<{ q: string; sort: string }>) {
-        router.get('/admin/catalog-structure', { tab: 'families', q, sort, ...next }, { preserveState: true, preserveScroll: true, replace: true });
+        router.get(
+            '/admin/catalog-structure',
+            { tab: 'families', q, sort, ...next },
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
     }
     function destroy(family: AttributeFamily) {
         if (!confirm(`Delete family "${family.name}"? Products keep selling; their family is cleared.`)) return;
@@ -31,21 +40,37 @@ export default function Index({ families, filters, attributes, assignedByFamily 
             <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <h2 className="font-serif text-2xl text-[var(--color-ink)]">Attribute families</h2>
-                    <p className="mt-1 text-sm text-[var(--color-muted)]">Groups of attributes for each kind of product.</p>
+                    <p className="mt-1 text-sm text-[var(--color-muted)]">
+                        Groups of attributes for each kind of product.
+                    </p>
                 </div>
-                <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>New family</button>
+                <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>
+                    New family
+                </button>
             </div>
             <div className={`${cardClass} overflow-hidden`}>
                 <div className="border-b border-[var(--color-line)] px-6 py-5">
-                    <form className="grid gap-3 md:grid-cols-[1fr_180px_auto]" onSubmit={(e) => { e.preventDefault(); apply({ q: new FormData(e.currentTarget).get('q')?.toString() ?? '' }); }}>
+                    <form
+                        className="grid gap-3 md:grid-cols-[1fr_180px_auto]"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            apply({ q: new FormData(e.currentTarget).get('q')?.toString() ?? '' });
+                        }}
+                    >
                         <input name="q" defaultValue={q} placeholder="Search name or code..." className={inputClass} />
-                        <select value={sort} onChange={(e) => apply({ sort: e.target.value })} className={`${inputClass} bg-surface`}>
+                        <select
+                            value={sort}
+                            onChange={(e) => apply({ sort: e.target.value })}
+                            className={`${inputClass} bg-surface`}
+                        >
                             <option value="position">Position</option>
                             <option value="name">Name</option>
                             <option value="newest">Newest</option>
                             <option value="oldest">Oldest</option>
                         </select>
-                        <button type="submit" className={secondaryButtonClass}>Search</button>
+                        <button type="submit" className={secondaryButtonClass}>
+                            Search
+                        </button>
                     </form>
                 </div>
                 <DataGrid
@@ -59,14 +84,24 @@ export default function Index({ families, filters, attributes, assignedByFamily 
                             value: 'export',
                             label: 'Export selected CSV',
                             run: (ids) =>
-                                exportSelectionCsv('families.csv', families.data.filter((f) => ids.includes(f.id)), [
-                                    { label: 'Name', value: (f) => f.name },
-                                    { label: 'Code', value: (f) => f.code },
-                                    { label: 'Attributes', value: (f) => f.attributes_count ?? 0 },
-                                    { label: 'Position', value: (f) => f.position ?? 0 },
-                                ]),
+                                exportSelectionCsv(
+                                    'families.csv',
+                                    families.data.filter((f) => ids.includes(f.id)),
+                                    [
+                                        { label: 'Name', value: (f) => f.name },
+                                        { label: 'Code', value: (f) => f.code },
+                                        { label: 'Attributes', value: (f) => f.attributes_count ?? 0 },
+                                        { label: 'Position', value: (f) => f.position ?? 0 },
+                                    ],
+                                ),
                         },
-                        { value: 'delete', label: 'Delete', confirm: 'Delete {count} selected families? Products keep selling; their family is cleared.', run: bulk('delete') },
+                        {
+                            value: 'delete',
+                            label: 'Delete',
+                            confirm:
+                                'Delete {count} selected families? Products keep selling; their family is cleared.',
+                            run: bulk('delete'),
+                        },
                     ]}
                     columns={[
                         {
@@ -80,16 +115,36 @@ export default function Index({ families, filters, attributes, assignedByFamily 
                                 </>
                             ),
                         },
-                        { key: 'attributes', label: 'Attributes', hideOnMobile: true, sortValue: (f) => f.attributes_count ?? 0, render: (f) => f.attributes_count ?? 0 },
-                        { key: 'position', label: 'Position', hideOnMobile: true, sortValue: (f) => f.position ?? 0, render: (f) => f.position ?? 0 },
+                        {
+                            key: 'attributes',
+                            label: 'Attributes',
+                            hideOnMobile: true,
+                            sortValue: (f) => f.attributes_count ?? 0,
+                            render: (f) => f.attributes_count ?? 0,
+                        },
+                        {
+                            key: 'position',
+                            label: 'Position',
+                            hideOnMobile: true,
+                            sortValue: (f) => f.position ?? 0,
+                            render: (f) => f.position ?? 0,
+                        },
                         {
                             key: 'actions',
                             label: 'Actions',
                             align: 'right',
                             render: (f) => (
                                 <div className="flex justify-end gap-2">
-                                    <button type="button" onClick={() => setDrawer(f)} className={secondaryButtonClass}>Edit</button>
-                                    <button type="button" className="inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft" onClick={() => destroy(f)}>Delete</button>
+                                    <button type="button" onClick={() => setDrawer(f)} className={secondaryButtonClass}>
+                                        Edit
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft"
+                                        onClick={() => destroy(f)}
+                                    >
+                                        Delete
+                                    </button>
                                 </div>
                             ),
                         },
@@ -97,7 +152,9 @@ export default function Index({ families, filters, attributes, assignedByFamily 
                 />
                 {families.data.length === 0 && (
                     <div className="flex justify-center border-t border-[var(--color-line)] px-6 py-4">
-                        <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>Create family</button>
+                        <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>
+                            Create family
+                        </button>
                     </div>
                 )}
                 <Pagination paginator={families} />
@@ -107,7 +164,15 @@ export default function Index({ families, filters, attributes, assignedByFamily 
                 open={drawer !== null}
                 onClose={() => setDrawer(null)}
             >
-                {drawer && <FamilyForm key={drawer === 'new' ? 'new' : drawer.id} family={drawer === 'new' ? undefined : drawer} attributes={attributes} assignedAttributeIds={drawer === 'new' ? [] : (assignedByFamily[String(drawer.id)] ?? [])} onCancel={() => setDrawer(null)} />}
+                {drawer && (
+                    <FamilyForm
+                        key={drawer === 'new' ? 'new' : drawer.id}
+                        family={drawer === 'new' ? undefined : drawer}
+                        attributes={attributes}
+                        assignedAttributeIds={drawer === 'new' ? [] : (assignedByFamily[String(drawer.id)] ?? [])}
+                        onCancel={() => setDrawer(null)}
+                    />
+                )}
             </AdminDrawer>
         </AdminLayout>
     );

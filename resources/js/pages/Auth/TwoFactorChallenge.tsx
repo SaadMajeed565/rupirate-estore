@@ -8,7 +8,9 @@ export default function TwoFactorChallenge() {
             <Head title="Two-factor authentication" />
             <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8">
                 <div className="mx-auto max-w-md rounded-[2px] border border-[var(--color-line)] bg-surface p-8 sm:p-10">
-                    <p className="text-xs font-medium tracking-[0.24em] text-[var(--color-muted)] uppercase">One more step</p>
+                    <p className="text-xs font-medium tracking-[0.24em] text-[var(--color-muted)] uppercase">
+                        One more step
+                    </p>
                     <h1 className="mt-3 font-serif text-4xl tracking-tight">Enter your code</h1>
                     <p className="mt-3 text-sm leading-7 text-[var(--color-muted)]">
                         Open your authenticator app and enter the current code, or use one of your recovery codes.
@@ -31,11 +33,18 @@ export default function TwoFactorChallenge() {
                             />
                             {form.errors.code && <p className="mt-2 text-xs text-danger">{form.errors.code}</p>}
                         </label>
-                        <button type="submit" disabled={form.processing} className="w-full rounded-[2px] bg-[var(--color-ink)] px-5 py-3 text-sm font-medium text-white disabled:opacity-60">
+                        <button
+                            type="submit"
+                            disabled={form.processing}
+                            className="w-full rounded-[2px] bg-[var(--color-ink)] px-5 py-3 text-sm font-medium text-white disabled:opacity-60"
+                        >
                             Verify and sign in
                         </button>
                     </form>
-                    <Link href="/login" className="mt-6 inline-block text-sm text-[var(--color-muted)] hover:text-[var(--color-ink)]">
+                    <Link
+                        href="/login"
+                        className="mt-6 inline-block text-sm text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+                    >
                         Back to sign in
                     </Link>
                 </div>

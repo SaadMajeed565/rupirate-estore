@@ -46,9 +46,7 @@ export default function Login({ socialProviders = [] }: { socialProviders?: stri
                                 onChange={(e) => form.setData('password', e.target.value)}
                                 className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 focus:border-[var(--color-moss)]"
                             />
-                            {form.errors.password && (
-                                <p className="mt-2 text-xs text-danger">{form.errors.password}</p>
-                            )}
+                            {form.errors.password && <p className="mt-2 text-xs text-danger">{form.errors.password}</p>}
                         </label>
                         <div className="flex items-center justify-between gap-4">
                             <label className="flex items-center gap-3 text-sm text-[var(--color-muted)]">

@@ -22,10 +22,18 @@ type Props = {
     translations?: Translation[];
 };
 
-export default function CategoryForm({ category, categories = [], productCount, channels = [], locales = [], channelIds: initialChannelIds = [], translations: initialTranslations = [] }: Props) {
+export default function CategoryForm({
+    category,
+    categories = [],
+    productCount,
+    channels = [],
+    locales = [],
+    channelIds: initialChannelIds = [],
+    translations: initialTranslations = [],
+}: Props) {
     const isEdit = Boolean(category);
     const form = useForm({
-        parent_id: (category?.parent_id ?? '') as number | '' ,
+        parent_id: (category?.parent_id ?? '') as number | '',
         name: category?.name ?? '',
         slug: category?.slug ?? '',
         description: category?.description ?? '',
@@ -61,21 +69,55 @@ export default function CategoryForm({ category, categories = [], productCount, 
                 <div className="grid gap-5">
                     <div className="grid gap-5 sm:grid-cols-2">
                         <FormField label="Name" required error={form.errors.name}>
-                            <input value={form.data.name} onChange={(e) => onNameChange(e.target.value)} className={inputClass} placeholder="Home & living" />
+                            <input
+                                value={form.data.name}
+                                onChange={(e) => onNameChange(e.target.value)}
+                                className={inputClass}
+                                placeholder="Home & living"
+                            />
                         </FormField>
                         <FormField label="Slug" required error={form.errors.slug} hint="Used in the category URL.">
-                            <input value={form.data.slug} onChange={(e) => { setSlugTouched(true); form.setData('slug', e.target.value); }} className={inputClass} placeholder="home-living" />
+                            <input
+                                value={form.data.slug}
+                                onChange={(e) => {
+                                    setSlugTouched(true);
+                                    form.setData('slug', e.target.value);
+                                }}
+                                className={inputClass}
+                                placeholder="home-living"
+                            />
                         </FormField>
                     </div>
                     <div className="grid gap-5 sm:grid-cols-2">
-                        <FormField label="Parent category" error={form.errors.parent_id} hint="Optional. Use for nested categories.">
-                            <select value={form.data.parent_id} onChange={(e) => form.setData('parent_id', e.target.value ? Number(e.target.value) : '')} className={`${inputClass} bg-surface`}>
+                        <FormField
+                            label="Parent category"
+                            error={form.errors.parent_id}
+                            hint="Optional. Use for nested categories."
+                        >
+                            <select
+                                value={form.data.parent_id}
+                                onChange={(e) =>
+                                    form.setData('parent_id', e.target.value ? Number(e.target.value) : '')
+                                }
+                                className={`${inputClass} bg-surface`}
+                            >
                                 <option value="">No parent (top level)</option>
-                                {categories.filter((c) => c.id !== category?.id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                                {categories
+                                    .filter((c) => c.id !== category?.id)
+                                    .map((c) => (
+                                        <option key={c.id} value={c.id}>
+                                            {c.name}
+                                        </option>
+                                    ))}
                             </select>
                         </FormField>
                         <FormField label="Position" error={form.errors.position} hint="Lower numbers appear first.">
-                            <input type="number" value={form.data.position} onChange={(e) => form.setData('position', Number(e.target.value))} className={inputClass} />
+                            <input
+                                type="number"
+                                value={form.data.position}
+                                onChange={(e) => form.setData('position', Number(e.target.value))}
+                                className={inputClass}
+                            />
                         </FormField>
                     </div>
                     <FormField label="Description" error={form.errors.description}>
@@ -123,7 +165,14 @@ export default function CategoryForm({ category, categories = [], productCount, 
                 </div>
             </FormSection>
 
-            <PlatformFields channels={channels} locales={locales} channelIds={channelIds} translations={translations} onChannelIds={setChannelIds} onTranslations={setTranslations} />
+            <PlatformFields
+                channels={channels}
+                locales={locales}
+                channelIds={channelIds}
+                translations={translations}
+                onChannelIds={setChannelIds}
+                onTranslations={setTranslations}
+            />
 
             <div
                 className={`${cardClass} flex flex-col-reverse gap-3 p-5 sm:flex-row sm:items-center sm:justify-between`}

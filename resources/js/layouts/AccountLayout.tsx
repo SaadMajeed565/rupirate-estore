@@ -32,8 +32,7 @@ function navGroups(accountNav: SharedProps['accountNav']): NavGroup[] {
         {
             href: '/account/business',
             key: 'business',
-            label:
-                accountNav?.company || (accountNav?.quoteCount ?? 0) > 0 ? 'Business' : 'Buy for business',
+            label: accountNav?.company || (accountNav?.quoteCount ?? 0) > 0 ? 'Business' : 'Buy for business',
             icon: Building2,
         },
     ];

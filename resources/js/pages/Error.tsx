@@ -10,9 +10,7 @@ export default function Error({ error }: Props) {
         <>
             <div className="flex min-h-screen items-center justify-center bg-surface px-6 text-ink">
                 <main className="flex items-center gap-4 text-muted">
-                    <span className="border-r border-ink/10 pr-4 text-lg font-medium text-ink">
-                        {error.status}
-                    </span>
+                    <span className="border-r border-ink/10 pr-4 text-lg font-medium text-ink">{error.status}</span>
                     <p className="text-sm">{error.message}</p>
                 </main>
             </div>

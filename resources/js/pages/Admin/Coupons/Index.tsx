@@ -28,7 +28,11 @@ export default function AdminCoupons({ coupons, filters }: Props) {
         if (next.q.trim()) params.q = next.q.trim();
         if (next.status) params.status = next.status;
         if (next.sort && next.sort !== 'newest') params.sort = next.sort;
-        router.get('/admin/promotions', { tab: 'coupons', ...params }, { preserveState: true, preserveScroll: true, replace: true });
+        router.get(
+            '/admin/promotions',
+            { tab: 'coupons', ...params },
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
     }
 
     function submitSearch(e: React.FormEvent) {
@@ -114,7 +118,11 @@ export default function AdminCoupons({ coupons, filters }: Props) {
                     rows={coupons.data}
                     rowId={(coupon) => coupon.id}
                     emptyTitle="No coupons found"
-                    emptyHint={filters.q || filters.status ? 'Try changing your search or filters.' : 'Create a coupon code to offer discounts at checkout.'}
+                    emptyHint={
+                        filters.q || filters.status
+                            ? 'Try changing your search or filters.'
+                            : 'Create a coupon code to offer discounts at checkout.'
+                    }
                     massActions={[
                         { value: 'activate', label: 'Activate', run: bulk('activate') },
                         { value: 'deactivate', label: 'Deactivate', run: bulk('deactivate') },
@@ -122,17 +130,32 @@ export default function AdminCoupons({ coupons, filters }: Props) {
                             value: 'export',
                             label: 'Export selected CSV',
                             run: (ids) =>
-                                exportSelectionCsv('coupons.csv', coupons.data.filter((c) => ids.includes(c.id)), [
-                                    { label: 'Code', value: (c) => c.code },
-                                    { label: 'Discount', value: (c) => (c.kind === 'percent' ? `${c.value}%` : formatMoney(c.value)) },
-                                    { label: 'Minimum order', value: (c) => (c.min_order_cents > 0 ? formatMoney(c.min_order_cents) : '') },
-                                    { label: 'Used', value: (c) => c.used_count },
-                                    { label: 'Usage limit', value: (c) => c.usage_limit ?? '' },
-                                    { label: 'Status', value: (c) => (c.is_active ? 'Active' : 'Inactive') },
-                                    { label: 'Created', value: (c) => c.created_at ?? '' },
-                                ]),
+                                exportSelectionCsv(
+                                    'coupons.csv',
+                                    coupons.data.filter((c) => ids.includes(c.id)),
+                                    [
+                                        { label: 'Code', value: (c) => c.code },
+                                        {
+                                            label: 'Discount',
+                                            value: (c) => (c.kind === 'percent' ? `${c.value}%` : formatMoney(c.value)),
+                                        },
+                                        {
+                                            label: 'Minimum order',
+                                            value: (c) => (c.min_order_cents > 0 ? formatMoney(c.min_order_cents) : ''),
+                                        },
+                                        { label: 'Used', value: (c) => c.used_count },
+                                        { label: 'Usage limit', value: (c) => c.usage_limit ?? '' },
+                                        { label: 'Status', value: (c) => (c.is_active ? 'Active' : 'Inactive') },
+                                        { label: 'Created', value: (c) => c.created_at ?? '' },
+                                    ],
+                                ),
                         },
-                        { value: 'delete', label: 'Delete', confirm: 'Delete {count} selected coupons? This cannot be undone.', run: bulk('delete') },
+                        {
+                            value: 'delete',
+                            label: 'Delete',
+                            confirm: 'Delete {count} selected coupons? This cannot be undone.',
+                            run: bulk('delete'),
+                        },
                     ]}
                     columns={[
                         {
@@ -153,14 +176,22 @@ export default function AdminCoupons({ coupons, filters }: Props) {
                             label: 'Discount',
                             hideOnMobile: true,
                             sortValue: (c) => c.value,
-                            render: (c) => <span className="text-[var(--color-ink)]">{c.kind === 'percent' ? `${c.value}%` : formatMoney(c.value)}</span>,
+                            render: (c) => (
+                                <span className="text-[var(--color-ink)]">
+                                    {c.kind === 'percent' ? `${c.value}%` : formatMoney(c.value)}
+                                </span>
+                            ),
                         },
                         {
                             key: 'minimum',
                             label: 'Minimum order',
                             hideOnMobile: true,
                             sortValue: (c) => c.min_order_cents,
-                            render: (c) => <span className="text-[var(--color-muted)]">{c.min_order_cents > 0 ? formatMoney(c.min_order_cents) : '—'}</span>,
+                            render: (c) => (
+                                <span className="text-[var(--color-muted)]">
+                                    {c.min_order_cents > 0 ? formatMoney(c.min_order_cents) : '—'}
+                                </span>
+                            ),
                         },
                         {
                             key: 'usage',
@@ -177,14 +208,22 @@ export default function AdminCoupons({ coupons, filters }: Props) {
                             key: 'status',
                             label: 'Status',
                             sortValue: (c) => (c.is_active ? 'active' : 'inactive'),
-                            render: (c) => <StatusBadge tone={c.is_active ? 'moss' : 'slate'}>{c.is_active ? 'Active' : 'Inactive'}</StatusBadge>,
+                            render: (c) => (
+                                <StatusBadge tone={c.is_active ? 'moss' : 'slate'}>
+                                    {c.is_active ? 'Active' : 'Inactive'}
+                                </StatusBadge>
+                            ),
                         },
                         {
                             key: 'created',
                             label: 'Created',
                             hideOnMobile: true,
                             sortValue: (c) => c.created_at ?? '',
-                            render: (c) => <span className="text-xs text-[var(--color-muted)]">{formatDateShort(c.created_at)}</span>,
+                            render: (c) => (
+                                <span className="text-xs text-[var(--color-muted)]">
+                                    {formatDateShort(c.created_at)}
+                                </span>
+                            ),
                         },
                         {
                             key: 'actions',
@@ -192,7 +231,10 @@ export default function AdminCoupons({ coupons, filters }: Props) {
                             align: 'right',
                             render: (c) => (
                                 <div className="flex items-center justify-end gap-3 text-xs">
-                                    <Link href={`/admin/coupons/${c.id}/edit`} className="font-medium text-[var(--color-moss)] hover:underline">
+                                    <Link
+                                        href={`/admin/coupons/${c.id}/edit`}
+                                        className="font-medium text-[var(--color-moss)] hover:underline"
+                                    >
                                         Edit
                                     </Link>
                                     <button

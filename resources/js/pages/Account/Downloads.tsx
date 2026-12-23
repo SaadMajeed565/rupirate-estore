@@ -26,9 +26,7 @@ export function DownloadsSection({ downloads }: Props) {
                 <div className="rounded-[2px] border border-[var(--color-line)] bg-surface">
                     <div className="border-b border-[var(--color-line)] px-6 py-5">
                         <h2 className="font-serif text-2xl tracking-tight">Your files</h2>
-                        <p className="mt-1 text-sm text-[var(--color-muted)]">
-                            Download access from your orders.
-                        </p>
+                        <p className="mt-1 text-sm text-[var(--color-muted)]">Download access from your orders.</p>
                     </div>
                     <ul>
                         {downloads.map((download) => {

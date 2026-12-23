@@ -20,7 +20,10 @@ export function PrivacySection({ deletionRequest, cookieConsent }: Props) {
                     <p className="mt-2 text-sm leading-6 text-[var(--color-muted)]">
                         Download a copy of your profile, orders, addresses, reviews, and wishlist as JSON.
                     </p>
-                    <a href="/account/privacy/export" className="mt-5 inline-flex rounded-[2px] bg-[var(--color-ink)] px-5 py-2.5 text-sm text-white">
+                    <a
+                        href="/account/privacy/export"
+                        className="mt-5 inline-flex rounded-[2px] bg-[var(--color-ink)] px-5 py-2.5 text-sm text-white"
+                    >
                         Download my data
                     </a>
                 </section>
@@ -36,15 +39,31 @@ export function PrivacySection({ deletionRequest, cookieConsent }: Props) {
                             <input type="checkbox" checked disabled /> Essential (always on)
                         </label>
                         <label className="flex items-center gap-2">
-                            <input type="checkbox" checked={analytics} onChange={(e) => setAnalytics(e.target.checked)} /> Analytics
+                            <input
+                                type="checkbox"
+                                checked={analytics}
+                                onChange={(e) => setAnalytics(e.target.checked)}
+                            />{' '}
+                            Analytics
                         </label>
                         <label className="flex items-center gap-2">
-                            <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} /> Marketing
+                            <input
+                                type="checkbox"
+                                checked={marketing}
+                                onChange={(e) => setMarketing(e.target.checked)}
+                            />{' '}
+                            Marketing
                         </label>
                     </div>
                     <button
                         type="button"
-                        onClick={() => router.post('/cookie-consent', { analytics, marketing, redirect_to: '/account/settings?tab=privacy' })}
+                        onClick={() =>
+                            router.post('/cookie-consent', {
+                                analytics,
+                                marketing,
+                                redirect_to: '/account/settings?tab=privacy',
+                            })
+                        }
                         className="mt-5 rounded-[2px] bg-[var(--color-ink)] px-5 py-2.5 text-sm text-white"
                     >
                         Save cookie choices
@@ -55,8 +74,9 @@ export function PrivacySection({ deletionRequest, cookieConsent }: Props) {
                     <h2 className="font-serif text-2xl tracking-tight">Delete my account</h2>
                     {deletionRequest ? (
                         <p className="mt-2 text-sm leading-6 text-[var(--color-muted)]">
-                            Your deletion request is <strong>{deletionRequest.status}</strong>. We will email you once it
-                            has been reviewed. Order totals are kept for accounting with your personal details removed.
+                            Your deletion request is <strong>{deletionRequest.status}</strong>. We will email you once
+                            it has been reviewed. Order totals are kept for accounting with your personal details
+                            removed.
                         </p>
                     ) : (
                         <>
@@ -69,7 +89,8 @@ export function PrivacySection({ deletionRequest, cookieConsent }: Props) {
                                 className="mt-4 max-w-xl"
                                 onSubmit={(e) => {
                                     e.preventDefault();
-                                    if (confirm('Send an account deletion request?')) form.post('/account/privacy/deletion-request');
+                                    if (confirm('Send an account deletion request?'))
+                                        form.post('/account/privacy/deletion-request');
                                 }}
                             >
                                 <textarea
@@ -79,7 +100,11 @@ export function PrivacySection({ deletionRequest, cookieConsent }: Props) {
                                     className="w-full rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-3 py-2.5 text-sm focus:border-[var(--color-moss)]"
                                     rows={3}
                                 />
-                                <button type="submit" disabled={form.processing} className="mt-3 rounded-[2px] border border-danger-line px-5 py-2.5 text-sm font-medium text-danger disabled:opacity-60">
+                                <button
+                                    type="submit"
+                                    disabled={form.processing}
+                                    className="mt-3 rounded-[2px] border border-danger-line px-5 py-2.5 text-sm font-medium text-danger disabled:opacity-60"
+                                >
                                     Request account deletion
                                 </button>
                             </form>

@@ -6,9 +6,17 @@ import AdminLayout from '../../../layouts/AdminLayout';
 import AdminDrawer from '../../../components/admin/AdminDrawer';
 import CustomerGroupForm from '../../../components/admin/CustomerGroupForm';
 import { useDrawer } from '../../../components/admin/useDrawer';
-import type { CustomerGroup , GroupPriceRule, Product } from '../../../types';
+import type { CustomerGroup, GroupPriceRule, Product } from '../../../types';
 
-export default function Index({ groups, products, pricesByGroup }: { groups: CustomerGroup[]; products: Pick<Product, 'id' | 'name' | 'slug' | 'price_cents'>[]; pricesByGroup: Record<string, GroupPriceRule[]> }) {
+export default function Index({
+    groups,
+    products,
+    pricesByGroup,
+}: {
+    groups: CustomerGroup[];
+    products: Pick<Product, 'id' | 'name' | 'slug' | 'price_cents'>[];
+    pricesByGroup: Record<string, GroupPriceRule[]>;
+}) {
     const [drawer, setDrawer] = useDrawer(groups, (g) => String(g.id));
     function destroy(group: CustomerGroup) {
         if (!confirm(`Delete group "${group.name}"? Members fall back to the default group.`)) return;
@@ -22,13 +30,18 @@ export default function Index({ groups, products, pricesByGroup }: { groups: Cus
                     <p className="mt-1 text-sm text-[var(--color-muted)]">
                         Segment customers and give each group its own product prices. Guests use the default group.{' '}
                         Quantity-based pricing lives in{' '}
-                        <Link href="/admin/promotions?tab=tier-prices" className="font-medium text-[var(--color-moss)] hover:underline">
+                        <Link
+                            href="/admin/promotions?tab=tier-prices"
+                            className="font-medium text-[var(--color-moss)] hover:underline"
+                        >
                             Promotions &amp; pricing → Tier prices
                         </Link>
                         .
                     </p>
                 </div>
-                <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>New group</button>
+                <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>
+                    New group
+                </button>
             </div>
             <div className={`${cardClass} overflow-hidden`}>
                 <DataGrid
@@ -45,13 +58,17 @@ export default function Index({ groups, products, pricesByGroup }: { groups: Cus
                             value: 'export',
                             label: 'Export selected CSV',
                             run: (ids) =>
-                                exportSelectionCsv('customer-groups.csv', groups.filter((g) => ids.includes(g.id)), [
-                                    { label: 'Name', value: (g) => g.name },
-                                    { label: 'Code', value: (g) => g.code },
-                                    { label: 'Members', value: (g) => g.members_count ?? 0 },
-                                    { label: 'Price rules', value: (g) => g.prices_count ?? 0 },
-                                    { label: 'Status', value: (g) => (g.is_default ? 'Default' : 'Segment') },
-                                ]),
+                                exportSelectionCsv(
+                                    'customer-groups.csv',
+                                    groups.filter((g) => ids.includes(g.id)),
+                                    [
+                                        { label: 'Name', value: (g) => g.name },
+                                        { label: 'Code', value: (g) => g.code },
+                                        { label: 'Members', value: (g) => g.members_count ?? 0 },
+                                        { label: 'Price rules', value: (g) => g.prices_count ?? 0 },
+                                        { label: 'Status', value: (g) => (g.is_default ? 'Default' : 'Segment') },
+                                    ],
+                                ),
                         },
                     ]}
                     columns={[
@@ -66,14 +83,30 @@ export default function Index({ groups, products, pricesByGroup }: { groups: Cus
                                 </>
                             ),
                         },
-                        { key: 'members', label: 'Members', hideOnMobile: true, sortValue: (g) => g.members_count ?? 0, render: (g) => g.members_count ?? 0 },
-                        { key: 'prices', label: 'Price rules', hideOnMobile: true, sortValue: (g) => g.prices_count ?? 0, render: (g) => g.prices_count ?? 0 },
+                        {
+                            key: 'members',
+                            label: 'Members',
+                            hideOnMobile: true,
+                            sortValue: (g) => g.members_count ?? 0,
+                            render: (g) => g.members_count ?? 0,
+                        },
+                        {
+                            key: 'prices',
+                            label: 'Price rules',
+                            hideOnMobile: true,
+                            sortValue: (g) => g.prices_count ?? 0,
+                            render: (g) => g.prices_count ?? 0,
+                        },
                         {
                             key: 'status',
                             label: 'Status',
                             sortValue: (g) => (g.is_default ? 'default' : 'segment'),
                             render: (g) =>
-                                g.is_default ? <StatusBadge tone="moss">Default</StatusBadge> : <StatusBadge tone="slate">Segment</StatusBadge>,
+                                g.is_default ? (
+                                    <StatusBadge tone="moss">Default</StatusBadge>
+                                ) : (
+                                    <StatusBadge tone="slate">Segment</StatusBadge>
+                                ),
                         },
                         {
                             key: 'actions',
@@ -81,9 +114,15 @@ export default function Index({ groups, products, pricesByGroup }: { groups: Cus
                             align: 'right',
                             render: (g) => (
                                 <div className="flex justify-end gap-2">
-                                    <button type="button" onClick={() => setDrawer(g)} className={secondaryButtonClass}>Edit</button>
+                                    <button type="button" onClick={() => setDrawer(g)} className={secondaryButtonClass}>
+                                        Edit
+                                    </button>
                                     {!g.is_default && (
-                                        <button type="button" onClick={() => destroy(g)} className="inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft">
+                                        <button
+                                            type="button"
+                                            onClick={() => destroy(g)}
+                                            className="inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft"
+                                        >
                                             Delete
                                         </button>
                                     )}
@@ -98,7 +137,15 @@ export default function Index({ groups, products, pricesByGroup }: { groups: Cus
                 open={drawer !== null}
                 onClose={() => setDrawer(null)}
             >
-                {drawer && <CustomerGroupForm key={drawer === 'new' ? 'new' : drawer.id} group={drawer === 'new' ? undefined : drawer} prices={drawer === 'new' ? [] : (pricesByGroup[String(drawer.id)] ?? [])} products={products} onCancel={() => setDrawer(null)} />}
+                {drawer && (
+                    <CustomerGroupForm
+                        key={drawer === 'new' ? 'new' : drawer.id}
+                        group={drawer === 'new' ? undefined : drawer}
+                        prices={drawer === 'new' ? [] : (pricesByGroup[String(drawer.id)] ?? [])}
+                        products={products}
+                        onCancel={() => setDrawer(null)}
+                    />
+                )}
             </AdminDrawer>
         </AdminLayout>
     );

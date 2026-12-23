@@ -125,7 +125,13 @@ function exportRows(resource: MarketingResource, rows: any[]) {
             label: field.label,
             value: (row: any) => {
                 const value = row[field.name];
-                return value === null || value === undefined ? '' : typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value;
+                return value === null || value === undefined
+                    ? ''
+                    : typeof value === 'boolean'
+                      ? value
+                          ? 'Yes'
+                          : 'No'
+                      : value;
             },
         }));
     const covered = new Set(['id', ...resource.fields.map((field) => field.name)]);
@@ -142,7 +148,13 @@ function exportRows(resource: MarketingResource, rows: any[]) {
             label: key,
             value: (row: any) => {
                 const value = row[key];
-                return value === null || value === undefined ? '' : typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value;
+                return value === null || value === undefined
+                    ? ''
+                    : typeof value === 'boolean'
+                      ? value
+                          ? 'Yes'
+                          : 'No'
+                      : value;
             },
         })),
     ]);
@@ -173,7 +185,11 @@ export function MarketingIndex({
         {
             value: 'export',
             label: 'Export selected CSV',
-            run: (ids: number[]) => exportRows(resource, paginator.data.filter((row) => ids.includes(row.id))),
+            run: (ids: number[]) =>
+                exportRows(
+                    resource,
+                    paginator.data.filter((row) => ids.includes(row.id)),
+                ),
         },
         ...(bulkResource
             ? [
@@ -202,7 +218,10 @@ export function MarketingIndex({
             render: (row: any) => (
                 <div className="flex items-center justify-end gap-3 text-xs">
                     {resource.extraActions?.(row)}
-                    <Link href={`${resource.basePath}/${row.id}/edit`} className="font-medium text-[var(--color-moss)] hover:underline">
+                    <Link
+                        href={`${resource.basePath}/${row.id}/edit`}
+                        className="font-medium text-[var(--color-moss)] hover:underline"
+                    >
                         Edit
                     </Link>
                     <button
@@ -306,7 +325,10 @@ export function MarketingForm({
         >
             <Head title={`Admin ${resource.title}`} />
             <form onSubmit={submit} className="space-y-6">
-                <FormSection title={`${resource.singular[0].toUpperCase()}${resource.singular.slice(1)} details`} description={resource.description}>
+                <FormSection
+                    title={`${resource.singular[0].toUpperCase()}${resource.singular.slice(1)} details`}
+                    description={resource.description}
+                >
                     <div className="grid gap-5 sm:grid-cols-2">
                         {resource.fields.map((field) => {
                             const value = form.data[field.name];
@@ -326,7 +348,9 @@ export function MarketingForm({
                                         <span>
                                             <span className="block font-medium">{field.label}</span>
                                             {field.hint && (
-                                                <span className="mt-0.5 block text-xs text-[var(--color-muted)]">{field.hint}</span>
+                                                <span className="mt-0.5 block text-xs text-[var(--color-muted)]">
+                                                    {field.hint}
+                                                </span>
                                             )}
                                         </span>
                                     </label>
@@ -362,7 +386,13 @@ export function MarketingForm({
                                         </select>
                                     ) : (
                                         <input
-                                            type={field.type === 'number' ? 'number' : field.type === 'datetime' ? 'datetime-local' : 'text'}
+                                            type={
+                                                field.type === 'number'
+                                                    ? 'number'
+                                                    : field.type === 'datetime'
+                                                      ? 'datetime-local'
+                                                      : 'text'
+                                            }
                                             value={value ?? ''}
                                             onChange={(e) => form.setData(field.name, e.target.value)}
                                             className={inputClass}
@@ -373,9 +403,13 @@ export function MarketingForm({
                         })}
                     </div>
                 </FormSection>
-                <div className={`${cardClass} flex flex-col-reverse gap-3 p-5 sm:flex-row sm:items-center sm:justify-between`}>
+                <div
+                    className={`${cardClass} flex flex-col-reverse gap-3 p-5 sm:flex-row sm:items-center sm:justify-between`}
+                >
                     <Link
-                        href={resource.hub?.tabs.find((tab) => tab.key === resource.hub?.tab)?.href ?? resource.basePath}
+                        href={
+                            resource.hub?.tabs.find((tab) => tab.key === resource.hub?.tab)?.href ?? resource.basePath
+                        }
                         className={secondaryButtonClass}
                     >
                         Cancel

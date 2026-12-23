@@ -10,10 +10,10 @@ publish = false
 name = "app"
 
 [dependencies]
-laravel-rust = { version = "0.4", features = ["database-sqlite"] }
+laravel-rust = { version = "0.5", features = ["database-sqlite"] }
 
 # Rupirate facade (crates.io): one feature per package used.
-rupirate = { version = "0.5", features = [
+rupirate = { version = "0.6", features = [
     "cashier",
     "sanctum",
     "permission",

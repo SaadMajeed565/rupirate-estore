@@ -159,7 +159,11 @@ export default function AdminOrders({ orders, statusCounts, exportUrl, filters }
                     rows={orders.data}
                     rowId={(order) => order.id}
                     emptyTitle="No orders found"
-                    emptyHint={filters.q || filters.status || filters.payment_status ? 'Try changing your search or filters.' : 'Completed checkouts will appear here.'}
+                    emptyHint={
+                        filters.q || filters.status || filters.payment_status
+                            ? 'Try changing your search or filters.'
+                            : 'Completed checkouts will appear here.'
+                    }
                     massActions={[
                         {
                             value: 'export',
@@ -176,7 +180,10 @@ export default function AdminOrders({ orders, statusCounts, exportUrl, filters }
                             sortValue: (o) => o.number,
                             render: (o) => (
                                 <>
-                                    <Link href={`/admin/orders/${o.id}`} className="font-medium text-[var(--color-ink)] underline underline-offset-4 hover:text-[var(--color-moss)]">
+                                    <Link
+                                        href={`/admin/orders/${o.id}`}
+                                        className="font-medium text-[var(--color-ink)] underline underline-offset-4 hover:text-[var(--color-moss)]"
+                                    >
                                         {o.number}
                                     </Link>
                                     <p className="mt-1 text-xs text-[var(--color-muted)]">{formatDate(o.created_at)}</p>
@@ -194,15 +201,41 @@ export default function AdminOrders({ orders, statusCounts, exportUrl, filters }
                                 </>
                             ),
                         },
-                        { key: 'total', label: 'Total', sortValue: (o) => o.total_cents, render: (o) => <span className="font-medium text-[var(--color-ink)]">{formatMoney(o.total_cents, o.currency ?? 'USD')}</span> },
-                        { key: 'payment', label: 'Payment', sortValue: (o) => o.payment_status, render: (o) => <StatusBadge tone={paymentStatusTone(o.payment_status)}>{o.payment_status}</StatusBadge> },
-                        { key: 'status', label: 'Status', sortValue: (o) => o.status, render: (o) => <StatusBadge tone={orderStatusTone(o.status)}>{capitalize(o.status)}</StatusBadge> },
+                        {
+                            key: 'total',
+                            label: 'Total',
+                            sortValue: (o) => o.total_cents,
+                            render: (o) => (
+                                <span className="font-medium text-[var(--color-ink)]">
+                                    {formatMoney(o.total_cents, o.currency ?? 'USD')}
+                                </span>
+                            ),
+                        },
+                        {
+                            key: 'payment',
+                            label: 'Payment',
+                            sortValue: (o) => o.payment_status,
+                            render: (o) => (
+                                <StatusBadge tone={paymentStatusTone(o.payment_status)}>{o.payment_status}</StatusBadge>
+                            ),
+                        },
+                        {
+                            key: 'status',
+                            label: 'Status',
+                            sortValue: (o) => o.status,
+                            render: (o) => (
+                                <StatusBadge tone={orderStatusTone(o.status)}>{capitalize(o.status)}</StatusBadge>
+                            ),
+                        },
                         {
                             key: 'actions',
                             label: 'Actions',
                             align: 'right',
                             render: (o) => (
-                                <Link href={`/admin/orders/${o.id}`} className="text-xs font-medium text-[var(--color-moss)] hover:underline">
+                                <Link
+                                    href={`/admin/orders/${o.id}`}
+                                    className="text-xs font-medium text-[var(--color-moss)] hover:underline"
+                                >
                                     <span className="inline-flex items-center gap-1">
                                         View order <ArrowRight size={13} strokeWidth={1.8} />
                                     </span>

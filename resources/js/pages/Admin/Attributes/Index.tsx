@@ -8,7 +8,10 @@ import AdminTabs from '../../../components/admin/AdminTabs';
 import { catalogStructureTabs } from '../../../components/admin/hubs';
 import type { Paginator, CatalogAttribute } from '../../../types';
 
-type Props = { attributes: Paginator<CatalogAttribute>; filters: { q?: string | null; kind?: string | null; sort?: string | null } };
+type Props = {
+    attributes: Paginator<CatalogAttribute>;
+    filters: { q?: string | null; kind?: string | null; sort?: string | null };
+};
 const kinds = ['text', 'textarea', 'select', 'multiselect', 'boolean', 'price', 'date', 'image', 'file'];
 
 export default function Index({ attributes, filters }: Props) {
@@ -16,7 +19,11 @@ export default function Index({ attributes, filters }: Props) {
     const kind = filters.kind ?? '';
     const sort = filters.sort ?? 'position';
     function apply(next: Partial<{ q: string; kind: string; sort: string }>) {
-        router.get('/admin/catalog-structure', { tab: 'attributes', q, kind, sort, ...next }, { preserveState: true, preserveScroll: true, replace: true });
+        router.get(
+            '/admin/catalog-structure',
+            { tab: 'attributes', q, kind, sort, ...next },
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
     }
     function destroy(attribute: CatalogAttribute) {
         if (!confirm(`Delete attribute "${attribute.name}"? Its options will be removed.`)) return;
@@ -30,25 +37,49 @@ export default function Index({ attributes, filters }: Props) {
             <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <h2 className="font-serif text-2xl text-[var(--color-ink)]">Attributes</h2>
-                    <p className="mt-1 text-sm text-[var(--color-muted)]">Reusable product attributes and their options.</p>
+                    <p className="mt-1 text-sm text-[var(--color-muted)]">
+                        Reusable product attributes and their options.
+                    </p>
                 </div>
-                <Link href="/admin/attributes/create" className={primaryButtonClass}>New attribute</Link>
+                <Link href="/admin/attributes/create" className={primaryButtonClass}>
+                    New attribute
+                </Link>
             </div>
             <div className={`${cardClass} overflow-hidden`}>
                 <div className="border-b border-[var(--color-line)] px-6 py-5">
-                    <form className="grid gap-3 md:grid-cols-[1fr_180px_180px_auto]" onSubmit={(e) => { e.preventDefault(); apply({ q: new FormData(e.currentTarget).get('q')?.toString() ?? '' }); }}>
+                    <form
+                        className="grid gap-3 md:grid-cols-[1fr_180px_180px_auto]"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            apply({ q: new FormData(e.currentTarget).get('q')?.toString() ?? '' });
+                        }}
+                    >
                         <input name="q" defaultValue={q} placeholder="Search name or code..." className={inputClass} />
-                        <select value={kind} onChange={(e) => apply({ kind: e.target.value })} className={`${inputClass} bg-surface`}>
+                        <select
+                            value={kind}
+                            onChange={(e) => apply({ kind: e.target.value })}
+                            className={`${inputClass} bg-surface`}
+                        >
                             <option value="">All types</option>
-                            {kinds.map((k) => <option key={k} value={k}>{k}</option>)}
+                            {kinds.map((k) => (
+                                <option key={k} value={k}>
+                                    {k}
+                                </option>
+                            ))}
                         </select>
-                        <select value={sort} onChange={(e) => apply({ sort: e.target.value })} className={`${inputClass} bg-surface`}>
+                        <select
+                            value={sort}
+                            onChange={(e) => apply({ sort: e.target.value })}
+                            className={`${inputClass} bg-surface`}
+                        >
                             <option value="position">Position</option>
                             <option value="name">Name</option>
                             <option value="newest">Newest</option>
                             <option value="oldest">Oldest</option>
                         </select>
-                        <button type="submit" className={secondaryButtonClass}>Search</button>
+                        <button type="submit" className={secondaryButtonClass}>
+                            Search
+                        </button>
                     </form>
                 </div>
                 <DataGrid
@@ -62,17 +93,26 @@ export default function Index({ attributes, filters }: Props) {
                             value: 'export',
                             label: 'Export selected CSV',
                             run: (ids) =>
-                                exportSelectionCsv('attributes.csv', attributes.data.filter((a) => ids.includes(a.id)), [
-                                    { label: 'Name', value: (a) => a.name },
-                                    { label: 'Code', value: (a) => a.code },
-                                    { label: 'Type', value: (a) => a.kind },
-                                    { label: 'Options', value: (a) => a.options_count ?? 0 },
-                                    { label: 'Configurable', value: (a) => (a.is_configurable ? 'Yes' : 'No') },
-                                    { label: 'Filterable', value: (a) => (a.is_filterable ? 'Yes' : 'No') },
-                                    { label: 'Required', value: (a) => (a.is_required ? 'Yes' : 'No') },
-                                ]),
+                                exportSelectionCsv(
+                                    'attributes.csv',
+                                    attributes.data.filter((a) => ids.includes(a.id)),
+                                    [
+                                        { label: 'Name', value: (a) => a.name },
+                                        { label: 'Code', value: (a) => a.code },
+                                        { label: 'Type', value: (a) => a.kind },
+                                        { label: 'Options', value: (a) => a.options_count ?? 0 },
+                                        { label: 'Configurable', value: (a) => (a.is_configurable ? 'Yes' : 'No') },
+                                        { label: 'Filterable', value: (a) => (a.is_filterable ? 'Yes' : 'No') },
+                                        { label: 'Required', value: (a) => (a.is_required ? 'Yes' : 'No') },
+                                    ],
+                                ),
                         },
-                        { value: 'delete', label: 'Delete', confirm: 'Delete {count} selected attributes? Their options will be removed.', run: bulk('delete') },
+                        {
+                            value: 'delete',
+                            label: 'Delete',
+                            confirm: 'Delete {count} selected attributes? Their options will be removed.',
+                            run: bulk('delete'),
+                        },
                     ]}
                     columns={[
                         {
@@ -86,13 +126,32 @@ export default function Index({ attributes, filters }: Props) {
                                 </>
                             ),
                         },
-                        { key: 'type', label: 'Type', hideOnMobile: true, sortValue: (a) => a.kind, render: (a) => <span className="capitalize">{a.kind}</span> },
-                        { key: 'options', label: 'Options', hideOnMobile: true, sortValue: (a) => a.options_count ?? 0, render: (a) => a.options_count ?? 0 },
+                        {
+                            key: 'type',
+                            label: 'Type',
+                            hideOnMobile: true,
+                            sortValue: (a) => a.kind,
+                            render: (a) => <span className="capitalize">{a.kind}</span>,
+                        },
+                        {
+                            key: 'options',
+                            label: 'Options',
+                            hideOnMobile: true,
+                            sortValue: (a) => a.options_count ?? 0,
+                            render: (a) => a.options_count ?? 0,
+                        },
                         {
                             key: 'flags',
                             label: 'Flags',
                             hideOnMobile: true,
-                            sortValue: (a) => [a.is_configurable && 'configurable', a.is_filterable && 'filterable', a.is_required && 'required'].filter(Boolean).join(' '),
+                            sortValue: (a) =>
+                                [
+                                    a.is_configurable && 'configurable',
+                                    a.is_filterable && 'filterable',
+                                    a.is_required && 'required',
+                                ]
+                                    .filter(Boolean)
+                                    .join(' '),
                             render: (a) => (
                                 <div className="flex flex-wrap gap-1.5">
                                     {a.is_configurable && <StatusBadge tone="moss">configurable</StatusBadge>}
@@ -107,8 +166,16 @@ export default function Index({ attributes, filters }: Props) {
                             align: 'right',
                             render: (a) => (
                                 <div className="flex justify-end gap-2">
-                                    <Link href={`/admin/attributes/${a.id}/edit`} className={secondaryButtonClass}>Edit</Link>
-                                    <button type="button" className="inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft" onClick={() => destroy(a)}>Delete</button>
+                                    <Link href={`/admin/attributes/${a.id}/edit`} className={secondaryButtonClass}>
+                                        Edit
+                                    </Link>
+                                    <button
+                                        type="button"
+                                        className="inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft"
+                                        onClick={() => destroy(a)}
+                                    >
+                                        Delete
+                                    </button>
                                 </div>
                             ),
                         },
@@ -116,7 +183,9 @@ export default function Index({ attributes, filters }: Props) {
                 />
                 {attributes.data.length === 0 && (
                     <div className="flex justify-center border-t border-[var(--color-line)] px-6 py-4">
-                        <Link href="/admin/attributes/create" className={primaryButtonClass}>Create attribute</Link>
+                        <Link href="/admin/attributes/create" className={primaryButtonClass}>
+                            Create attribute
+                        </Link>
                     </div>
                 )}
                 <Pagination paginator={attributes} />

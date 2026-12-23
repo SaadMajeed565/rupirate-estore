@@ -60,9 +60,7 @@ export default function Register({ socialProviders = [] }: { socialProviders?: s
                             <span className="mt-1.5 block text-xs text-[var(--color-muted)]">
                                 At least 8 characters.
                             </span>
-                            {form.errors.password && (
-                                <p className="mt-2 text-xs text-danger">{form.errors.password}</p>
-                            )}
+                            {form.errors.password && <p className="mt-2 text-xs text-danger">{form.errors.password}</p>}
                         </label>
                         <label className="block text-sm">
                             <span className="mb-2 block text-[var(--color-muted)]">Confirm password</span>

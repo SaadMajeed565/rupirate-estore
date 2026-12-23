@@ -76,15 +76,22 @@ export default function Addresses({ addresses }: Props) {
                         </p>
                     )}
                     {addresses.map((address) => (
-                        <div key={address.id} className="rounded-[2px] border border-[var(--color-line)] bg-surface p-5">
+                        <div
+                            key={address.id}
+                            className="rounded-[2px] border border-[var(--color-line)] bg-surface p-5"
+                        >
                             <div className="flex items-start justify-between gap-3">
                                 <p className="font-medium">
                                     {address.label || address.name}
                                     {address.is_default_shipping && (
-                                        <span className="ml-2 rounded-full bg-success-soft px-2 py-0.5 text-[10px] font-medium tracking-wide text-success uppercase">Default shipping</span>
+                                        <span className="ml-2 rounded-full bg-success-soft px-2 py-0.5 text-[10px] font-medium tracking-wide text-success uppercase">
+                                            Default shipping
+                                        </span>
                                     )}
                                     {address.is_default_billing && (
-                                        <span className="ml-2 rounded-full bg-sand px-2 py-0.5 text-[10px] font-medium tracking-wide text-[var(--color-muted)] uppercase">Default billing</span>
+                                        <span className="ml-2 rounded-full bg-sand px-2 py-0.5 text-[10px] font-medium tracking-wide text-[var(--color-muted)] uppercase">
+                                            Default billing
+                                        </span>
                                     )}
                                 </p>
                             </div>
@@ -101,20 +108,49 @@ export default function Addresses({ addresses }: Props) {
                                 {address.phone ? ` · ${address.phone}` : ''}
                             </p>
                             <div className="mt-4 flex flex-wrap gap-2 text-sm">
-                                <button type="button" onClick={() => startEdit(address)} className="rounded-[2px] border border-[var(--color-line)] px-3 py-1.5">Edit</button>
+                                <button
+                                    type="button"
+                                    onClick={() => startEdit(address)}
+                                    className="rounded-[2px] border border-[var(--color-line)] px-3 py-1.5"
+                                >
+                                    Edit
+                                </button>
                                 {!address.is_default_shipping && (
-                                    <button type="button" onClick={() => router.post(`/account/addresses/${address.id}/default`, { kind: 'shipping' }, { preserveScroll: true })} className="rounded-[2px] border border-[var(--color-line)] px-3 py-1.5">
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            router.post(
+                                                `/account/addresses/${address.id}/default`,
+                                                { kind: 'shipping' },
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                        className="rounded-[2px] border border-[var(--color-line)] px-3 py-1.5"
+                                    >
                                         Make default shipping
                                     </button>
                                 )}
                                 {!address.is_default_billing && (
-                                    <button type="button" onClick={() => router.post(`/account/addresses/${address.id}/default`, { kind: 'billing' }, { preserveScroll: true })} className="rounded-[2px] border border-[var(--color-line)] px-3 py-1.5">
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            router.post(
+                                                `/account/addresses/${address.id}/default`,
+                                                { kind: 'billing' },
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                        className="rounded-[2px] border border-[var(--color-line)] px-3 py-1.5"
+                                    >
                                         Make default billing
                                     </button>
                                 )}
                                 <button
                                     type="button"
-                                    onClick={() => confirm('Delete this address?') && router.delete(`/account/addresses/${address.id}`, { preserveScroll: true })}
+                                    onClick={() =>
+                                        confirm('Delete this address?') &&
+                                        router.delete(`/account/addresses/${address.id}`, { preserveScroll: true })
+                                    }
                                     className="rounded-[2px] border border-danger-line px-3 py-1.5 text-danger"
                                 >
                                     Delete
@@ -124,8 +160,13 @@ export default function Addresses({ addresses }: Props) {
                     ))}
                 </div>
 
-                <form onSubmit={submit} className="h-fit rounded-[2px] border border-[var(--color-line)] bg-surface p-6">
-                    <h2 className="font-serif text-2xl tracking-tight">{editing ? 'Edit address' : 'Add an address'}</h2>
+                <form
+                    onSubmit={submit}
+                    className="h-fit rounded-[2px] border border-[var(--color-line)] bg-surface p-6"
+                >
+                    <h2 className="font-serif text-2xl tracking-tight">
+                        {editing ? 'Edit address' : 'Add an address'}
+                    </h2>
                     <div className="mt-5 grid gap-4 sm:grid-cols-2">
                         {fields.map((field) => (
                             <label key={field.key} className="block text-sm">
@@ -136,26 +177,47 @@ export default function Addresses({ addresses }: Props) {
                                     onChange={(e) => form.setData(field.key, e.target.value as never)}
                                     className={inputClass}
                                 />
-                                {form.errors[field.key] && <p className="mt-1 text-xs text-danger">{form.errors[field.key]}</p>}
+                                {form.errors[field.key] && (
+                                    <p className="mt-1 text-xs text-danger">{form.errors[field.key]}</p>
+                                )}
                             </label>
                         ))}
                     </div>
                     <div className="mt-4 flex flex-wrap gap-5 text-sm">
                         <label className="flex items-center gap-2">
-                            <input type="checkbox" checked={form.data.is_default_shipping} onChange={(e) => form.setData('is_default_shipping', e.target.checked)} />
+                            <input
+                                type="checkbox"
+                                checked={form.data.is_default_shipping}
+                                onChange={(e) => form.setData('is_default_shipping', e.target.checked)}
+                            />
                             Default shipping
                         </label>
                         <label className="flex items-center gap-2">
-                            <input type="checkbox" checked={form.data.is_default_billing} onChange={(e) => form.setData('is_default_billing', e.target.checked)} />
+                            <input
+                                type="checkbox"
+                                checked={form.data.is_default_billing}
+                                onChange={(e) => form.setData('is_default_billing', e.target.checked)}
+                            />
                             Default billing
                         </label>
                     </div>
                     <div className="mt-6 flex gap-2">
-                        <button type="submit" disabled={form.processing} className="rounded-[2px] bg-[var(--color-ink)] px-5 py-2.5 text-sm text-white disabled:opacity-60">
+                        <button
+                            type="submit"
+                            disabled={form.processing}
+                            className="rounded-[2px] bg-[var(--color-ink)] px-5 py-2.5 text-sm text-white disabled:opacity-60"
+                        >
                             {editing ? 'Save address' : 'Add address'}
                         </button>
                         {editing && (
-                            <button type="button" onClick={() => { setEditing(null); form.reset(); }} className="rounded-[2px] border border-[var(--color-line)] px-5 py-2.5 text-sm">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setEditing(null);
+                                    form.reset();
+                                }}
+                                className="rounded-[2px] border border-[var(--color-line)] px-5 py-2.5 text-sm"
+                            >
                                 Cancel
                             </button>
                         )}

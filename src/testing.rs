@@ -11,6 +11,10 @@ pub fn configure() -> ApplicationBuilder {
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_envs([
             ("APP_ENV", "testing"),
+            // Deterministic app name: CI has no .env, so the framework
+            // default ("Laravel") would leak into page titles.
+            ("APP_NAME", "Rupirate E-Store"),
+            ("APP_URL", "http://localhost:8000"),
             // Test-only key so signed URLs (download proxy) work in tests.
             ("APP_KEY", "base64:dGVzdC1vbmx5LWtleS1mb3Itc2lnbmVkLXVybHMtMDA="),
             ("APP_DEBUG", "true"),

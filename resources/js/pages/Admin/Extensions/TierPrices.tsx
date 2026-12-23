@@ -54,20 +54,24 @@ export default function AdminTierPrices({
                     className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3"
                     onSubmit={(e) => {
                         e.preventDefault();
-                        router.post('/admin/extensions/tier-prices', {
-                            product_id: form.data.product_id,
-                            min_quantity: form.data.min_quantity,
-                            price_cents:
-                                form.data.mode === 'fixed' && form.data.price
-                                    ? Math.round(Number(form.data.price) * 100)
-                                    : null,
-                            percent_off:
-                                form.data.mode === 'percent' && form.data.percent_off
-                                    ? Number(form.data.percent_off)
-                                    : null,
-                            customer_group_id: form.data.customer_group_id,
-                            company_id: form.data.company_id,
-                        }, { preserveScroll: true });
+                        router.post(
+                            '/admin/extensions/tier-prices',
+                            {
+                                product_id: form.data.product_id,
+                                min_quantity: form.data.min_quantity,
+                                price_cents:
+                                    form.data.mode === 'fixed' && form.data.price
+                                        ? Math.round(Number(form.data.price) * 100)
+                                        : null,
+                                percent_off:
+                                    form.data.mode === 'percent' && form.data.percent_off
+                                        ? Number(form.data.percent_off)
+                                        : null,
+                                customer_group_id: form.data.customer_group_id,
+                                company_id: form.data.company_id,
+                            },
+                            { preserveScroll: true },
+                        );
                     }}
                 >
                     <label className="text-xs text-[var(--color-muted)]">
@@ -151,9 +155,7 @@ export default function AdminTierPrices({
                         Company (optional)
                         <select
                             value={form.data.company_id ?? ''}
-                            onChange={(e) =>
-                                form.setData('company_id', e.target.value ? Number(e.target.value) : null)
-                            }
+                            onChange={(e) => form.setData('company_id', e.target.value ? Number(e.target.value) : null)}
                             className={selectClass}
                         >
                             <option value="">All companies</option>
@@ -179,7 +181,9 @@ export default function AdminTierPrices({
                     rows={tiers}
                     rowId={(tier) => tier.id}
                     pageSize={15}
-                    searchText={(tier) => `${tier.product_name ?? ''} ${tier.group_name ?? ''} ${tier.company_name ?? ''}`}
+                    searchText={(tier) =>
+                        `${tier.product_name ?? ''} ${tier.group_name ?? ''} ${tier.company_name ?? ''}`
+                    }
                     searchPlaceholder="Search tier prices..."
                     emptyTitle="No tier prices yet"
                     massActions={[
@@ -187,15 +191,29 @@ export default function AdminTierPrices({
                             value: 'export',
                             label: 'Export selected CSV',
                             run: (ids) =>
-                                exportSelectionCsv('tier-prices.csv', tiers.filter((tier) => ids.includes(tier.id)), [
-                                    { label: 'Product', value: (tier) => tier.product_name ?? '' },
-                                    { label: 'Min quantity', value: (tier) => tier.min_quantity },
-                                    { label: 'Price', value: (tier) => (tier.price_cents != null ? (tier.price_cents / 100).toFixed(2) : '') },
-                                    { label: 'Percent off', value: (tier) => (tier.percent_basis_points != null ? tier.percent_basis_points / 100 : '') },
-                                    { label: 'Group', value: (tier) => tier.group_name ?? '' },
-                                    { label: 'Company', value: (tier) => tier.company_name ?? '' },
-                                    { label: 'Active', value: (tier) => (tier.is_active ? 'yes' : 'no') },
-                                ]),
+                                exportSelectionCsv(
+                                    'tier-prices.csv',
+                                    tiers.filter((tier) => ids.includes(tier.id)),
+                                    [
+                                        { label: 'Product', value: (tier) => tier.product_name ?? '' },
+                                        { label: 'Min quantity', value: (tier) => tier.min_quantity },
+                                        {
+                                            label: 'Price',
+                                            value: (tier) =>
+                                                tier.price_cents != null ? (tier.price_cents / 100).toFixed(2) : '',
+                                        },
+                                        {
+                                            label: 'Percent off',
+                                            value: (tier) =>
+                                                tier.percent_basis_points != null
+                                                    ? tier.percent_basis_points / 100
+                                                    : '',
+                                        },
+                                        { label: 'Group', value: (tier) => tier.group_name ?? '' },
+                                        { label: 'Company', value: (tier) => tier.company_name ?? '' },
+                                        { label: 'Active', value: (tier) => (tier.is_active ? 'yes' : 'no') },
+                                    ],
+                                ),
                         },
                     ]}
                     columns={[
@@ -215,7 +233,10 @@ export default function AdminTierPrices({
                             key: 'price',
                             label: 'Tier price',
                             sortValue: (tier) => tier.price_cents ?? tier.percent_basis_points ?? 0,
-                            render: (tier) => (tier.price_cents != null ? formatMoney(tier.price_cents) : `${(tier.percent_basis_points ?? 0) / 100}% off`),
+                            render: (tier) =>
+                                tier.price_cents != null
+                                    ? formatMoney(tier.price_cents)
+                                    : `${(tier.percent_basis_points ?? 0) / 100}% off`,
                         },
                         {
                             key: 'scope',
@@ -224,8 +245,9 @@ export default function AdminTierPrices({
                             sortValue: (tier) => tier.group_name ?? tier.company_name ?? '',
                             render: (tier) => (
                                 <span className="text-[var(--color-muted)]">
-                                    {[tier.group_name ? `group ${tier.group_name}` : null, tier.company_name ?? null].filter(Boolean).join(' · ') ||
-                                        'everyone'}
+                                    {[tier.group_name ? `group ${tier.group_name}` : null, tier.company_name ?? null]
+                                        .filter(Boolean)
+                                        .join(' · ') || 'everyone'}
                                 </span>
                             ),
                         },

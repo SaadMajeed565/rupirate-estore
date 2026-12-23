@@ -109,7 +109,11 @@ export default function AdminCategories({ categories, filters }: Props) {
                     rows={categories.data}
                     rowId={(category) => category.id}
                     emptyTitle="No categories found"
-                    emptyHint={filters.q || filters.status ? 'Try changing your search or filters.' : 'Create categories to organize your catalog.'}
+                    emptyHint={
+                        filters.q || filters.status
+                            ? 'Try changing your search or filters.'
+                            : 'Create categories to organize your catalog.'
+                    }
                     massActions={[
                         { value: 'activate', label: 'Activate', run: bulk('activate') },
                         { value: 'deactivate', label: 'Deactivate', run: bulk('deactivate') },
@@ -117,12 +121,16 @@ export default function AdminCategories({ categories, filters }: Props) {
                             value: 'export',
                             label: 'Export selected CSV',
                             run: (ids) =>
-                                exportSelectionCsv('categories.csv', categories.data.filter((c) => ids.includes(c.id)), [
-                                    { label: 'Name', value: (c) => c.name },
-                                    { label: 'Slug', value: (c) => c.slug },
-                                    { label: 'Products', value: (c) => c.products_count ?? 0 },
-                                    { label: 'Status', value: (c) => (c.is_active ? 'Active' : 'Inactive') },
-                                ]),
+                                exportSelectionCsv(
+                                    'categories.csv',
+                                    categories.data.filter((c) => ids.includes(c.id)),
+                                    [
+                                        { label: 'Name', value: (c) => c.name },
+                                        { label: 'Slug', value: (c) => c.slug },
+                                        { label: 'Products', value: (c) => c.products_count ?? 0 },
+                                        { label: 'Status', value: (c) => (c.is_active ? 'Active' : 'Inactive') },
+                                    ],
+                                ),
                         },
                     ]}
                     columns={[
@@ -134,7 +142,11 @@ export default function AdminCategories({ categories, filters }: Props) {
                                 <div className="flex items-center gap-3">
                                     <div className="hidden h-10 w-10 shrink-0 overflow-hidden rounded-[2px] bg-sand sm:block">
                                         {c.image_url ? (
-                                            <img src={c.image_url} alt={c.name} className="h-full w-full object-cover" />
+                                            <img
+                                                src={c.image_url}
+                                                alt={c.name}
+                                                className="h-full w-full object-cover"
+                                            />
                                         ) : (
                                             <span className="flex h-full w-full items-center justify-center font-serif text-lg text-[var(--color-muted)]">
                                                 {c.name.charAt(0)}
@@ -144,7 +156,9 @@ export default function AdminCategories({ categories, filters }: Props) {
                                     <div>
                                         <p className="font-medium text-[var(--color-ink)]">{c.name}</p>
                                         {c.description && (
-                                            <p className="mt-0.5 line-clamp-1 max-w-xs text-xs text-[var(--color-muted)]">{c.description}</p>
+                                            <p className="mt-0.5 line-clamp-1 max-w-xs text-xs text-[var(--color-muted)]">
+                                                {c.description}
+                                            </p>
                                         )}
                                     </div>
                                 </div>
@@ -165,7 +179,10 @@ export default function AdminCategories({ categories, filters }: Props) {
                             render: (c) => {
                                 const count = c.products_count ?? 0;
                                 return (
-                                    <Link href={`/admin/products?category=${c.id}`} className="text-[var(--color-moss)] underline-offset-4 hover:underline">
+                                    <Link
+                                        href={`/admin/products?category=${c.id}`}
+                                        className="text-[var(--color-moss)] underline-offset-4 hover:underline"
+                                    >
                                         {count} {count === 1 ? 'product' : 'products'}
                                     </Link>
                                 );
@@ -175,7 +192,11 @@ export default function AdminCategories({ categories, filters }: Props) {
                             key: 'status',
                             label: 'Status',
                             sortValue: (c) => (c.is_active ? 'active' : 'inactive'),
-                            render: (c) => <StatusBadge tone={c.is_active ? 'moss' : 'slate'}>{c.is_active ? 'Active' : 'Inactive'}</StatusBadge>,
+                            render: (c) => (
+                                <StatusBadge tone={c.is_active ? 'moss' : 'slate'}>
+                                    {c.is_active ? 'Active' : 'Inactive'}
+                                </StatusBadge>
+                            ),
                         },
                         {
                             key: 'actions',
@@ -185,16 +206,25 @@ export default function AdminCategories({ categories, filters }: Props) {
                                 const count = c.products_count ?? 0;
                                 return (
                                     <div className="flex items-center justify-end gap-3 text-xs">
-                                        <Link href={`/admin/categories/${c.slug}/edit`} className="font-medium text-[var(--color-moss)] hover:underline">
+                                        <Link
+                                            href={`/admin/categories/${c.slug}/edit`}
+                                            className="font-medium text-[var(--color-moss)] hover:underline"
+                                        >
                                             Edit
                                         </Link>
                                         <button
                                             type="button"
                                             disabled={count > 0}
-                                            title={count > 0 ? 'Move or delete this category’s products first' : 'Delete category'}
+                                            title={
+                                                count > 0
+                                                    ? 'Move or delete this category’s products first'
+                                                    : 'Delete category'
+                                            }
                                             onClick={() => {
                                                 if (confirm(`Delete "${c.name}"?`)) {
-                                                    router.delete(`/admin/categories/${c.slug}`, { preserveScroll: true });
+                                                    router.delete(`/admin/categories/${c.slug}`, {
+                                                        preserveScroll: true,
+                                                    });
                                                 }
                                             }}
                                             className="text-danger hover:underline disabled:cursor-not-allowed disabled:text-[var(--color-muted)]/40 disabled:no-underline"

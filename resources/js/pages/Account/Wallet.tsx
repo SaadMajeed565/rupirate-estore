@@ -25,7 +25,12 @@ export default function AccountWallet(props: Props) {
     const { tab, visibleTabs } = props;
     const allTabs = [
         { key: 'loyalty', label: 'Loyalty points', href: '/account/wallet?tab=loyalty' },
-        { key: 'gift-cards', label: 'Gift cards', href: '/account/wallet?tab=gift-cards', count: props.giftCards.length },
+        {
+            key: 'gift-cards',
+            label: 'Gift cards',
+            href: '/account/wallet?tab=gift-cards',
+            count: props.giftCards.length,
+        },
         { key: 'downloads', label: 'Downloads', href: '/account/wallet?tab=downloads', count: props.downloads.length },
         { key: 'bookings', label: 'Bookings', href: '/account/wallet?tab=bookings', count: props.bookings.length },
         {

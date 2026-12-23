@@ -10,7 +10,10 @@ export default function EditCoupon({ coupon }: { coupon: Coupon }) {
         <AdminLayout title="Edit coupon" active="promotions">
             <Head title={`Edit ${coupon.code}`} />
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <Link href="/admin/promotions?tab=coupons" className="text-sm text-[var(--color-muted)] hover:text-[var(--color-ink)]">
+                <Link
+                    href="/admin/promotions?tab=coupons"
+                    className="text-sm text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+                >
                     <span className="inline-flex items-center gap-1.5">
                         <ArrowLeft size={15} strokeWidth={1.8} />
                         Back to coupons

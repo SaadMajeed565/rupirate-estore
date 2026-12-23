@@ -83,80 +83,220 @@ export default function ShippingMethodForm({
     const kind = form.data.kind;
     return (
         <form onSubmit={submit} className="max-w-4xl space-y-6">
-            <FormSection title="Shipping method" description="Customers pick from the methods available for their address at checkout. Rates are always computed on the server.">
+            <FormSection
+                title="Shipping method"
+                description="Customers pick from the methods available for their address at checkout. Rates are always computed on the server."
+            >
                 <div className="grid gap-5 sm:grid-cols-2">
                     <FormField label="Title" required error={form.errors.title}>
-                        <input value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} className={inputClass} placeholder="Standard shipping" />
+                        <input
+                            value={form.data.title}
+                            onChange={(e) => form.setData('title', e.target.value)}
+                            className={inputClass}
+                            placeholder="Standard shipping"
+                        />
                     </FormField>
                     <FormField label="Code" required error={form.errors.code}>
-                        <input value={form.data.code} onChange={(e) => form.setData('code', e.target.value)} className={inputClass} placeholder="standard" />
+                        <input
+                            value={form.data.code}
+                            onChange={(e) => form.setData('code', e.target.value)}
+                            className={inputClass}
+                            placeholder="standard"
+                        />
                     </FormField>
                     <FormField label="Description" error={form.errors.description} className="sm:col-span-2">
-                        <input value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} className={inputClass} placeholder="Delivered in 3–5 business days" />
+                        <input
+                            value={form.data.description}
+                            onChange={(e) => form.setData('description', e.target.value)}
+                            className={inputClass}
+                            placeholder="Delivered in 3–5 business days"
+                        />
                     </FormField>
                     <FormField label="Kind" required error={form.errors.kind}>
-                        <select value={kind} onChange={(e) => form.setData('kind', e.target.value as ShippingMethod['kind'])} className={selectClass}>
+                        <select
+                            value={kind}
+                            onChange={(e) => form.setData('kind', e.target.value as ShippingMethod['kind'])}
+                            className={selectClass}
+                        >
                             {KINDS.map((k) => (
-                                <option key={k.value} value={k.value}>{k.label}</option>
+                                <option key={k.value} value={k.value}>
+                                    {k.label}
+                                </option>
                             ))}
                         </select>
                     </FormField>
-                    <FormField label="Zone" error={form.errors.shipping_zone_id} hint="Everywhere, or only destinations in one zone.">
+                    <FormField
+                        label="Zone"
+                        error={form.errors.shipping_zone_id}
+                        hint="Everywhere, or only destinations in one zone."
+                    >
                         <select
                             value={form.data.shipping_zone_id}
-                            onChange={(e) => form.setData('shipping_zone_id', e.target.value === '' ? '' : Number(e.target.value))}
+                            onChange={(e) =>
+                                form.setData('shipping_zone_id', e.target.value === '' ? '' : Number(e.target.value))
+                            }
                             className={selectClass}
                         >
                             <option value="">Everywhere</option>
                             {zones.map((zone) => (
-                                <option key={zone.id} value={zone.id}>{zone.name}</option>
+                                <option key={zone.id} value={zone.id}>
+                                    {zone.name}
+                                </option>
                             ))}
                         </select>
                     </FormField>
                     {(kind === 'flat' || kind === 'pickup' || kind === 'per_item') && (
-                        <FormField label={kind === 'per_item' ? 'Base amount' : 'Amount'} error={form.errors.amount_cents}>
-                            <input inputMode="decimal" value={amountInput} onChange={(e) => { setAmountInput(e.target.value); form.setData('amount_cents', parseCents(e.target.value)); }} className={inputClass} placeholder="9.99" />
+                        <FormField
+                            label={kind === 'per_item' ? 'Base amount' : 'Amount'}
+                            error={form.errors.amount_cents}
+                        >
+                            <input
+                                inputMode="decimal"
+                                value={amountInput}
+                                onChange={(e) => {
+                                    setAmountInput(e.target.value);
+                                    form.setData('amount_cents', parseCents(e.target.value));
+                                }}
+                                className={inputClass}
+                                placeholder="9.99"
+                            />
                         </FormField>
                     )}
                     {kind === 'per_item' && (
                         <FormField label="Per item amount" error={form.errors.per_item_cents}>
-                            <input inputMode="decimal" value={perItemInput} onChange={(e) => { setPerItemInput(e.target.value); form.setData('per_item_cents', parseCents(e.target.value)); }} className={inputClass} placeholder="1.50" />
+                            <input
+                                inputMode="decimal"
+                                value={perItemInput}
+                                onChange={(e) => {
+                                    setPerItemInput(e.target.value);
+                                    form.setData('per_item_cents', parseCents(e.target.value));
+                                }}
+                                className={inputClass}
+                                placeholder="1.50"
+                            />
                         </FormField>
                     )}
-                    <FormField label="Minimum order subtotal" error={form.errors.min_order_cents} hint="Blank = no minimum. Free shipping usually sets this.">
-                        <input inputMode="decimal" value={minOrderInput} onChange={(e) => { setMinOrderInput(e.target.value); form.setData('min_order_cents', e.target.value === '' ? null : parseCents(e.target.value)); }} className={inputClass} placeholder="75.00" />
+                    <FormField
+                        label="Minimum order subtotal"
+                        error={form.errors.min_order_cents}
+                        hint="Blank = no minimum. Free shipping usually sets this."
+                    >
+                        <input
+                            inputMode="decimal"
+                            value={minOrderInput}
+                            onChange={(e) => {
+                                setMinOrderInput(e.target.value);
+                                form.setData(
+                                    'min_order_cents',
+                                    e.target.value === '' ? null : parseCents(e.target.value),
+                                );
+                            }}
+                            className={inputClass}
+                            placeholder="75.00"
+                        />
                     </FormField>
-                    <FormField label="Maximum order subtotal" error={form.errors.max_order_cents} hint="Blank = no maximum.">
-                        <input inputMode="decimal" value={maxOrderInput} onChange={(e) => { setMaxOrderInput(e.target.value); form.setData('max_order_cents', e.target.value === '' ? null : parseCents(e.target.value)); }} className={inputClass} placeholder="" />
+                    <FormField
+                        label="Maximum order subtotal"
+                        error={form.errors.max_order_cents}
+                        hint="Blank = no maximum."
+                    >
+                        <input
+                            inputMode="decimal"
+                            value={maxOrderInput}
+                            onChange={(e) => {
+                                setMaxOrderInput(e.target.value);
+                                form.setData(
+                                    'max_order_cents',
+                                    e.target.value === '' ? null : parseCents(e.target.value),
+                                );
+                            }}
+                            className={inputClass}
+                            placeholder=""
+                        />
                     </FormField>
                     <FormField label="Position" error={form.errors.position}>
-                        <input type="number" value={form.data.position} onChange={(e) => form.setData('position', Number(e.target.value))} className={inputClass} />
+                        <input
+                            type="number"
+                            value={form.data.position}
+                            onChange={(e) => form.setData('position', Number(e.target.value))}
+                            className={inputClass}
+                        />
                     </FormField>
                     <label className="flex items-end gap-2 pb-2 text-sm">
-                        <input type="checkbox" checked={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.checked)} />
+                        <input
+                            type="checkbox"
+                            checked={form.data.is_active}
+                            onChange={(e) => form.setData('is_active', e.target.checked)}
+                        />
                         Active
                     </label>
                 </div>
             </FormSection>
             {kind === 'weight' && (
-                <FormSection title="Weight tiers" description="Cart weight uses each product's weight in grams. The first tier covering the total weight applies; leave max blank for no upper limit.">
+                <FormSection
+                    title="Weight tiers"
+                    description="Cart weight uses each product's weight in grams. The first tier covering the total weight applies; leave max blank for no upper limit."
+                >
                     <div className="space-y-4">
                         {tierRows.map((tier, index) => (
                             <div key={index} className="grid gap-3 sm:grid-cols-[1fr_1fr_140px_auto]">
-                                <input type="number" min={0} value={tier.min_weight_grams} onChange={(e) => setTier(index, { min_weight_grams: Number(e.target.value) })} className={inputClass} placeholder="Min grams" aria-label="Min weight grams" />
-                                <input type="number" min={0} value={tier.max_weight_grams} onChange={(e) => setTier(index, { max_weight_grams: e.target.value === '' ? '' : Number(e.target.value) })} className={inputClass} placeholder="Max grams" aria-label="Max weight grams" />
-                                <input inputMode="decimal" value={tier.amount} onChange={(e) => setTier(index, { amount: e.target.value })} className={inputClass} placeholder="Amount" aria-label="Tier amount" />
-                                <button type="button" className={secondaryButtonClass} onClick={() => setTierRows(tierRows.filter((_, i) => i !== index))}>Remove</button>
+                                <input
+                                    type="number"
+                                    min={0}
+                                    value={tier.min_weight_grams}
+                                    onChange={(e) => setTier(index, { min_weight_grams: Number(e.target.value) })}
+                                    className={inputClass}
+                                    placeholder="Min grams"
+                                    aria-label="Min weight grams"
+                                />
+                                <input
+                                    type="number"
+                                    min={0}
+                                    value={tier.max_weight_grams}
+                                    onChange={(e) =>
+                                        setTier(index, {
+                                            max_weight_grams: e.target.value === '' ? '' : Number(e.target.value),
+                                        })
+                                    }
+                                    className={inputClass}
+                                    placeholder="Max grams"
+                                    aria-label="Max weight grams"
+                                />
+                                <input
+                                    inputMode="decimal"
+                                    value={tier.amount}
+                                    onChange={(e) => setTier(index, { amount: e.target.value })}
+                                    className={inputClass}
+                                    placeholder="Amount"
+                                    aria-label="Tier amount"
+                                />
+                                <button
+                                    type="button"
+                                    className={secondaryButtonClass}
+                                    onClick={() => setTierRows(tierRows.filter((_, i) => i !== index))}
+                                >
+                                    Remove
+                                </button>
                             </div>
                         ))}
-                        <button type="button" className={secondaryButtonClass} onClick={() => setTierRows([...tierRows, emptyTier])}>Add tier</button>
+                        <button
+                            type="button"
+                            className={secondaryButtonClass}
+                            onClick={() => setTierRows([...tierRows, emptyTier])}
+                        >
+                            Add tier
+                        </button>
                         {form.errors.tiers && <p className="text-sm text-danger">{form.errors.tiers}</p>}
                     </div>
                 </FormSection>
             )}
             <div className="flex gap-3">
-                <button type="submit" disabled={form.processing} className={primaryButtonClass}>{isEdit ? 'Save method' : 'Create method'}</button>
-                <Link href="/admin/shipping" className={secondaryButtonClass}>Cancel</Link>
+                <button type="submit" disabled={form.processing} className={primaryButtonClass}>
+                    {isEdit ? 'Save method' : 'Create method'}
+                </button>
+                <Link href="/admin/shipping" className={secondaryButtonClass}>
+                    Cancel
+                </Link>
             </div>
         </form>
     );

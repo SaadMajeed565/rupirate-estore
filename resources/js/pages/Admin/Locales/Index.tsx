@@ -27,9 +27,13 @@ export default function Index({ locales }: Props) {
             <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <h2 className="font-serif text-2xl text-[var(--color-ink)]">Locales</h2>
-                    <p className="mt-1 text-sm text-[var(--color-muted)]">Languages the storefront can be browsed in.</p>
+                    <p className="mt-1 text-sm text-[var(--color-muted)]">
+                        Languages the storefront can be browsed in.
+                    </p>
                 </div>
-                <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>New locale</button>
+                <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>
+                    New locale
+                </button>
             </div>
             <div className={`${cardClass} overflow-hidden`}>
                 <DataGrid
@@ -45,13 +49,17 @@ export default function Index({ locales }: Props) {
                             value: 'export',
                             label: 'Export selected CSV',
                             run: (ids) =>
-                                exportSelectionCsv('locales.csv', locales.data.filter((l) => ids.includes(l.id)), [
-                                    { label: 'Name', value: (l) => l.name },
-                                    { label: 'Code', value: (l) => l.code },
-                                    { label: 'Direction', value: (l) => l.direction },
-                                    { label: 'Default', value: (l) => (l.is_default ? 'Yes' : 'No') },
-                                    { label: 'Status', value: (l) => (l.is_active ? 'Active' : 'Inactive') },
-                                ]),
+                                exportSelectionCsv(
+                                    'locales.csv',
+                                    locales.data.filter((l) => ids.includes(l.id)),
+                                    [
+                                        { label: 'Name', value: (l) => l.name },
+                                        { label: 'Code', value: (l) => l.code },
+                                        { label: 'Direction', value: (l) => l.direction },
+                                        { label: 'Default', value: (l) => (l.is_default ? 'Yes' : 'No') },
+                                        { label: 'Status', value: (l) => (l.is_active ? 'Active' : 'Inactive') },
+                                    ],
+                                ),
                         },
                     ]}
                     columns={[
@@ -59,15 +67,36 @@ export default function Index({ locales }: Props) {
                             key: 'locale',
                             label: 'Locale',
                             sortValue: (l) => l.name,
-                            render: (l) => <span className="font-medium">{l.name}{l.is_default ? ' (default)' : ''}</span>,
+                            render: (l) => (
+                                <span className="font-medium">
+                                    {l.name}
+                                    {l.is_default ? ' (default)' : ''}
+                                </span>
+                            ),
                         },
-                        { key: 'code', label: 'Code', hideOnMobile: true, sortValue: (l) => l.code, render: (l) => l.code },
-                        { key: 'direction', label: 'Direction', hideOnMobile: true, sortValue: (l) => l.direction, render: (l) => l.direction },
+                        {
+                            key: 'code',
+                            label: 'Code',
+                            hideOnMobile: true,
+                            sortValue: (l) => l.code,
+                            render: (l) => l.code,
+                        },
+                        {
+                            key: 'direction',
+                            label: 'Direction',
+                            hideOnMobile: true,
+                            sortValue: (l) => l.direction,
+                            render: (l) => l.direction,
+                        },
                         {
                             key: 'status',
                             label: 'Status',
                             sortValue: (l) => (l.is_active ? 'active' : 'inactive'),
-                            render: (l) => <StatusBadge tone={l.is_active ? 'moss' : 'slate'}>{l.is_active ? 'Active' : 'Inactive'}</StatusBadge>,
+                            render: (l) => (
+                                <StatusBadge tone={l.is_active ? 'moss' : 'slate'}>
+                                    {l.is_active ? 'Active' : 'Inactive'}
+                                </StatusBadge>
+                            ),
                         },
                         {
                             key: 'actions',
@@ -75,8 +104,16 @@ export default function Index({ locales }: Props) {
                             align: 'right',
                             render: (l) => (
                                 <div className="flex justify-end gap-2">
-                                    <button type="button" onClick={() => setDrawer(l)} className={secondaryButtonClass}>Edit</button>
-                                    <button type="button" className="inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft" onClick={() => destroy(l)}>Delete</button>
+                                    <button type="button" onClick={() => setDrawer(l)} className={secondaryButtonClass}>
+                                        Edit
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="inline-flex items-center justify-center rounded-[2px] border border-danger-line bg-surface px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft"
+                                        onClick={() => destroy(l)}
+                                    >
+                                        Delete
+                                    </button>
                                 </div>
                             ),
                         },
@@ -84,7 +121,9 @@ export default function Index({ locales }: Props) {
                 />
                 {locales.data.length === 0 && (
                     <div className="flex justify-center border-t border-[var(--color-line)] px-6 py-4">
-                        <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>New locale</button>
+                        <button type="button" onClick={() => setDrawer('new')} className={primaryButtonClass}>
+                            New locale
+                        </button>
                     </div>
                 )}
                 <Pagination paginator={locales} />
@@ -94,7 +133,13 @@ export default function Index({ locales }: Props) {
                 open={drawer !== null}
                 onClose={() => setDrawer(null)}
             >
-                {drawer && <LocaleForm key={drawer === 'new' ? 'new' : drawer.id} locale={drawer === 'new' ? undefined : drawer} onCancel={() => setDrawer(null)} />}
+                {drawer && (
+                    <LocaleForm
+                        key={drawer === 'new' ? 'new' : drawer.id}
+                        locale={drawer === 'new' ? undefined : drawer}
+                        onCancel={() => setDrawer(null)}
+                    />
+                )}
             </AdminDrawer>
         </AdminLayout>
     );

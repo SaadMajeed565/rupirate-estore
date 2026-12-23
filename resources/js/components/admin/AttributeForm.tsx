@@ -42,15 +42,29 @@ export default function AttributeForm({ attribute, options = [] }: Props) {
                 <div className="grid gap-5">
                     <div className="grid gap-5 sm:grid-cols-2">
                         <FormField label="Name" required error={form.errors.name}>
-                            <input value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} className={inputClass} placeholder="Color" />
+                            <input
+                                value={form.data.name}
+                                onChange={(e) => form.setData('name', e.target.value)}
+                                className={inputClass}
+                                placeholder="Color"
+                            />
                         </FormField>
                         <FormField label="Code" required error={form.errors.code} hint="Stable identifier, e.g. color.">
-                            <input value={form.data.code} onChange={(e) => form.setData('code', e.target.value)} className={inputClass} placeholder="color" />
+                            <input
+                                value={form.data.code}
+                                onChange={(e) => form.setData('code', e.target.value)}
+                                className={inputClass}
+                                placeholder="color"
+                            />
                         </FormField>
                     </div>
                     <div className="grid gap-5 sm:grid-cols-2">
                         <FormField label="Type" required error={form.errors.kind}>
-                            <select value={form.data.kind} onChange={(e) => form.setData('kind', e.target.value)} className={`${inputClass} bg-surface`}>
+                            <select
+                                value={form.data.kind}
+                                onChange={(e) => form.setData('kind', e.target.value)}
+                                className={`${inputClass} bg-surface`}
+                            >
                                 {kinds.map((kind) => (
                                     <option key={kind} value={kind}>
                                         {kind}
@@ -59,12 +73,20 @@ export default function AttributeForm({ attribute, options = [] }: Props) {
                             </select>
                         </FormField>
                         <FormField label="Position" error={form.errors.position} hint="Lower numbers appear first.">
-                            <input type="number" value={form.data.position} onChange={(e) => form.setData('position', Number(e.target.value))} className={inputClass} />
+                            <input
+                                type="number"
+                                value={form.data.position}
+                                onChange={(e) => form.setData('position', Number(e.target.value))}
+                                className={inputClass}
+                            />
                         </FormField>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-3">
                         {flags.map((flag) => (
-                            <label key={flag.key} className="flex cursor-pointer items-start gap-3 rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 text-sm">
+                            <label
+                                key={flag.key}
+                                className="flex cursor-pointer items-start gap-3 rounded-[2px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3 text-sm"
+                            >
                                 <input
                                     type="checkbox"
                                     className="mt-0.5 h-4 w-4 accent-[var(--color-moss)]"
@@ -81,7 +103,10 @@ export default function AttributeForm({ attribute, options = [] }: Props) {
                 </div>
             </FormSection>
 
-            <FormSection title="Options" description="Choices for select and multiselect attributes. Leave blank for free-form types.">
+            <FormSection
+                title="Options"
+                description="Choices for select and multiselect attributes. Leave blank for free-form types."
+            >
                 <div className="space-y-2">
                     {form.data.options.map((option, idx) => (
                         <div key={idx} className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2">
@@ -118,7 +143,12 @@ export default function AttributeForm({ attribute, options = [] }: Props) {
                             <button
                                 type="button"
                                 className={secondaryButtonClass}
-                                onClick={() => form.setData('options', form.data.options.filter((_, i) => i !== idx))}
+                                onClick={() =>
+                                    form.setData(
+                                        'options',
+                                        form.data.options.filter((_, i) => i !== idx),
+                                    )
+                                }
                             >
                                 Remove
                             </button>
@@ -127,14 +157,18 @@ export default function AttributeForm({ attribute, options = [] }: Props) {
                     <button
                         type="button"
                         className={secondaryButtonClass}
-                        onClick={() => form.setData('options', [...form.data.options, { label: '', value: '', swatch: '' }])}
+                        onClick={() =>
+                            form.setData('options', [...form.data.options, { label: '', value: '', swatch: '' }])
+                        }
                     >
                         Add option
                     </button>
                 </div>
             </FormSection>
 
-            <div className={`${cardClass} flex flex-col-reverse gap-3 p-5 sm:flex-row sm:items-center sm:justify-between`}>
+            <div
+                className={`${cardClass} flex flex-col-reverse gap-3 p-5 sm:flex-row sm:items-center sm:justify-between`}
+            >
                 <Link href="/admin/catalog-structure?tab=attributes" className={secondaryButtonClass}>
                     Cancel
                 </Link>

@@ -1,7 +1,14 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import StatusBadge from '../../../components/admin/StatusBadge';
-import { FormField, cardClass, inputClass, primaryButtonClass, secondaryButtonClass, selectClass } from '../../../components/admin/FormField';
+import {
+    FormField,
+    cardClass,
+    inputClass,
+    primaryButtonClass,
+    secondaryButtonClass,
+    selectClass,
+} from '../../../components/admin/FormField';
 import AdminLayout from '../../../layouts/AdminLayout';
 import { formatDate } from '../../../lib/date';
 import { formatMoney } from '../../../lib/money';
@@ -37,8 +44,7 @@ export default function AdminOrderShow({ order, items, customer, orderStatuses, 
     const currency = order.currency ?? 'USD';
     const shippedQty = workspace.shipmentItems.reduce((sum, line) => sum + line.quantity, 0);
     const orderedQty = items.reduce((sum, item) => sum + item.quantity, 0);
-    const shipIsPrimary =
-        order.payment_status === 'paid' && order.status !== 'cancelled' && shippedQty < orderedQty;
+    const shipIsPrimary = order.payment_status === 'paid' && order.status !== 'cancelled' && shippedQty < orderedQty;
     const nextStep =
         order.status === 'cancelled'
             ? 'None — cancelled'
@@ -80,11 +86,17 @@ export default function AdminOrderShow({ order, items, customer, orderStatuses, 
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                     <div>
                         <p className="text-xs tracking-[0.12em] text-[var(--color-muted)] uppercase">Total</p>
-                        <p className="mt-0.5 font-serif text-3xl tracking-tight">{formatMoney(order.total_cents, currency)}</p>
+                        <p className="mt-0.5 font-serif text-3xl tracking-tight">
+                            {formatMoney(order.total_cents, currency)}
+                        </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <StatusBadge tone={orderStatusTone(order.status)}>{capitalize(order.status.replace(/_/g, ' '))}</StatusBadge>
-                        <StatusBadge tone={paymentStatusTone(order.payment_status)}>Payment {order.payment_status.replace(/_/g, ' ')}</StatusBadge>
+                        <StatusBadge tone={orderStatusTone(order.status)}>
+                            {capitalize(order.status.replace(/_/g, ' '))}
+                        </StatusBadge>
+                        <StatusBadge tone={paymentStatusTone(order.payment_status)}>
+                            Payment {order.payment_status.replace(/_/g, ' ')}
+                        </StatusBadge>
                     </div>
                     <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
                         <div>
@@ -112,7 +124,12 @@ export default function AdminOrderShow({ order, items, customer, orderStatuses, 
             <div className="sticky top-0 z-20 mb-6 space-y-2 bg-[var(--color-paper)]/95 py-2 backdrop-blur">
                 <div className="flex flex-wrap items-center gap-2" aria-label="Order actions">
                     {order.payment_status !== 'paid' && order.status !== 'cancelled' && (
-                        <button type="button" onClick={markPaid} disabled={form.processing} className={primaryButtonClass}>
+                        <button
+                            type="button"
+                            onClick={markPaid}
+                            disabled={form.processing}
+                            className={primaryButtonClass}
+                        >
                             Mark paid
                         </button>
                     )}
@@ -150,7 +167,11 @@ export default function AdminOrderShow({ order, items, customer, orderStatuses, 
                         ['history', 'History'],
                         ['update', 'Update order'],
                     ].map(([id, labelText]) => (
-                        <a key={id} href={`#${id}`} className="text-[var(--color-moss)] underline-offset-4 hover:underline">
+                        <a
+                            key={id}
+                            href={`#${id}`}
+                            className="text-[var(--color-moss)] underline-offset-4 hover:underline"
+                        >
                             {labelText}
                         </a>
                     ))}

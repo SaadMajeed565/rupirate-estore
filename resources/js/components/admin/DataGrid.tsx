@@ -23,9 +23,16 @@ export type GridMassAction = {
 };
 
 /** Download selected rows as CSV (client-side, loaded rows only). */
-export function exportSelectionCsv<T>(filename: string, rows: T[], columns: { label: string; value: (row: T) => string | number }[]) {
+export function exportSelectionCsv<T>(
+    filename: string,
+    rows: T[],
+    columns: { label: string; value: (row: T) => string | number }[],
+) {
     const esc = (v: string | number) => `"${String(v).replaceAll('"', '""')}"`;
-    const lines = [columns.map((c) => esc(c.label)).join(','), ...rows.map((r) => columns.map((c) => esc(c.value(r))).join(','))];
+    const lines = [
+        columns.map((c) => esc(c.label)).join(','),
+        ...rows.map((r) => columns.map((c) => esc(c.value(r))).join(',')),
+    ];
     const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
     const a = document.createElement('a');
     a.href = url;
@@ -119,7 +126,10 @@ export default function DataGrid<T>({
                 out = [...out].sort((a, b) => {
                     const av = column.sortValue!(a);
                     const bv = column.sortValue!(b);
-                    const cmp = typeof av === 'number' && typeof bv === 'number' ? av - bv : String(av).localeCompare(String(bv));
+                    const cmp =
+                        typeof av === 'number' && typeof bv === 'number'
+                            ? av - bv
+                            : String(av).localeCompare(String(bv));
                     return cmp * sort.dir;
                 });
             }
@@ -135,7 +145,9 @@ export default function DataGrid<T>({
     function toggleSort(column: GridColumn<T>) {
         if (!column.sortValue) return;
         setSort((current) =>
-            current?.key === column.key ? { key: column.key, dir: current.dir === 1 ? -1 : 1 } : { key: column.key, dir: 1 },
+            current?.key === column.key
+                ? { key: column.key, dir: current.dir === 1 ? -1 : 1 }
+                : { key: column.key, dir: 1 },
         );
     }
 
@@ -199,7 +211,12 @@ export default function DataGrid<T>({
                         <span className="font-medium text-[var(--color-ink)]">{selected.length}</span> selected
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
-                        <select value={action} onChange={(e) => setAction(e.target.value)} className={`${selectClass} w-auto`} aria-label="Mass action">
+                        <select
+                            value={action}
+                            onChange={(e) => setAction(e.target.value)}
+                            className={`${selectClass} w-auto`}
+                            aria-label="Mass action"
+                        >
                             <option value="">Mass action...</option>
                             {massActions.map((item) => (
                                 <option key={item.value} value={item.value}>
@@ -215,7 +232,11 @@ export default function DataGrid<T>({
                         >
                             Apply
                         </button>
-                        <button type="button" onClick={() => setSelected([])} className="rounded-full px-3 py-2 text-xs text-[var(--color-muted)] underline underline-offset-4">
+                        <button
+                            type="button"
+                            onClick={() => setSelected([])}
+                            className="rounded-full px-3 py-2 text-xs text-[var(--color-muted)] underline underline-offset-4"
+                        >
                             Clear
                         </button>
                     </div>
@@ -238,9 +259,24 @@ export default function DataGrid<T>({
                                 </th>
                             )}
                             {visibleColumns.map((column) => (
-                                <th key={column.key} scope="col" aria-sort={sort?.key === column.key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined} className={`sticky top-0 z-10 bg-paper px-3 py-2.5 font-medium sm:px-4 ${column.align === 'right' ? 'text-right' : ''} ${column.hideOnMobile ? 'hidden md:table-cell' : ''}`}>
+                                <th
+                                    key={column.key}
+                                    scope="col"
+                                    aria-sort={
+                                        sort?.key === column.key
+                                            ? sort.dir === 1
+                                                ? 'ascending'
+                                                : 'descending'
+                                            : undefined
+                                    }
+                                    className={`sticky top-0 z-10 bg-paper px-3 py-2.5 font-medium sm:px-4 ${column.align === 'right' ? 'text-right' : ''} ${column.hideOnMobile ? 'hidden md:table-cell' : ''}`}
+                                >
                                     {column.sortValue ? (
-                                        <button type="button" onClick={() => toggleSort(column)} className="inline-flex items-center gap-1 hover:text-[var(--color-ink)]">
+                                        <button
+                                            type="button"
+                                            onClick={() => toggleSort(column)}
+                                            className="inline-flex items-center gap-1 hover:text-[var(--color-ink)]"
+                                        >
                                             {column.label}
                                             <span aria-hidden="true" className="text-[10px]">
                                                 {sort?.key === column.key ? (sort.dir === 1 ? '▲' : '▼') : '↕'}
@@ -256,14 +292,20 @@ export default function DataGrid<T>({
                     <tbody>
                         {pageRows.length === 0 ? (
                             <tr>
-                                <td colSpan={visibleColumns.length + (massActions.length > 0 ? 1 : 0)} className="px-6 py-14 text-center">
+                                <td
+                                    colSpan={visibleColumns.length + (massActions.length > 0 ? 1 : 0)}
+                                    className="px-6 py-14 text-center"
+                                >
                                     <p className="font-serif text-2xl tracking-tight">{emptyTitle}</p>
                                     {emptyHint && <p className="mt-2 text-sm text-[var(--color-muted)]">{emptyHint}</p>}
                                 </td>
                             </tr>
                         ) : (
                             pageRows.map((row) => (
-                                <tr key={rowId(row)} className="border-t border-[var(--color-line)] align-middle hover:bg-paper">
+                                <tr
+                                    key={rowId(row)}
+                                    className="border-t border-[var(--color-line)] align-middle hover:bg-paper"
+                                >
                                     {massActions.length > 0 && (
                                         <td className="px-3 py-2.5 sm:px-4">
                                             <input
@@ -272,7 +314,9 @@ export default function DataGrid<T>({
                                                 checked={selected.includes(rowId(row))}
                                                 onChange={(e) =>
                                                     setSelected((current) =>
-                                                        e.target.checked ? [...current, rowId(row)] : current.filter((value) => value !== rowId(row)),
+                                                        e.target.checked
+                                                            ? [...current, rowId(row)]
+                                                            : current.filter((value) => value !== rowId(row)),
                                                     )
                                                 }
                                                 className="h-4 w-4 accent-[var(--color-moss)]"
@@ -280,7 +324,10 @@ export default function DataGrid<T>({
                                         </td>
                                     )}
                                     {visibleColumns.map((column) => (
-                                        <td key={column.key} className={`px-3 py-2.5 sm:px-4 ${column.align === 'right' ? 'text-right' : ''} ${column.hideOnMobile ? 'hidden md:table-cell' : ''}`}>
+                                        <td
+                                            key={column.key}
+                                            className={`px-3 py-2.5 sm:px-4 ${column.align === 'right' ? 'text-right' : ''} ${column.hideOnMobile ? 'hidden md:table-cell' : ''}`}
+                                        >
                                             {column.render(row)}
                                         </td>
                                     ))}

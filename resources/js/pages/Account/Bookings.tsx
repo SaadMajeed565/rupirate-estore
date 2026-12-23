@@ -21,7 +21,10 @@ export function BookingsSection({ bookings }: { bookings: Booking[] }) {
                     <p className="mt-3 text-sm leading-7 text-[var(--color-muted)]">
                         Bookable products you reserve will appear here with their date and time.
                     </p>
-                    <Link href="/products" className="mt-8 inline-flex rounded-full bg-[var(--color-moss)] px-7 py-3.5 text-sm font-medium text-white">
+                    <Link
+                        href="/products"
+                        className="mt-8 inline-flex rounded-full bg-[var(--color-moss)] px-7 py-3.5 text-sm font-medium text-white"
+                    >
                         Start shopping
                     </Link>
                 </div>
@@ -29,11 +32,15 @@ export function BookingsSection({ bookings }: { bookings: Booking[] }) {
                 <div className="rounded-[2px] border border-[var(--color-line)] bg-surface">
                     <ul>
                         {bookings.map((booking) => (
-                            <li key={booking.id} className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--color-line)] px-6 py-4 first:border-t-0">
+                            <li
+                                key={booking.id}
+                                className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--color-line)] px-6 py-4 first:border-t-0"
+                            >
                                 <div>
                                     <p className="font-medium text-[var(--color-ink)]">{booking.product_name}</p>
                                     <p className="mt-0.5 text-xs text-[var(--color-muted)]">
-                                        {formatDateShort(booking.slot_date)} · {booking.start_time}–{booking.end_time} · {booking.quantity} seat{booking.quantity === 1 ? '' : 's'} · {booking.status}
+                                        {formatDateShort(booking.slot_date)} · {booking.start_time}–{booking.end_time} ·{' '}
+                                        {booking.quantity} seat{booking.quantity === 1 ? '' : 's'} · {booking.status}
                                     </p>
                                 </div>
                                 {(booking.status === 'reserved' || booking.status === 'confirmed') && (

@@ -31,8 +31,8 @@ export default function Index({ terms, synonyms }: { terms: Paginator<SearchTerm
                     <div className="border-b border-[var(--color-line)] px-6 py-4">
                         <h2 className="font-serif text-xl tracking-tight">Search terms</h2>
                         <p className="mt-1 text-sm text-[var(--color-muted)]">
-                            What shoppers searched for, most popular first. Terms with zero results are where synonyms or
-                            redirects help most.
+                            What shoppers searched for, most popular first. Terms with zero results are where synonyms
+                            or redirects help most.
                         </p>
                     </div>
                     <DataGrid
@@ -52,7 +52,10 @@ export default function Index({ terms, synonyms }: { terms: Paginator<SearchTerm
                                             { label: 'ID', value: (term) => term.id },
                                             { label: 'Term', value: (term) => term.term },
                                             { label: 'Searches', value: (term) => term.searches },
-                                            { label: 'Zero-result searches', value: (term) => term.zero_result_searches },
+                                            {
+                                                label: 'Zero-result searches',
+                                                value: (term) => term.zero_result_searches,
+                                            },
                                             { label: 'Last results', value: (term) => term.last_results_count },
                                             { label: 'Last searched', value: (term) => term.last_searched_at ?? '' },
                                         ],
@@ -62,7 +65,12 @@ export default function Index({ terms, synonyms }: { terms: Paginator<SearchTerm
                                 value: 'delete',
                                 label: 'Delete',
                                 confirm: 'Delete {count} selected search terms? This cannot be undone.',
-                                run: (ids) => router.post('/admin/bulk/search-terms', { action: 'delete', ids }, { preserveScroll: true }),
+                                run: (ids) =>
+                                    router.post(
+                                        '/admin/bulk/search-terms',
+                                        { action: 'delete', ids },
+                                        { preserveScroll: true },
+                                    ),
                             },
                         ]}
                         columns={[
@@ -73,11 +81,18 @@ export default function Index({ terms, synonyms }: { terms: Paginator<SearchTerm
                                 render: (term) => (
                                     <>
                                         <span className="mr-2">{term.term}</span>
-                                        {term.last_results_count === 0 && <StatusBadge tone="clay">no results</StatusBadge>}
+                                        {term.last_results_count === 0 && (
+                                            <StatusBadge tone="clay">no results</StatusBadge>
+                                        )}
                                     </>
                                 ),
                             },
-                            { key: 'searches', label: 'Searches', sortValue: (term) => term.searches, render: (term) => term.searches },
+                            {
+                                key: 'searches',
+                                label: 'Searches',
+                                sortValue: (term) => term.searches,
+                                render: (term) => term.searches,
+                            },
                             {
                                 key: 'zero-result',
                                 label: 'Zero-result',

@@ -17,7 +17,10 @@ export function WishlistSection({ items }: Props) {
                     <p className="mt-3 text-sm text-[var(--color-muted)]">
                         Tap “Save to wishlist” on any product to keep it here.
                     </p>
-                    <Link href="/products" className="mt-8 inline-flex rounded-full bg-[var(--color-moss)] px-7 py-3.5 text-sm font-medium text-white">
+                    <Link
+                        href="/products"
+                        className="mt-8 inline-flex rounded-full bg-[var(--color-moss)] px-7 py-3.5 text-sm font-medium text-white"
+                    >
                         Browse products
                     </Link>
                 </div>
@@ -27,15 +30,29 @@ export function WishlistSection({ items }: Props) {
                         {items.map((item) => {
                             const price = item.variant?.price_cents ?? item.product.price_cents;
                             return (
-                                <li key={item.id} className="flex flex-wrap items-center gap-4 border-t border-[var(--color-line)] px-6 py-4 first:border-t-0">
+                                <li
+                                    key={item.id}
+                                    className="flex flex-wrap items-center gap-4 border-t border-[var(--color-line)] px-6 py-4 first:border-t-0"
+                                >
                                     {item.product.image_url && (
-                                        <img src={item.product.image_url} alt="" className="h-16 w-14 rounded-[2px] object-cover" />
+                                        <img
+                                            src={item.product.image_url}
+                                            alt=""
+                                            className="h-16 w-14 rounded-[2px] object-cover"
+                                        />
                                     )}
                                     <div className="min-w-0 flex-1">
-                                        <Link href={`/products/${item.product.slug}`} className="font-medium hover:underline">
+                                        <Link
+                                            href={`/products/${item.product.slug}`}
+                                            className="font-medium hover:underline"
+                                        >
                                             {item.product.name}
                                         </Link>
-                                        {item.variant && <p className="mt-0.5 text-xs text-[var(--color-muted)]">{item.variant.name}</p>}
+                                        {item.variant && (
+                                            <p className="mt-0.5 text-xs text-[var(--color-muted)]">
+                                                {item.variant.name}
+                                            </p>
+                                        )}
                                         <p className="mt-1 text-sm">{formatMoney(price, currency, exchangeRate)}</p>
                                     </div>
                                     <div className="flex gap-2">
@@ -48,7 +65,9 @@ export function WishlistSection({ items }: Props) {
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => router.delete(`/wishlist/${item.id}`, { preserveScroll: true })}
+                                            onClick={() =>
+                                                router.delete(`/wishlist/${item.id}`, { preserveScroll: true })
+                                            }
                                             className="rounded-[2px] border border-[var(--color-line)] px-4 py-2 text-sm"
                                         >
                                             Remove

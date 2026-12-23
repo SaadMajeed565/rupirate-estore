@@ -63,7 +63,16 @@ function StatCard({
     );
 }
 
-export default function AdminDashboard({ recentOrders, lowStockProducts, categories, recentCustomers, stats, salesSeries, unreadNotifications, attention }: Props) {
+export default function AdminDashboard({
+    recentOrders,
+    lowStockProducts,
+    categories,
+    recentCustomers,
+    stats,
+    salesSeries,
+    unreadNotifications,
+    attention,
+}: Props) {
     const { name, baseCurrency: currency } = usePage<SharedProps>().props;
 
     return (
@@ -85,24 +94,81 @@ export default function AdminDashboard({ recentOrders, lowStockProducts, categor
 
             {(() => {
                 const queue = [
-                    { count: attention.pendingOrders ?? 0, label: 'pending orders', href: '/admin/orders', cta: 'Review orders' },
-                    { count: attention.returns ?? 0, label: 'return requests', href: '/admin/orders', cta: 'Review returns' },
-                    { count: attention.products ?? 0, label: 'products awaiting approval', href: '/admin/marketplace/approvals', cta: 'Review products' },
-                    { count: attention.sellerApplications ?? 0, label: 'seller applications', href: '/admin/marketplace/sellers', cta: 'Review sellers' },
-                    { count: attention.payouts ?? 0, label: 'payout requests', href: '/admin/marketplace/payouts', cta: 'Review payouts' },
-                    { count: attention.quotes ?? 0, label: 'quote requests', href: '/admin/quotes', cta: 'Answer quotes' },
-                    { count: attention.reviews ?? 0, label: 'reviews awaiting moderation', href: '/admin/reviews', cta: 'Moderate reviews' },
-                    { count: attention['deletion-requests'] ?? 0, label: 'deletion requests', href: '/admin/customers?tab=deletion-requests', cta: 'Review requests' },
-                    { count: attention.inventory ?? 0, label: 'low-stock products', href: '/admin/inventory?tab=stock', cta: 'Check inventory' },
-                    { count: unreadNotifications, label: unreadNotifications === 1 ? 'unread notification' : 'unread notifications', href: '/admin', cta: 'Mark all read', action: () => router.post('/admin/notifications/read-all', {}, { preserveScroll: true }) },
+                    {
+                        count: attention.pendingOrders ?? 0,
+                        label: 'pending orders',
+                        href: '/admin/orders',
+                        cta: 'Review orders',
+                    },
+                    {
+                        count: attention.returns ?? 0,
+                        label: 'return requests',
+                        href: '/admin/orders',
+                        cta: 'Review returns',
+                    },
+                    {
+                        count: attention.products ?? 0,
+                        label: 'products awaiting approval',
+                        href: '/admin/marketplace/approvals',
+                        cta: 'Review products',
+                    },
+                    {
+                        count: attention.sellerApplications ?? 0,
+                        label: 'seller applications',
+                        href: '/admin/marketplace/sellers',
+                        cta: 'Review sellers',
+                    },
+                    {
+                        count: attention.payouts ?? 0,
+                        label: 'payout requests',
+                        href: '/admin/marketplace/payouts',
+                        cta: 'Review payouts',
+                    },
+                    {
+                        count: attention.quotes ?? 0,
+                        label: 'quote requests',
+                        href: '/admin/quotes',
+                        cta: 'Answer quotes',
+                    },
+                    {
+                        count: attention.reviews ?? 0,
+                        label: 'reviews awaiting moderation',
+                        href: '/admin/reviews',
+                        cta: 'Moderate reviews',
+                    },
+                    {
+                        count: attention['deletion-requests'] ?? 0,
+                        label: 'deletion requests',
+                        href: '/admin/customers?tab=deletion-requests',
+                        cta: 'Review requests',
+                    },
+                    {
+                        count: attention.inventory ?? 0,
+                        label: 'low-stock products',
+                        href: '/admin/inventory?tab=stock',
+                        cta: 'Check inventory',
+                    },
+                    {
+                        count: unreadNotifications,
+                        label: unreadNotifications === 1 ? 'unread notification' : 'unread notifications',
+                        href: '/admin',
+                        cta: 'Mark all read',
+                        action: () => router.post('/admin/notifications/read-all', {}, { preserveScroll: true }),
+                    },
                 ].filter((item) => item.count > 0);
                 if (queue.length === 0) return null;
                 return (
-                    <section aria-label="Needs attention" className="mb-8 rounded-[2px] border border-danger-line bg-danger-soft p-6">
+                    <section
+                        aria-label="Needs attention"
+                        className="mb-8 rounded-[2px] border border-danger-line bg-danger-soft p-6"
+                    >
                         <p className="text-xs tracking-[0.2em] text-danger uppercase">Needs attention</p>
                         <ul className="mt-4 divide-y divide-danger-line/60">
                             {queue.map((item) => (
-                                <li key={item.label} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
+                                <li
+                                    key={item.label}
+                                    className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
+                                >
                                     <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-danger" />
                                     <p className="flex-1 text-sm text-[var(--color-ink)]">
                                         <span className="font-medium">{item.count}</span> {item.label}
@@ -116,7 +182,10 @@ export default function AdminDashboard({ recentOrders, lowStockProducts, categor
                                             {item.cta}
                                         </button>
                                     ) : (
-                                        <Link href={item.href} className="text-sm font-medium text-[var(--color-moss)] hover:underline">
+                                        <Link
+                                            href={item.href}
+                                            className="text-sm font-medium text-[var(--color-moss)] hover:underline"
+                                        >
                                             {item.cta}
                                         </Link>
                                     )}
@@ -156,14 +225,18 @@ export default function AdminDashboard({ recentOrders, lowStockProducts, categor
             <div className="mt-4 rounded-[2px] border border-[var(--color-line)] bg-surface p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <p className="text-[11px] tracking-[0.18em] text-[var(--color-muted)] uppercase">Revenue by day</p>
+                        <p className="text-[11px] tracking-[0.18em] text-[var(--color-muted)] uppercase">
+                            Revenue by day
+                        </p>
                         <p className="mt-1 text-sm text-[var(--color-muted)]">Last 14 days, non-cancelled orders</p>
                     </div>
                     <div className="flex gap-2">
                         {unreadNotifications > 0 && (
                             <button
                                 type="button"
-                                onClick={() => router.post('/admin/notifications/read-all', {}, { preserveScroll: true })}
+                                onClick={() =>
+                                    router.post('/admin/notifications/read-all', {}, { preserveScroll: true })
+                                }
                                 className={secondaryButtonClass}
                             >
                                 Mark notifications read ({unreadNotifications} unread)
