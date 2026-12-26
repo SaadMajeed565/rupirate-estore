@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import Pagination from '../../../components/Pagination';
 import DataGrid, { exportSelectionCsv } from '../../../components/admin/DataGrid';
 import StatusBadge from '../../../components/admin/StatusBadge';

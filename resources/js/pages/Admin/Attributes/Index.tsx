@@ -51,7 +51,8 @@ export default function Index({ attributes, filters }: Props) {
                         className="grid gap-3 md:grid-cols-[1fr_180px_180px_auto]"
                         onSubmit={(e) => {
                             e.preventDefault();
-                            apply({ q: new FormData(e.currentTarget).get('q')?.toString() ?? '' });
+                            const qValue = new FormData(e.currentTarget).get('q');
+                            apply({ q: typeof qValue === 'string' ? qValue : '' });
                         }}
                     >
                         <input name="q" defaultValue={q} placeholder="Search name or code..." className={inputClass} />

@@ -1,8 +1,9 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowRight, Plus } from 'lucide-react';
 import BarChart from '../../components/admin/BarChart';
+import { ProductImage } from '../../components/ProductImage';
 import StatusBadge from '../../components/admin/StatusBadge';
-import { primaryButtonClass, secondaryButtonClass } from '../../components/admin/FormField';
+import { secondaryButtonClass } from '../../components/admin/FormField';
 import AdminLayout from '../../layouts/AdminLayout';
 import { formatDateShort } from '../../lib/date';
 import { formatMoney } from '../../lib/money';
@@ -73,7 +74,7 @@ export default function AdminDashboard({
     unreadNotifications,
     attention,
 }: Props) {
-    const { name, baseCurrency: currency } = usePage<SharedProps>().props;
+    const { baseCurrency: currency } = usePage<SharedProps>().props;
 
     return (
         <AdminLayout
@@ -360,17 +361,12 @@ export default function AdminDashboard({
                                         className="flex items-center gap-3 rounded-[2px] border border-[var(--color-line)] px-4 py-3"
                                     >
                                         <div className="h-10 w-10 shrink-0 overflow-hidden rounded-[2px] bg-sand">
-                                            {product.image_url ? (
-                                                <img
-                                                    src={product.image_url}
-                                                    alt={product.name}
-                                                    className="h-full w-full object-cover"
-                                                />
-                                            ) : (
-                                                <span className="flex h-full w-full items-center justify-center font-serif text-lg text-[var(--color-muted)]">
-                                                    {product.name.charAt(0)}
-                                                </span>
-                                            )}
+                                            <ProductImage
+                                                src={product.image_url}
+                                                alt={product.name}
+                                                compact
+                                                className="h-full w-full object-cover"
+                                            />
                                         </div>
                                         <div className="min-w-0 flex-1">
                                             <Link

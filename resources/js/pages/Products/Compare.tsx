@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import StoreLayout from '../../layouts/StoreLayout';
+import { ProductImage } from '../../components/ProductImage';
 import { formatMoney } from '../../lib/money';
 import type { CompareEntry, SharedProps } from '../../types';
 
@@ -31,13 +32,11 @@ export function CompareSection({ entries, attributeRows }: Props) {
                                 <th className="w-44 px-5 py-4 font-medium text-[var(--color-muted)]">Product</th>
                                 {entries.map((entry) => (
                                     <th key={entry.id} className="px-5 py-4 align-top">
-                                        {entry.product.image_url && (
-                                            <img
-                                                src={entry.product.image_url}
-                                                alt=""
-                                                className="mb-3 h-28 w-24 rounded-[2px] object-cover"
-                                            />
-                                        )}
+                                        <ProductImage
+                                            src={entry.product.image_url}
+                                            alt={entry.product.name}
+                                            className="mb-3 h-28 w-24 rounded-[2px] object-cover"
+                                        />
                                         <Link
                                             href={`/products/${entry.product.slug}`}
                                             className="font-medium hover:underline"

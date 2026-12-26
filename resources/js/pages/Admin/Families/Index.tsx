@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import Pagination from '../../../components/Pagination';
 import DataGrid, { exportSelectionCsv } from '../../../components/admin/DataGrid';
 import { cardClass, inputClass, primaryButtonClass, secondaryButtonClass } from '../../../components/admin/FormField';
@@ -54,7 +54,8 @@ export default function Index({ families, filters, attributes, assignedByFamily 
                         className="grid gap-3 md:grid-cols-[1fr_180px_auto]"
                         onSubmit={(e) => {
                             e.preventDefault();
-                            apply({ q: new FormData(e.currentTarget).get('q')?.toString() ?? '' });
+                            const qValue = new FormData(e.currentTarget).get('q');
+                            apply({ q: typeof qValue === 'string' ? qValue : '' });
                         }}
                     >
                         <input name="q" defaultValue={q} placeholder="Search name or code..." className={inputClass} />

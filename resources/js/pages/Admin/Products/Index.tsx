@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import Pagination from '../../../components/Pagination';
+import { ProductImage } from '../../../components/ProductImage';
 import DataGrid from '../../../components/admin/DataGrid';
 import StatusBadge from '../../../components/admin/StatusBadge';
 import { inputClass, primaryButtonClass, filterSelectClass } from '../../../components/admin/FormField';
@@ -179,17 +180,12 @@ export default function AdminProducts({ products, categories, filters }: Props) 
                             render: (product) => (
                                 <div className="flex items-center gap-3">
                                     <div className="h-11 w-11 shrink-0 overflow-hidden rounded-[2px] bg-sand">
-                                        {product.image_url ? (
-                                            <img
-                                                src={product.image_url}
-                                                alt={product.name}
-                                                className="h-full w-full object-cover"
-                                            />
-                                        ) : (
-                                            <span className="flex h-full w-full items-center justify-center font-serif text-lg text-[var(--color-muted)]">
-                                                {product.name.charAt(0)}
-                                            </span>
-                                        )}
+                                        <ProductImage
+                                            src={product.image_url}
+                                            alt={product.name}
+                                            compact
+                                            className="h-full w-full object-cover"
+                                        />
                                     </div>
                                     <div className="min-w-0">
                                         <p className="truncate font-medium text-[var(--color-ink)]">{product.name}</p>

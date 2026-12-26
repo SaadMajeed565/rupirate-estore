@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { formatMoney } from '../../lib/money';
+import { ProductImage } from '../../components/ProductImage';
 import type { SharedProps, WishlistEntry } from '../../types';
 
 type Props = {
@@ -34,13 +35,12 @@ export function WishlistSection({ items }: Props) {
                                     key={item.id}
                                     className="flex flex-wrap items-center gap-4 border-t border-[var(--color-line)] px-6 py-4 first:border-t-0"
                                 >
-                                    {item.product.image_url && (
-                                        <img
-                                            src={item.product.image_url}
-                                            alt=""
-                                            className="h-16 w-14 rounded-[2px] object-cover"
-                                        />
-                                    )}
+                                    <ProductImage
+                                        src={item.product.image_url}
+                                        alt={item.product.name}
+                                        compact
+                                        className="h-16 w-14 shrink-0 rounded-[2px] object-cover"
+                                    />
                                     <div className="min-w-0 flex-1">
                                         <Link
                                             href={`/products/${item.product.slug}`}

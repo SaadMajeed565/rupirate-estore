@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import StoreLayout from '../../layouts/StoreLayout';
 import { ProductCard } from '../../components/ProductCard';
+import { ProductImage } from '../../components/ProductImage';
 import { formatMoney } from '../../lib/money';
 import type { AppliedRule, Product, SharedProps } from '../../types';
 
@@ -89,13 +90,11 @@ export default function CartIndex({
                             {items.map((item) => (
                                 <div key={item.id} className="flex gap-5 border-b border-[var(--color-line)] pb-6">
                                     <div className="h-28 w-24 overflow-hidden rounded-[2px] bg-sand">
-                                        {item.image_url && (
-                                            <img
-                                                src={item.image_url}
-                                                alt={item.name}
-                                                className="h-full w-full object-cover"
-                                            />
-                                        )}
+                                        <ProductImage
+                                            src={item.image_url}
+                                            alt={item.name}
+                                            className="h-full w-full object-cover"
+                                        />
                                     </div>
                                     <div className="flex flex-1 items-start justify-between gap-4">
                                         <div>

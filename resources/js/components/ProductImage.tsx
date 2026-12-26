@@ -10,13 +10,16 @@ export function ProductImage({
     alt,
     className = '',
     eager = false,
+    compact = false,
 }: {
     src?: string | null;
     alt: string;
     className?: string;
     eager?: boolean;
+    compact?: boolean;
 }) {
-    const [failed, setFailed] = useState(false);
+    const [failedSrc, setFailedSrc] = useState<string | null>(null);
+    const failed = !!src && failedSrc === src;
     const initial = alt.trim().charAt(0).toUpperCase() || 'R';
 
     if (!src || failed) {
@@ -26,9 +29,13 @@ export function ProductImage({
                 aria-label={alt}
                 className={`flex items-center justify-center bg-[var(--color-sand)] ${className}`}
             >
-                <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-paper)] font-serif text-2xl text-[var(--color-moss)]">
-                    {initial}
-                </span>
+                {compact ? (
+                    <span className="font-serif text-lg text-[var(--color-muted)]">{initial}</span>
+                ) : (
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-paper)] font-serif text-2xl text-[var(--color-moss)]">
+                        {initial}
+                    </span>
+                )}
             </div>
         );
     }
@@ -39,7 +46,7 @@ export function ProductImage({
             alt={alt}
             className={className}
             loading={eager ? 'eager' : 'lazy'}
-            onError={() => setFailed(true)}
+            onError={() => setFailedSrc(src ?? null)}
         />
     );
 }

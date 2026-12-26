@@ -19,6 +19,7 @@ import type {
     Translation,
 } from '../../types';
 import PlatformFields from './PlatformFields';
+import { ProductImage as ProductImageView } from '../ProductImage';
 import FormSection, { FormField, cardClass, inputClass, primaryButtonClass, secondaryButtonClass } from './FormField';
 
 function slugify(value: string): string {
@@ -643,9 +644,10 @@ export default function ProductForm({
                             <div className="flex items-center gap-4 rounded-[2px] border border-dashed border-[var(--color-line)] bg-[var(--color-paper)] p-3">
                                 <div className="h-20 w-20 shrink-0 overflow-hidden rounded-[2px] bg-sand">
                                     {form.data.image_url ? (
-                                        <img
+                                        <ProductImageView
                                             src={form.data.image_url}
-                                            alt="Preview"
+                                            alt={form.data.name || 'Preview'}
+                                            compact
                                             className="h-full w-full object-cover"
                                         />
                                     ) : (

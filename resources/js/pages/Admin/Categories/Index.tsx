@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import Pagination from '../../../components/Pagination';
+import { ProductImage } from '../../../components/ProductImage';
 import DataGrid, { exportSelectionCsv } from '../../../components/admin/DataGrid';
 import StatusBadge from '../../../components/admin/StatusBadge';
 import { inputClass, primaryButtonClass, filterSelectClass } from '../../../components/admin/FormField';
@@ -141,17 +142,12 @@ export default function AdminCategories({ categories, filters }: Props) {
                             render: (c) => (
                                 <div className="flex items-center gap-3">
                                     <div className="hidden h-10 w-10 shrink-0 overflow-hidden rounded-[2px] bg-sand sm:block">
-                                        {c.image_url ? (
-                                            <img
-                                                src={c.image_url}
-                                                alt={c.name}
-                                                className="h-full w-full object-cover"
-                                            />
-                                        ) : (
-                                            <span className="flex h-full w-full items-center justify-center font-serif text-lg text-[var(--color-muted)]">
-                                                {c.name.charAt(0)}
-                                            </span>
-                                        )}
+                                        <ProductImage
+                                            src={c.image_url}
+                                            alt={c.name}
+                                            compact
+                                            className="h-full w-full object-cover"
+                                        />
                                     </div>
                                     <div>
                                         <p className="font-medium text-[var(--color-ink)]">{c.name}</p>
