@@ -10,13 +10,14 @@
 //! `tools/list`, `tools/call`) so MCP clients can connect; swapping
 //! in the facade package later only changes transport plumbing.
 //!
-//! Auth reuses the REST API's sanctum bearer tokens and abilities:
+//! Auth reuses the REST API's framework bearer tokens and scopes:
 //! catalog tools accept any valid token (the data is storefront
 //! public), `order_lookup` is own-orders unless the token belongs to
 //! an admin with `orders:read`, and inventory/sales tools require an
-//! admin token with the matching read ability. Money is integer
+//! admin token with the matching read scope. Money is integer
 //! cents in the base currency.
 
+use laravel::auth::{Auth, Scopes};
 use laravel::http::{Response, StatusCode};
 use laravel::prelude::*;
 use laravel::time::ToSpan;
@@ -29,28 +30,25 @@ const PROTOCOL_VERSION: &str = "2025-03-26";
 
 struct Caller {
     user: User,
-    abilities: Vec<String>,
+    scopes: Scopes,
     admin: bool,
 }
 
 impl Caller {
-    fn can(&self, ability: &str) -> bool {
-        self.abilities.iter().any(|held| held == ability || held == "*")
+    fn can(&self, scope: &str) -> bool {
+        // Framework scopes: "*" is Scopes::All, honored as-is.
+        self.scopes.allows(scope)
     }
 }
 
-async fn caller(request: &Request) -> Option<Caller> {
-    let token = request.bearer_token()?;
-    let sanctum = laravel::resolve::<rupirate::sanctum::Sanctum>().await.ok()?;
-    let token = sanctum.find_token(token).await.ok().flatten()?;
-    if token.tokenable_type != std::any::type_name::<User>() {
-        return None;
-    }
-    let id = token.tokenable_id.parse::<i64>().ok()?;
-    let user = User::find(id).await.ok().flatten()?;
+async fn caller(auth: &Auth<User>) -> Option<Caller> {
+    // A token must have authenticated the request; a session alone
+    // is not an MCP credential.
+    let token = auth.token().await.ok().flatten()?;
+    let user = auth.user().await.ok().flatten()?;
     let admin = is_admin(&user).await;
     Some(Caller {
-        abilities: token.abilities_list(),
+        scopes: token.scopes,
         user,
         admin,
     })
@@ -132,7 +130,7 @@ fn tools_list() -> Value {
             ),
             tool(
                 "inventory_check",
-                "Available stock per product/variant. Admin token with inventory:read.",
+                "Available stock per product/variant. Admin token with inventory:read scope.",
                 json!({
                     "sku": { "type": "string" },
                     "product_id": { "type": "integer" },
@@ -141,7 +139,7 @@ fn tools_list() -> Value {
             ),
             tool(
                 "low_stock_list",
-                "Products at or below their low-stock threshold. Admin token with inventory:read.",
+                "Products at or below their low-stock threshold. Admin token with inventory:read scope.",
                 json!({ "limit": { "type": "integer", "minimum": 1, "maximum": 100 } }),
                 json!([]),
             ),
@@ -290,13 +288,11 @@ async fn order_lookup(caller: &Caller, args: &Value) -> Result<Value, String> {
     }))
 }
 
-fn require_admin_ability(caller: &Caller, ability: &str) -> Result<(), String> {
-    if caller.admin && caller.can(ability) {
+fn require_admin_scope(caller: &Caller, scope: &str) -> Result<(), String> {
+    if caller.admin && caller.can(scope) {
         Ok(())
     } else {
-        Err(format!(
-            "This tool requires an admin API token with the {ability} ability."
-        ))
+        Err(format!("This tool requires an admin API token with the {scope} scope."))
     }
 }
 
@@ -393,22 +389,22 @@ async fn call_tool(caller: &Caller, name: &str, args: &Value) -> Result<Value, S
         "product_detail" => product_detail(args).await,
         "order_lookup" => order_lookup(caller, args).await,
         "inventory_check" => {
-            require_admin_ability(caller, "inventory:read")?;
+            require_admin_scope(caller, "inventory:read")?;
             inventory_check(args).await
         }
         "low_stock_list" => {
-            require_admin_ability(caller, "inventory:read")?;
+            require_admin_scope(caller, "inventory:read")?;
             Ok(low_stock_list(args).await)
         }
         "sales_summary" => {
-            require_admin_ability(caller, "orders:read")?;
+            require_admin_scope(caller, "orders:read")?;
             Ok(sales_summary(args).await)
         }
         _ => Err(format!("Unknown tool: {name}")),
     }
 }
 
-pub async fn handle(request: Request) -> laravel::Result<Response> {
+pub async fn handle(auth: Auth<User>, request: Request) -> laravel::Result<Response> {
     let payload: Value = request
         .content()
         .and_then(|bytes| serde_json::from_slice(bytes).ok())
@@ -432,13 +428,13 @@ pub async fn handle(request: Request) -> laravel::Result<Response> {
             Ok(Response::new("").with_status(StatusCode::ACCEPTED))
         }
         "tools/list" => {
-            if caller(&request).await.is_none() {
+            if caller(&auth).await.is_none() {
                 return Ok(rpc_error(&id, -32001, "A valid API bearer token is required."));
             }
             Ok(result(&id, tools_list()))
         }
         "tools/call" => {
-            let Some(caller) = caller(&request).await else {
+            let Some(caller) = caller(&auth).await else {
                 return Ok(rpc_error(&id, -32001, "A valid API bearer token is required."));
             };
             let name = payload["params"]["name"].as_str().unwrap_or_default();

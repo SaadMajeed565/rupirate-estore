@@ -489,7 +489,7 @@ async fn anonymize_customer(user_id: i64) -> laravel::Result<()> {
         password: None::<laravel::hash::PasswordHash>,
         provider: None,
         provider_id: None::<String>,
-        two_factor: None::<String>,
+        two_factor: None::<laravel::crypt::Encrypted<laravel::auth::TwoFactorCredentials>>,
         anonymized_at
     })
     .await?;

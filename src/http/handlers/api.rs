@@ -1,7 +1,7 @@
 //! REST API v1 (Phase 5a): storefront + admin.
 //!
-//! Built-ins/packages first: bearer tokens and abilities are
-//! rupirate-sanctum, rate limiting is the framework `Throttle`
+//! Built-ins/packages first: bearer tokens and scopes are
+//! framework personal access tokens, rate limiting is the framework `Throttle`
 //! middleware (routes/api.rs), request validation is the framework
 //! validator, search matching is rupirate site-search, pricing is the
 //! shared store pricing (group -> catalog rules -> cart rules ->
@@ -105,36 +105,24 @@ fn list(items: Vec<Value>, page: i64, per_page: i64) -> Response {
 /// but invalid token is a 401, never a silent guest downgrade (group
 /// pricing must not quietly change under a client).
 async fn optional_user(request: &Request) -> Result<Option<User>, Response> {
-    let Some(token) = request.bearer_token() else {
-        return Ok(None);
-    };
     let invalid = || {
         error(
             StatusCode::UNAUTHORIZED,
             "invalid_token",
-            "The bearer token is invalid or expired.",
+            "The bearer <redacted> is invalid or expired.",
         )
     };
-    let sanctum = laravel::resolve::<rupirate::sanctum::Sanctum>()
-        .await
-        .map_err(|_| invalid())?;
-    let Some(token) = sanctum.find_token(token).await.map_err(|_| invalid())? else {
-        return Err(invalid());
-    };
-    if token.tokenable_type != std::any::type_name::<User>() {
+    let user = request.user::<User>().await.map_err(|_| invalid())?;
+    // A presented bearer <redacted> that resolved to nobody is invalid or
+    // expired, not a guest.
+    if user.is_none() && request.bearer_token().is_some() {
         return Err(invalid());
     }
-    let Ok(id) = token.tokenable_id.parse::<i64>() else {
-        return Err(invalid());
-    };
-    match User::find(id).await {
-        Ok(Some(user)) => Ok(Some(user)),
-        _ => Err(invalid()),
-    }
+    Ok(user)
 }
 
 /// Admin API additionally requires the token's user to be an admin;
-/// abilities alone never grant admin access.
+/// scopes alone never grant admin access.
 async fn require_admin(user: &User) -> Result<(), Response> {
     ensure_admin(user).await.map_err(|_| {
         error(

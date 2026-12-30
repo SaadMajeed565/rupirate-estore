@@ -1,7 +1,7 @@
 use app::models::{Category, Channel, NewsletterSubscriber, Order, Product, ProductReview, StoreSetting, User};
+use laravel::auth::PersonalAccessToken;
 use laravel::model::create;
 use laravel::testing::prelude::*;
-use rupirate::sanctum::Sanctum;
 use serde_json::json;
 
 async fn make_user(role: &str) -> User {
@@ -52,13 +52,15 @@ async fn make_product(slug: &str, stock: i64, threshold: i64) -> Product {
     .unwrap()
 }
 
-async fn make_token(user: &User, abilities: &[&str]) -> String {
-    let sanctum = laravel::resolve::<Sanctum>().await.unwrap();
-    sanctum
-        .create_token(user, "test", abilities, None)
+async fn make_token(user: &User, scopes: &[&str]) -> String {
+    // Always pass the explicit scope list: an empty list stays
+    // empty (Scopes::Only), never the framework's all-access default.
+    PersonalAccessToken::create(user, "test")
+        .scopes(scopes.iter().copied())
         .await
         .unwrap()
-        .plain_text_token
+        .plain_text()
+        .to_string()
 }
 
 #[laravel::test]

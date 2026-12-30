@@ -1,5 +1,5 @@
 use laravel::auth::social::{self, Provider};
-use laravel::auth::{Auth, Passwords};
+use laravel::auth::{Auth, Passwords, TwoFactor};
 use laravel::container::Inject;
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
@@ -9,7 +9,7 @@ use laravel::validation::invalid;
 
 use crate::http::handlers::{account, home};
 use crate::models::User;
-use rupirate::fortify::{Fortify, FortifyError, LoginOutcome, StoredTwoFactor};
+use rupirate::fortify::{Fortify, FortifyError, LoginOutcome};
 use rupirate::socialite::Socialite;
 use rupirate::suspicious_login::{LoginContext, LoginOptions, SuspiciousLoginConfig, SuspiciousLoginMonitor};
 
@@ -60,30 +60,13 @@ pub async fn show_login() -> Page {
 pub async fn login(
     auth: Auth<User>,
     fortify: Inject<Fortify>,
-    session: Session,
     form: laravel::validation::ValidRequest<LoginForm>,
 ) -> laravel::Result<Redirect> {
     let request = form.request();
     let ip = request.ip().to_string();
     let outcome = match fortify
         .authentication()
-        .attempt(
-            &auth,
-            &session,
-            &form.email,
-            &form.password,
-            &ip,
-            form.remember,
-            |user: &User| {
-                let stored = user.two_factor.clone();
-                async move {
-                    match stored {
-                        Some(json) => StoredTwoFactor::from_json(&json).map(Some),
-                        None => Ok(None),
-                    }
-                }
-            },
-        )
+        .attempt(&auth, &form.email, &form.password, &ip, form.remember)
         .await
     {
         Ok(outcome) => outcome,
@@ -112,7 +95,7 @@ pub async fn login(
     };
 
     match outcome {
-        LoginOutcome::TwoFactorRequired { .. } => Ok(Redirect::to("/two-factor-challenge")),
+        LoginOutcome::TwoFactorRequired => Ok(Redirect::to("/two-factor-challenge")),
         LoginOutcome::Authenticated(user) => {
             let monitor = SuspiciousLoginMonitor::new(&SuspiciousLoginConfig::default());
             let ctx = LoginContext::from_request(request);
@@ -128,11 +111,12 @@ pub async fn login(
 #[validate(anyone)]
 pub struct TwoFactorChallengeForm {
     #[validate(required, max_length(64))]
-    pub code: String,
+    pub code: Password,
 }
 
-pub async fn show_two_factor_challenge(fortify: Inject<Fortify>, session: Session) -> laravel::Result<Page> {
-    if fortify.authentication().pending(&session).is_none() {
+#[laravel::auth::page(two_factor_challenge)]
+pub async fn show_two_factor_challenge(two_factor: TwoFactor<User>) -> laravel::Result<Page> {
+    if two_factor.challenged_user().await?.is_none() {
         return Ok(inertia::render(
             "Auth/Login",
             props! { socialProviders => configured_social_providers() },
@@ -142,78 +126,75 @@ pub async fn show_two_factor_challenge(fortify: Inject<Fortify>, session: Sessio
 }
 
 pub async fn two_factor_challenge(
-    auth: Auth<User>,
     fortify: Inject<Fortify>,
-    session: Session,
+    two_factor: TwoFactor<User>,
     form: laravel::validation::ValidRequest<TwoFactorChallengeForm>,
 ) -> laravel::Result<Redirect> {
     let request = form.request();
-    let Some(pending) = fortify.authentication().pending(&session) else {
-        return Ok(Redirect::to("/login").with("status", "Sign in again to continue."));
-    };
-    let user_id: i64 = pending
-        .user_id
-        .as_i64()
-        .or_else(|| pending.user_id.as_str().and_then(|value| value.parse().ok()))
-        .unwrap_or_default();
-    let Some(mut user) = User::find(user_id).await? else {
-        return Ok(Redirect::to("/login").with("status", "Sign in again to continue."));
-    };
-    let Some(stored_json) = user.two_factor.clone() else {
-        return Ok(Redirect::to("/login").with("status", "Sign in again to continue."));
-    };
-    let stored = StoredTwoFactor::from_json(&stored_json)?;
-    let updated = match fortify
-        .authentication()
-        .complete_two_factor(&auth, &session, &user, &stored, form.code.trim())
-        .await
-    {
-        Ok(updated) => updated,
+    // Framework challenge through the fortify gate (fail-closed toggle
+    // + audit events); the framework persists spent recovery codes
+    // and replay state itself. Invalid/throttled codes are framework
+    // validation errors on the `code` field.
+    let user = match fortify.two_factor().challenge(&two_factor, &form.code).await {
+        Ok(user) => user,
         Err(error) => {
-            let Some(fortify_error) = error.downcast_ref::<FortifyError>().cloned() else {
-                return Err(error);
-            };
-            match fortify_error {
-                FortifyError::InvalidTwoFactorCode => invalid!(
-                    code => "That code is invalid. Check your authenticator app or use a recovery code."
-                ),
-                FortifyError::ChallengeExpired => {
-                    return Ok(
-                        Redirect::to("/login").with("status", "Your sign-in session expired. Please sign in again.")
-                    );
-                }
-                FortifyError::TwoFactorDisabled => {
-                    return Ok(Redirect::to("/login")
-                        .with("status", "Two-factor authentication is disabled. Please sign in again."));
-                }
-                other => {
-                    let status = other.status();
-                    return Err(laravel::Error::new(status, other));
-                }
+            if matches!(
+                error.downcast_ref::<FortifyError>(),
+                Some(FortifyError::TwoFactorDisabled)
+            ) {
+                return Ok(Redirect::to("/login")
+                    .with("status", "Two-factor authentication is disabled. Please sign in again."));
             }
+            return Err(error);
         }
     };
-    // Persist the spent recovery code / replay counter before responding;
-    // if that fails, log back out rather than leave it spendable.
-    let persisted = updated.to_json().map(Some);
-    match persisted {
-        Ok(two_factor) => {
-            if update!(user { two_factor }).await.is_err() {
-                let _ = auth.logout().await;
-                return Ok(Redirect::to("/login").with("status", "We could not complete sign-in. Please try again."));
-            }
-        }
-        Err(_) => {
-            let _ = auth.logout().await;
-            return Ok(Redirect::to("/login").with("status", "We could not complete sign-in. Please try again."));
-        }
-    }
 
     let monitor = SuspiciousLoginMonitor::new(&SuspiciousLoginConfig::default());
     let ctx = LoginContext::from_request(request);
     let _ = monitor
         .record_success(&user.id.to_string(), &ctx, LoginOptions::new())
         .await;
+    Ok(Redirect::intended(account::show, ()))
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct ConfirmPasswordForm {
+    #[validate(required)]
+    pub password: Password,
+}
+
+/// Framework password-confirmation page (RequirePassword redirects
+/// here); confirmation goes through fortify's budgeted gate.
+#[laravel::auth::page(confirm_password)]
+pub async fn show_confirm_password() -> Page {
+    inertia::render("Auth/ConfirmPassword", props! {})
+}
+
+pub async fn confirm_password(
+    auth: Auth<User>,
+    fortify: Inject<Fortify>,
+    Valid(form): Valid<ConfirmPasswordForm>,
+) -> laravel::Result<Redirect> {
+    fortify
+        .password_confirmation()
+        .confirm(&auth, &form.password)
+        .await
+        .map_err(|error| {
+            let Some(fortify_error) = error.downcast_ref::<FortifyError>().cloned() else {
+                return error;
+            };
+            let message = match fortify_error {
+                FortifyError::PasswordConfirmationFailed => "The password is incorrect.".to_string(),
+                FortifyError::TooManyAttempts { retry_after_seconds } => {
+                    format!("Too many attempts. Please try again in {retry_after_seconds} seconds.")
+                }
+                other => return laravel::Error::new(other.status(), other),
+            };
+            let mut errors = laravel::validation::InvalidInput::new();
+            errors.add("password", message);
+            errors.into()
+        })?;
     Ok(Redirect::intended(account::show, ()))
 }
 
@@ -241,7 +222,7 @@ pub async fn social_callback(
         return Ok(Redirect::to("/login").with("status", "We couldn't confirm your email address with that provider."));
     };
 
-    auth.login(&user).remember(true).await?;
+    auth.login(&user).remember(true).with_two_factor().await?;
     Ok(Redirect::intended(account::show, ()))
 }
 
@@ -309,13 +290,13 @@ pub async fn register(auth: Auth<User>, form: Valid<RegisterForm>) -> laravel::R
     .await?;
 
     crate::webhooks::dispatch_event("customer.created", crate::webhooks::customer_payload(&user)).await;
-    auth.login(&user).await?;
+    auth.login(&user).with_two_factor().await?;
 
     Ok(redirect!(account::show))
 }
 
-pub async fn logout(auth: Auth<User>, fortify: Inject<Fortify>, session: Session) -> laravel::Result<Redirect> {
-    fortify.authentication().logout(&auth, &session).await?;
+pub async fn logout(auth: Auth<User>, fortify: Inject<Fortify>) -> laravel::Result<Redirect> {
+    fortify.authentication().logout(&auth).await?;
 
     Ok(redirect!(home::show))
 }

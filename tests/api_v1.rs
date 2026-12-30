@@ -6,11 +6,11 @@ use app::models::{
     Category, Coupon, CustomerGroup, GroupPrice, Order, OrderItem, Product, ProductVariant, StockMovement, User,
     WebhookDelivery, WebhookEndpoint,
 };
+use laravel::auth::{PersonalAccessToken, Scopes};
 use laravel::http::client;
 use laravel::model::create;
 use laravel::queue;
 use laravel::testing::prelude::*;
-use rupirate::sanctum::Sanctum;
 use rupirate::webhook::send::{AttemptOutcome, RetryPolicy, Sender, WebhookFake, Webhooks};
 
 async fn make_user(role: &str) -> User {
@@ -57,13 +57,15 @@ async fn make_product(category_id: i64, slug: &str, price_cents: i64, stock: i64
     .unwrap()
 }
 
-async fn make_token(user: &User, abilities: &[&str]) -> String {
-    let sanctum = laravel::resolve::<Sanctum>().await.unwrap();
-    sanctum
-        .create_token(user, "test", abilities, None)
+async fn make_token(user: &User, scopes: &[&str]) -> String {
+    // Always pass the explicit scope list: an empty list stays
+    // empty (Scopes::Only), never the framework's all-access default.
+    PersonalAccessToken::create(user, "test")
+        .scopes(scopes.iter().copied())
         .await
         .unwrap()
-        .plain_text_token
+        .plain_text()
+        .to_string()
 }
 
 fn bearer(token: &str) -> String {
@@ -513,10 +515,19 @@ async fn admin_token_ui_issue_and_revoke(app: Application) {
         .json(json!({ "name": "UI token", "abilities": ["products:read"] }))
         .await
         .assert_redirect_to("/admin/developers?tab=tokens");
-    let sanctum = laravel::resolve::<Sanctum>().await.unwrap();
-    let tokens = sanctum.list_tokens_for(&admin).await.unwrap();
+    let tokens = PersonalAccessToken::of(&admin).await.unwrap();
     assert_eq!(tokens.len(), 1);
-    assert_eq!(tokens[0].abilities_list(), vec!["products:read".to_string()]);
+    assert_eq!(tokens[0].scopes, ["products:read"].into_iter().collect::<Scopes>());
+
+    // Empty abilities are refused: a framework token issued with no
+    // scopes would allow everything, so the UI must never mint one.
+    app.post("/admin/api-tokens")
+        .acting_as(&admin)
+        .json(json!({ "name": "Empty", "abilities": [] }))
+        .await
+        .assert_unprocessable()
+        .assert_invalid(&["abilities"]);
+    assert_eq!(PersonalAccessToken::of(&admin).await.unwrap().len(), 1);
 
     // The issued token works, then stops working once revoked. The
     // plaintext is only flashed once, so mint a second token directly
@@ -526,7 +537,7 @@ async fn admin_token_ui_issue_and_revoke(app: Application) {
         .header("Authorization", bearer(&plain))
         .await
         .assert_ok();
-    let second = sanctum.list_tokens_for(&admin).await.unwrap()[1].id;
+    let second = PersonalAccessToken::of(&admin).await.unwrap()[1].id;
     app.delete(format!("/admin/api-tokens/{second}"))
         .acting_as(&admin)
         .await

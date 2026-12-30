@@ -9,7 +9,6 @@
 use laravel::auth::Authenticated;
 use laravel::inertia::Page;
 use laravel::prelude::*;
-use rupirate::sanctum::Sanctum;
 
 use crate::http::handlers::admin::{
     attributes, coupons, customer_groups, customers, developers, ensure_admin_access, ensure_permission, extensions,
@@ -159,12 +158,11 @@ pub async fn customers_hub(
 pub async fn developers_hub(
     Authenticated(user): Authenticated<User>,
     Query(query): Query<HubQuery>,
-    sanctum: Inject<Sanctum>,
 ) -> laravel::Result<Page> {
     match tab(&query, &["tokens", "webhooks", "docs"], "tokens") {
         "webhooks" => developers::webhooks_index(Authenticated(user)).await,
         "docs" => developers::docs(Authenticated(user)).await,
-        _ => developers::tokens_index(Authenticated(user), sanctum).await,
+        _ => developers::tokens_index(Authenticated(user)).await,
     }
 }
 

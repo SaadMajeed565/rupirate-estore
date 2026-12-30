@@ -5,6 +5,7 @@ use app::models::{
 use laravel::auth::social::{self, Provider};
 use laravel::model::create;
 use laravel::testing::prelude::*;
+use laravel::time::ToSpan;
 
 async fn make_user(role: &str) -> User {
     let user = User::factory().create().await.unwrap();
@@ -665,7 +666,7 @@ async fn social_login_creates_links_and_refuses_unverified(app: Application) {
 
 #[laravel::test]
 async fn two_factor_enrollment_challenge_replay_and_recovery(app: Application) {
-    use rupirate::fortify::{FortifyConfig, StoredTwoFactor, TotpSecret, TwoFactor};
+    use laravel::auth::TwoFactorAuthenticatable;
 
     let customer = make_user("customer").await;
 
@@ -676,56 +677,33 @@ async fn two_factor_enrollment_challenge_replay_and_recovery(app: Application) {
         .await
         .assert_unprocessable()
         .assert_invalid(&["password"]);
-    assert!(User::find(customer.id).await.unwrap().unwrap().two_factor.is_none());
+    assert!(!User::find(customer.id).await.unwrap().unwrap().has_two_factor());
 
-    app.post("/account/security/two-factor")
+    let setup = app
+        .post("/account/security/two-factor")
         .acting_as(&customer)
         .json(json!({ "password": "password" }))
-        .await
-        .assert_ok();
-    let enrolled = User::find(customer.id).await.unwrap().unwrap();
-    let stored_json = enrolled.two_factor.clone().unwrap();
-    let stored = StoredTwoFactor::from_json(&stored_json).unwrap();
-    assert!(!stored.confirmed);
+        .await;
+    setup.assert_ok();
+    // Nothing is stored on the user until confirmation succeeds.
+    assert!(!User::find(customer.id).await.unwrap().unwrap().has_two_factor());
 
-    // Confirm with a code derived from a fresh enrollment we control:
-    // replace the stored form with one whose secret we know, then use the
-    // real confirm endpoint.
-    let two_factor = TwoFactor::new(FortifyConfig::from_env(&laravel::config::Env::from_process()));
-    let enrollment = two_factor.begin(&customer.email).unwrap();
-    let secret_text = enrollment
-        .otpauth_uri
-        .split("secret=")
-        .nth(1)
-        .unwrap()
-        .split('&')
-        .next()
-        .unwrap()
-        .to_string();
-    let secret = TotpSecret::parse(&secret_text).unwrap();
-    User::query()
-        .filter(User::id.eq(customer.id))
-        .update()
-        .two_factor(Some(enrollment.stored.to_json().unwrap()))
-        .await
-        .unwrap();
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs();
-    let code = secret.code_at(now);
-    let customer = User::find(customer.id).await.unwrap().unwrap();
-    app.post("/account/security/two-factor/confirm")
+    let confirm = app
+        .post("/account/security/two-factor/confirm")
         .acting_as(&customer)
-        .json(json!({ "code": code }))
-        .await
-        .assert_redirect_contains("/account/settings?tab=security");
+        .with_cookies_from(&setup)
+        .json(json!({ "code": setup.two_factor_code() }))
+        .await;
+    confirm.assert_ok();
     let confirmed = User::find(customer.id).await.unwrap().unwrap();
-    assert!(
-        StoredTwoFactor::from_json(confirmed.two_factor.as_deref().unwrap())
-            .unwrap()
-            .confirmed
-    );
+    assert!(confirmed.has_two_factor());
+    let credentials = confirmed.two_factor.clone().unwrap();
+    let recovery = credentials.recovery_codes()[0].clone();
+    assert_eq!(credentials.recovery_codes().len(), 8);
+
+    // The confirming code cannot replay as a login code; move past its
+    // 30-second window before signing in.
+    app.travel(31.seconds());
 
     // Password login now stops at the challenge; not authenticated yet.
     let login = app
@@ -751,19 +729,25 @@ async fn two_factor_enrollment_challenge_replay_and_recovery(app: Application) {
         .await;
     wrong.assert_redirect_back_with_errors(&["code"]);
     app.get("/account")
+        .with_cookies_from(&login)
         .with_cookies_from(&wrong)
         .await
         .assert_redirect_contains("/login");
 
-    // Correct code (next counter, since confirm spent the current one).
-    let code = secret.code_at(now + 30);
+    // Correct code from the enrolled credentials.
+    let code = credentials.current_code();
     let done = app
         .post("/two-factor-challenge")
         .with_cookies_from(&login)
         .form([("code", code.as_str())])
         .await;
     done.assert_redirect_contains("/account");
-    app.get("/account").with_cookies_from(&done).await.assert_ok();
+    done.assert_authenticated_as(&customer);
+    app.get("/account")
+        .with_cookies_from(&login)
+        .with_cookies_from(&done)
+        .await
+        .assert_ok();
 
     // Replay: same code again on a fresh login is refused.
     let login2 = app
@@ -777,18 +761,22 @@ async fn two_factor_enrollment_challenge_replay_and_recovery(app: Application) {
         .form([("code", code.as_str())])
         .await;
     app.get("/account")
+        .with_cookies_from(&login2)
         .with_cookies_from(&replay)
         .await
         .assert_redirect_contains("/login");
 
     // Recovery code works once.
-    let recovery = enrollment.recovery_codes[0].clone();
     let recovered = app
         .post("/two-factor-challenge")
         .with_cookies_from(&login2)
         .form([("code", recovery.as_str())])
         .await;
-    app.get("/account").with_cookies_from(&recovered).await.assert_ok();
+    app.get("/account")
+        .with_cookies_from(&login2)
+        .with_cookies_from(&recovered)
+        .await
+        .assert_ok();
 
     let login3 = app
         .post("/login")
@@ -800,6 +788,7 @@ async fn two_factor_enrollment_challenge_replay_and_recovery(app: Application) {
         .form([("code", recovery.as_str())])
         .await;
     app.get("/account")
+        .with_cookies_from(&login3)
         .with_cookies_from(&reused)
         .await
         .assert_redirect_contains("/login");

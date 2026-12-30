@@ -17,7 +17,6 @@ use rupirate::pdf::PdfServiceProvider;
 use rupirate::permission::PermissionServiceProvider;
 use rupirate::pulse::{PulseServiceProvider, record_pulse};
 use rupirate::response_cache::{ResponseCacheServiceProvider, cache_response};
-use rupirate::sanctum::{SanctumGuard, SanctumServiceProvider};
 use rupirate::settings::SettingsServiceProvider;
 use rupirate::site_search::SiteSearchServiceProvider;
 use rupirate::sitemap::SitemapServiceProvider;
@@ -48,7 +47,6 @@ pub fn configure() -> ApplicationBuilder {
                 .add(SuspiciousLoginServiceProvider)
                 .add(CaptchaServiceProvider)
                 .add(MediaLibraryServiceProvider)
-                .add(SanctumServiceProvider)
                 .add(CashierServiceProvider)
                 .add(LocalizationServiceProvider)
                 .add(MoneyServiceProvider)
@@ -62,14 +60,13 @@ pub fn configure() -> ApplicationBuilder {
                 .add(HealthServiceProvider)
                 .add(PulseServiceProvider);
         })
-        .with_services(|services| {
-            // Bearer-token guard for the REST API (rupirate-sanctum).
-            services.singleton(|_| async move { Ok(SanctumGuard::<User>::new()) });
-        })
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
+            // Framework personal access tokens for the REST API + MCP
+            // (supersedes rupirate-sanctum, deprecated in facade 0.7).
+            auth.tokens();
         })
         .with_routing(|routing, _| {
             routing

@@ -134,10 +134,10 @@ Missing / partial (platform gaps):
 | Need | Rupirate package |
 | --- | --- |
 | Payments/subscriptions | cashier |
-| API tokens | sanctum |
+| API tokens | framework built-in (`auth.tokens()`, scopes) — sanctum deprecated 2026-12-29 |
 | OAuth2 server (later) | passport |
 | Social login | socialite |
-| 2FA / auth flows | fortify, passkeys |
+| 2FA / auth flows | framework 2FA + fortify gate (0.4), passkeys |
 | Roles/permissions | permission |
 | Audit trail | activitylog |
 | Settings | settings |

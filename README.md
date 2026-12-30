@@ -34,8 +34,8 @@ operations, marketing, customers, and a headless API in one application.
   tracking, search terms/synonyms/redirects, URL rewrites.
 - **Downloads** — entitlements granted on payment, delivered through a
   temporary signed proxy route that enforces per-file download limits.
-- **API & webhooks** — REST API v1 for storefront and admin (sanctum
-  tokens with abilities, rate limits), signed outgoing webhooks with
+- **API & webhooks** — REST API v1 for storefront and admin (framework
+  personal access tokens with scopes, rate limits), signed outgoing webhooks with
   retries and a delivery log.
 - **Extensions** — booking slots with capacity/blackouts/reminders,
   subscription plans with trial/discount and scheduler renewals, gift
@@ -55,7 +55,7 @@ operations, marketing, customers, and a headless API in one application.
 - **MCP agent tools** — Model Context Protocol compatible JSON-RPC
   endpoint at `POST /api/mcp` (catalog search, product detail, order
   lookup, inventory check, low-stock list, sales summary) authorized
-  with the same sanctum tokens/abilities as the REST API.
+  with the same framework tokens/scopes as the REST API.
 - **Admin depth** — shared datagrid (search, sort, column visibility,
   mass actions) on the main admin lists; import/export (CSV/XLSX) with validation reports,
   sales/tax/customer/coupon/low-stock reports, roles & permissions UI,
@@ -63,10 +63,10 @@ operations, marketing, customers, and a headless API in one application.
 
 ## Stack
 
-- Laravel for Rust 0.4 (SQLite by default) with Inertia + React +
+- Laravel for Rust 0.7 (SQLite by default) with Inertia + React +
   TypeScript + Tailwind.
 - One `rupirate` facade dependency; each package is a feature flag
-  (cashier, sanctum, permission, activitylog, settings, medialibrary,
+  (cashier, permission, activitylog, settings, medialibrary,
   image, captcha, sitemap, feed, robots-txt, response-cache,
   suspicious-login, site-search, localization, money, pdf, socialite,
   fortify, webhook, excel, analytics, backup, health, pulse).
@@ -148,12 +148,12 @@ reservation TTLs, shipping/payment defaults) live in the admin panel.
   checkout engine (pricing rules, stock reservation, coupons, tax,
   loyalty, gift cards, B2B approval) and returns `checkout_url` when
   Stripe payment is due; offline methods return a pending/unpaid order.
-- Admin API: `/api/v1/admin/*` behind sanctum tokens with abilities
+- Admin API: `/api/v1/admin/*` behind framework tokens with scopes
   (`products`, `categories`, `orders`, `customers`, `inventory`
   read/write) plus an admin-account check. Issue tokens in
   **Admin → Developers**, which also documents the API.
 - MCP: `POST /api/mcp` speaks JSON-RPC 2.0 (`initialize`, `ping`,
-  `tools/list`, `tools/call`). Send a sanctum bearer token; catalog
+  `tools/list`, `tools/call`). Send a framework bearer token; catalog
   tools accept any valid token, `order_lookup` is own-orders unless
   the token is an admin's with `orders:read`, and inventory/sales
   tools require an admin token with `inventory:read` / `orders:read`.

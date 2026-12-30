@@ -1,17 +1,20 @@
 //! Admin developer tools (Phase 5a): API tokens, webhook endpoints
 //! and the API reference page.
 //!
-//! Tokens are rupirate-sanctum personal access tokens issued to the
+//! Tokens are framework personal access tokens issued to the
 //! signed-in admin; the plaintext is flashed once and never stored.
+//! Abilities are token scopes (strings unchanged from the retired
+//! rupirate-sanctum); an empty scope list is never issued, because
+//! a framework token with no scopes would allow everything.
 //! Webhook signing/retries are the facade `webhook` sender; endpoint
 //! secrets are shown once when generated and never returned again.
 
-use laravel::auth::Authenticated;
+use laravel::auth::{Authenticated, PersonalAccessToken};
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::time::ToSpan;
 use laravel::validation::invalid;
-use rupirate::sanctum::Sanctum;
 use serde_json::json;
 
 use crate::http::handlers::admin::ensure_permission;
@@ -20,16 +23,16 @@ use crate::models::{User, WEBHOOK_EVENTS, WebhookDelivery, WebhookEndpoint};
 
 // ------------------------------------------------------------------- tokens
 
-pub async fn tokens_index(Authenticated(user): Authenticated<User>, sanctum: Inject<Sanctum>) -> laravel::Result<Page> {
+pub async fn tokens_index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     ensure_permission(&user, "ops.manage").await?;
-    let tokens = sanctum.list_tokens_for(&user).await?;
+    let tokens = PersonalAccessToken::of(&user).await?;
     let tokens: Vec<_> = tokens
         .iter()
         .map(|token| {
             json!({
                 "id": token.id,
                 "name": token.name,
-                "abilities": token.abilities_list(),
+                "abilities": serde_json::to_value(&token.scopes).unwrap_or_else(|_| json!([])),
                 "last_used_at": token.last_used_at.as_ref().map(|at| at.to_string()),
                 "expires_at": token.expires_at.as_ref().map(|at| at.to_string()),
                 "created_at": token.created_at.to_string(),
@@ -54,7 +57,6 @@ pub struct TokenForm {
 
 pub async fn tokens_store(
     Authenticated(user): Authenticated<User>,
-    sanctum: Inject<Sanctum>,
     Valid(input): Valid<TokenForm>,
 ) -> laravel::Result<Redirect> {
     ensure_permission(&user, "ops.manage").await?;
@@ -66,25 +68,26 @@ pub async fn tokens_store(
     if abilities.is_empty() {
         invalid!(abilities => "Choose at least one ability.");
     }
-    let expires_at = input
-        .expires_in_days
-        .filter(|days| *days > 0)
-        .map(|days| laravel::now().plus(days.clamp(1, 3650).days()).timestamp());
-    let created = sanctum
-        .create_token(&user, input.name.trim(), &abilities, expires_at)
-        .await?;
+    // Always pass the explicit scope list: omitting scopes (or an
+    // empty list copied through) must never mint an all-access token.
+    let mut pending = PersonalAccessToken::create(&user, input.name.trim()).scopes(abilities);
+    if let Some(days) = input.expires_in_days.filter(|days| *days > 0) {
+        pending = pending.expires_in(days.clamp(1, 3650).days());
+    }
+    let created = pending.await?;
     Ok(Redirect::to("/admin/developers?tab=tokens")
         .with("status", "API token created. Copy it now — it will not be shown again.")
-        .with("api_token_once", created.plain_text_token))
+        .with("api_token_once", created.plain_text().to_string()))
 }
 
 pub async fn tokens_destroy(
     Authenticated(user): Authenticated<User>,
-    sanctum: Inject<Sanctum>,
     Params(token_id): Params<i64>,
 ) -> laravel::Result<Redirect> {
     ensure_permission(&user, "ops.manage").await?;
-    sanctum.revoke_for_user(&user, token_id).await?;
+    if let Some(token) = PersonalAccessToken::find(&user, token_id).await? {
+        token.revoke().await?;
+    }
     Ok(Redirect::to("/admin/developers?tab=tokens").with("status", "API token revoked."))
 }
 

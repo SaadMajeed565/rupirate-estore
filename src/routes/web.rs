@@ -60,6 +60,8 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate).group(|route| {
         route.post("/logout", auth::logout);
+        route.get("/confirm-password", auth::show_confirm_password);
+        route.post("/confirm-password", auth::confirm_password);
         route.get("/account", account::show);
         route.get("/account/orders", account::orders);
         route.get("/account/orders/{order}", account::show_order);

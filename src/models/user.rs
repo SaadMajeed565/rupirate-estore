@@ -1,5 +1,6 @@
 use laravel::auth::social::Provider;
-use laravel::auth::{Authenticatable, RememberToken};
+use laravel::auth::{Authenticatable, RememberToken, TwoFactorCredentials};
+use laravel::crypt::Encrypted;
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model};
@@ -37,7 +38,7 @@ pub struct User {
     pub provider_id: Option<String>,
     #[default]
     #[serde(skip)]
-    pub two_factor: Option<String>,
+    pub two_factor: Option<Encrypted<TwoFactorCredentials>>,
     #[default]
     pub anonymized_at: Option<Timestamp>,
     pub created_at: Timestamp,

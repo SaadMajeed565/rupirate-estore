@@ -1,4 +1,4 @@
-use laravel::auth::{Auth, Authenticated};
+use laravel::auth::{Auth, Authenticated, TwoFactor, TwoFactorAuthenticatable};
 use laravel::container::Inject;
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
@@ -12,7 +12,7 @@ use crate::models::{
     Subscription, User,
 };
 use crate::sales::{self, ItemQuantity};
-use rupirate::fortify::{Fortify, FortifyError, StoredTwoFactor};
+use rupirate::fortify::{Fortify, FortifyError};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -56,10 +56,7 @@ fn fortify_field_error(error: laravel::Error, field: &'static str) -> laravel::E
     };
     let message = match fortify_error {
         FortifyError::PasswordConfirmationFailed => "The password is incorrect.".to_string(),
-        FortifyError::PasswordConfirmationRequired => "Please confirm your password to continue.".to_string(),
-        FortifyError::InvalidTwoFactorCode => {
-            "That code is invalid. Check your authenticator app and try again.".to_string()
-        }
+        FortifyError::TwoFactorDisabled => "Two-factor authentication is disabled for this store.".to_string(),
         FortifyError::TooManyAttempts { retry_after_seconds } => {
             format!("Too many attempts. Please try again in {retry_after_seconds} seconds.")
         }
@@ -510,16 +507,18 @@ pub async fn store_return(
     }
 }
 
-// ---- Security: two-factor authentication (rupirate-fortify) ----
+// ---- Security: two-factor authentication (framework + fortify gate) ----
+//
+// Enrollment, secret storage, recovery codes, and the login challenge
+// are the framework's; fortify's gate adds the fail-closed toggle and
+// audit events. Users enrolled under the old fortify storage must
+// re-enroll: their old authenticator entry and recovery codes no
+// longer work (see the auth migration in database/migrations).
 
 fn two_factor_state(user: &User) -> serde_json::Value {
-    let stored = user
-        .two_factor
-        .as_deref()
-        .and_then(|json| StoredTwoFactor::from_json(json).ok());
     serde_json::json!({
-        "enrolled": stored.is_some(),
-        "confirmed": stored.as_ref().map(|stored| stored.confirmed).unwrap_or(false),
+        "enrolled": user.has_two_factor(),
+        "confirmed": user.has_two_factor(),
         "hasPassword": user.password.is_some(),
         "provider": user.provider.as_ref().map(|provider| provider.to_string()),
     })
@@ -535,8 +534,8 @@ pub struct ConfirmPasswordForm {
 pub async fn two_factor_begin(
     auth: Auth<User>,
     fortify: Inject<Fortify>,
-    session: Session,
-    Authenticated(mut user): Authenticated<User>,
+    two_factor: TwoFactor<User>,
+    Authenticated(user): Authenticated<User>,
     input: ValidRequest<ConfirmPasswordForm>,
 ) -> laravel::Result<Page> {
     if user.password.is_none() {
@@ -544,95 +543,99 @@ pub async fn two_factor_begin(
     }
     fortify
         .password_confirmation()
-        .confirm(&auth, &session, &input.password)
+        .confirm(&auth, &input.password)
         .await
         .map_err(|error| fortify_field_error(error, "password"))?;
-    let enrollment = fortify
+    fortify
         .two_factor()
-        .begin(&user.email)
+        .enable(&two_factor)
+        .await
         .map_err(|error| fortify_field_error(error, "password"))?;
-    let two_factor = Some(enrollment.stored.to_json()?);
-    update!(user { two_factor }).await?;
-    Ok(settings_page(
-        &user,
-        "security",
-        Some(serde_json::json!({
-            "otpauthUri": enrollment.otpauth_uri,
-            "recoveryCodes": enrollment.recovery_codes,
-        })),
-    )
-    .await)
+    let pending = fortify.two_factor().pending(&two_factor)?;
+    let enrollment = pending.map(|setup| {
+        serde_json::json!({
+            "otpauthUri": setup.otpauth_url(),
+            "secret": setup.secret(),
+        })
+    });
+    Ok(settings_page(&user, "security", enrollment).await)
 }
 
 #[laravel::input]
 #[validate(authenticated)]
 pub struct TwoFactorCodeForm {
     #[validate(required, max_length(64))]
-    pub code: String,
+    pub code: Password,
 }
 
 pub async fn two_factor_confirm(
     fortify: Inject<Fortify>,
-    Authenticated(mut user): Authenticated<User>,
+    two_factor: TwoFactor<User>,
+    Authenticated(user): Authenticated<User>,
     Valid(input): Valid<TwoFactorCodeForm>,
-) -> laravel::Result<Redirect> {
-    let Some(stored_json) = user.two_factor.clone() else {
-        invalid!(code => "Start two-factor setup first.");
-    };
-    let stored = StoredTwoFactor::from_json(&stored_json)?;
-    let confirmed = fortify
+) -> laravel::Result<Page> {
+    fortify
         .two_factor()
-        .confirm(&user, &stored, input.code.trim())
+        .confirm(&two_factor, &user, &input.code)
         .await
         .map_err(|error| fortify_field_error(error, "code"))?;
-    let two_factor = Some(confirmed.to_json()?);
-    update!(user { two_factor }).await?;
-    Ok(Redirect::to("/account/settings?tab=security").with("status", "Two-factor authentication is on."))
+    // Recovery codes exist only after confirmation; show them once.
+    let fresh = User::find(user.id).await?.unwrap_or(user);
+    let codes = fresh
+        .two_factor
+        .as_ref()
+        .map(|credentials| credentials.recovery_codes().to_vec())
+        .unwrap_or_default();
+    Ok(settings_page(&fresh, "security", Some(serde_json::json!({ "recoveryCodes": codes }))).await)
 }
 
 pub async fn two_factor_disable(
     auth: Auth<User>,
     fortify: Inject<Fortify>,
-    session: Session,
-    Authenticated(mut user): Authenticated<User>,
+    two_factor: TwoFactor<User>,
+    Authenticated(user): Authenticated<User>,
     input: ValidRequest<ConfirmPasswordForm>,
 ) -> laravel::Result<Redirect> {
     fortify
         .password_confirmation()
-        .confirm(&auth, &session, &input.password)
+        .confirm(&auth, &input.password)
         .await
         .map_err(|error| fortify_field_error(error, "password"))?;
-    update!(user {
-        two_factor: None::<String>
-    })
-    .await?;
-    fortify.two_factor().disabled(&user).await;
+    fortify
+        .two_factor()
+        .disable(&two_factor, &user)
+        .await
+        .map_err(|error| fortify_field_error(error, "password"))?;
     Ok(Redirect::to("/account/settings?tab=security").with("status", "Two-factor authentication is off."))
 }
 
 pub async fn two_factor_regenerate(
     auth: Auth<User>,
     fortify: Inject<Fortify>,
-    session: Session,
-    Authenticated(mut user): Authenticated<User>,
+    two_factor: TwoFactor<User>,
+    Authenticated(user): Authenticated<User>,
     input: ValidRequest<ConfirmPasswordForm>,
 ) -> laravel::Result<Page> {
     fortify
         .password_confirmation()
-        .confirm(&auth, &session, &input.password)
+        .confirm(&auth, &input.password)
         .await
         .map_err(|error| fortify_field_error(error, "password"))?;
-    let Some(stored_json) = user.two_factor.clone() else {
+    if !user.has_two_factor() {
         return Ok(settings_page(&user, "security", None).await);
-    };
-    let stored = StoredTwoFactor::from_json(&stored_json)?;
-    let (codes, updated) = fortify
+    }
+    fortify
         .two_factor()
-        .regenerate_recovery_codes(&stored)
-        .map_err(|error| fortify_field_error(error.into_laravel_error(), "password"))?;
-    let two_factor = Some(updated.to_json()?);
-    update!(user { two_factor }).await?;
-    Ok(settings_page(&user, "security", Some(serde_json::json!({ "recoveryCodes": codes }))).await)
+        .regenerate_recovery_codes(&two_factor)
+        .await
+        .map_err(|error| fortify_field_error(error, "password"))?;
+    let fresh = User::find(user.id).await?.unwrap_or(user);
+    let codes = fresh
+        .two_factor
+        .as_ref()
+        .map(|credentials| credentials.recovery_codes().to_vec())
+        .unwrap_or_default();
+    Ok(settings_page(&fresh, "security", Some(serde_json::json!({ "recoveryCodes": codes }))).await)
 }
 
 // ---- Account hubs: Settings / Wallet & perks / Business / Saved ----
